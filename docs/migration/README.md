@@ -67,10 +67,10 @@ Dữ liệu Mongoose được chuyển sang JSON, giữ thuộc tính đã tính
 ## Công việc tiếp theo để hoàn tất chuyển đổi toàn bộ
 
 1. Tiếp tục siết kiểu dữ liệu các model và truy vấn động; các helper dữ liệu, DTO và phản hồi đã có lượt kiểm tra strict riêng.
-2. Kiểm thử bổ sung các màn quản trị ít dùng, các trường hợp dữ liệu cũ và dịch vụ ngoài.
+2. Kiểm thử sâu các tổ hợp CRUD, dữ liệu cũ và dịch vụ ngoài; các màn quản trị hiện có đã có trang Next.js và kiểm thử mở trang.
 3. Sau khi có kiểm thử parity đầy đủ mới gỡ app/views/public cũ và dependency Pug.
 
-Repo nguồn Tour_Du_Lich không được thay đổi. Đây là giai đoạn triển khai nền tảng và các luồng chính trong repo Tour_Du_Lich_React, chưa phải hoàn tất toàn bộ giao diện Pug sang React.
+Repo nguồn Tour_Du_Lich không được thay đổi. Toàn bộ template trang Pug hiện có đã có giao diện Next.js tương ứng trong repo Tour_Du_Lich_React. Xem `UI-PARITY.md` để đối chiếu từng màn và giới hạn kiểm thử. Các phần strict backend, tích hợp thật và triển khai production được theo dõi riêng.
 
 ## Biểu mẫu ảnh và nội dung
 

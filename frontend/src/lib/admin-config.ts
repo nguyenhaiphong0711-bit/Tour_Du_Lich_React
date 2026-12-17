@@ -6,6 +6,7 @@ export interface Field {
   options?: { value: string; label: string }[];
   source?: string;
   multiple?: boolean;
+  readOnly?: boolean;
 }
 const status: Field = { name: "status", label: "Trạng thái", type: "select", options: [{ value: "active", label: "Hoạt động" }, { value: "inactive", label: "Tạm dừng" }] };
 const avatar: Field = { name: "avatar", label: "Ảnh đại diện", type: "file" };
@@ -56,19 +57,20 @@ export const fieldsFor = (path: string): Field[] => {
       { name: "logo", label: "Logo", type: "file" }, { name: "favicon", label: "Favicon", type: "file" }];
   }
   if(path === "profile/change-password") {
-    return [{ name: "password", label: "Mật khẩu mới", type: "password", required: true }];
+    return [{ name: "password", label: "Mật khẩu mới", type: "password", required: true }, { name: "confirmPassword", label: "Nhập lại mật khẩu mới", type: "password", required: true }];
   }
   return [{ name: "fullName", label: "Họ và tên", required: true }, { name: "email", label: "Email", type: "email", required: true },
-    { name: "phone", label: "Điện thoại" }, { name: "positionCompany", label: "Chức danh" }, avatar,
-    ...(path.startsWith("setting/account-admin") ? [{ name: "role", label: "Nhóm quyền", type: "select", source: "roleList" } as Field, status, { name: "password", label: "Mật khẩu (để trống khi giữ nguyên)", type: "password", required: path.endsWith("create") } as Field] : [])];
+    { name: "phone", label: "Điện thoại" }, { name: "positionCompany", label: "Chức danh", readOnly: path === "profile/edit" }, avatar,
+    ...(path === "profile/edit" ? [{ name: "roleName", label: "Nhóm quyền", readOnly: true } as Field] : []),
+    ...(path.startsWith("setting/account-admin") ? [{ name: "role", label: "Nhóm quyền", type: "select", source: "roleList" } as Field, { ...status, options: [{ value: "initial", label: "Khởi tạo" }, ...status.options!] }, { name: "password", label: "Mật khẩu (để trống khi giữ nguyên)", type: "password", required: path.endsWith("create") } as Field] : [])];
 };
 export const listConfig: Record<string, { key: string; columns: [string, string][]; edit?: string; createPermission?: string; editPermission?: string }> = {
-  tour: { key: "tourList", columns: [["name", "Tour"], ["priceNewAdult", "Giá người lớn"], ["departureDateFormat", "Khởi hành"], ["status", "Trạng thái"]], edit: "tour", createPermission: "tour-create", editPermission: "tour-edit" },
-  category: { key: "categoryList", columns: [["name", "Danh mục"], ["position", "Thứ tự"], ["status", "Trạng thái"]], edit: "category", createPermission: "category-create", editPermission: "category-edit" },
-  order: { key: "orderList", columns: [["code", "Mã đơn"], ["fullName", "Khách hàng"], ["total", "Tổng tiền"], ["paymentStatusName", "Thanh toán"]], edit: "order", editPermission: "order-view" },
-  user: { key: "customerList", columns: [["fullName", "Khách hàng"], ["_id", "Điện thoại"], ["orderCount", "Số đơn"], ["paidTotal", "Tổng chi"]] },
+  tour: { key: "tourList", columns: [["name", "Tour"], ["priceNewAdult", "Giá người lớn"], ["departureDateFormat", "Khởi hành"], ["position", "Thứ tự"], ["stock", "Số chỗ"], ["status", "Trạng thái"], ["audit", "Lịch sử cập nhật"]], edit: "tour", createPermission: "tour-create", editPermission: "tour-edit" },
+  category: { key: "categoryList", columns: [["name", "Danh mục"], ["position", "Thứ tự"], ["status", "Trạng thái"], ["audit", "Lịch sử cập nhật"]], edit: "category", createPermission: "category-create", editPermission: "category-edit" },
+  order: { key: "orderList", columns: [["code", "Mã đơn"], ["fullName", "Khách hàng"], ["total", "Tổng tiền"], ["paymentMethod", "Phương thức"], ["paymentStatus", "Thanh toán"], ["status", "Trạng thái"], ["createdAt", "Ngày đặt"]], edit: "order", editPermission: "order-view" },
+  user: { key: "customerList", columns: [["fullName", "Khách hàng"], ["_id", "Điện thoại"], ["orderCount", "Số đơn"], ["paidTotal", "Tổng chi"], ["lastOrder", "Đơn gần nhất"]] },
   contact: { key: "contactList", columns: [["email", "Email"], ["createdAt", "Ngày đăng ký"]] },
-  coupon: { key: "couponList", columns: [["code", "Mã"], ["percent", "Giảm (%)"], ["used", "Đã dùng"], ["status", "Trạng thái"]] },
-  "setting/account-admin": { key: "accountAdminList", columns: [["fullName", "Họ và tên"], ["email", "Email"], ["roleName", "Nhóm quyền"], ["status", "Trạng thái"]], edit: "setting/account-admin", createPermission: "setting-manage", editPermission: "setting-manage" },
+  coupon: { key: "couponList", columns: [["code", "Mã"], ["percent", "Giảm (%)"], ["minTotal", "Đơn tối thiểu"], ["maxDiscount", "Giảm tối đa"], ["expiresAt", "Hết hạn"], ["used", "Đã dùng"], ["status", "Trạng thái"]] },
+  "setting/account-admin": { key: "accountAdminList", columns: [["fullName", "Họ và tên"], ["email", "Email"], ["phone", "Điện thoại"], ["roleName", "Nhóm quyền"], ["positionCompany", "Chức danh"], ["status", "Trạng thái"]], edit: "setting/account-admin", createPermission: "setting-manage", editPermission: "setting-manage" },
   "setting/role": { key: "roleList", columns: [["name", "Nhóm quyền"], ["description", "Mô tả"]], edit: "setting/role", createPermission: "setting-manage", editPermission: "setting-manage" }
 };
