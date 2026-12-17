@@ -82,11 +82,12 @@ export default function ImageManager({ images, onChange, disabled = false }: Pro
     </label>
     <p className="muted">Tối đa 10 ảnh, mỗi ảnh 5 MB. Kéo ảnh để sắp xếp hoặc dùng nút Trước/Sau.</p>
     {error && <p className="error" role="alert">{error}</p>}
-    <ol className="gallery-list">{images.map((image, index) => <li className="gallery-item" key={image.id} draggable
+    <ol className="gallery-list">{images.map((image, index) => <li className="gallery-item" key={image.id} draggable={!disabled}
       onDragStart={event => event.dataTransfer.setData("application/x-tour-image", image.id)}
       onDragOver={event => event.preventDefault()} onDrop={event => drop(event, index)}>
       <img src={image.url} alt={`Ảnh bộ sưu tập ${index + 1}`} draggable={false} />
       <div className="row"><span>Ảnh {index + 1}</span>
+        <button type="button" className="secondary" draggable={!disabled} disabled={disabled} aria-label={`Kéo ảnh ${index + 1}`}>↕ Kéo</button>
         <button type="button" className="secondary" aria-label={`Đưa ảnh ${index + 1} ra trước`} disabled={index === 0} onClick={() => move(index, index - 1)}>Trước</button>
         <button type="button" className="secondary" aria-label={`Đưa ảnh ${index + 1} ra sau`} disabled={index === images.length - 1} onClick={() => move(index, index + 1)}>Sau</button>
         <button type="button" className="secondary" aria-label={`Bỏ ảnh ${index + 1}`} onClick={() => {

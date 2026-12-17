@@ -16,6 +16,10 @@
 | Trình duyệt: người chỉ xem không sửa được đơn qua UI hoặc API | Qua |
 | Trình duyệt: xác nhận xóa vĩnh viễn tour trong thùng rác | Qua, chỉ dùng dữ liệu tạm |
 | Trình duyệt: trang tìm kiếm ở 390 × 844 | Không tràn ngang, không có pageerror |
+| Trình duyệt: mở các màn quản trị còn lại, tạo tài khoản khởi tạo và lọc theo trạng thái | Qua |
+| Trình duyệt: gallery tour, logo preview, breadcrumb/danh mục và bộ lọc số khách | Qua |
+| Trình duyệt: trạng thái 403/404 và biểu đồ hai tháng | Qua |
+| Trình duyệt: đăng ký, OTP dùng mail giả lập, xác nhận mật khẩu và đăng nhập lại sau đổi mật khẩu | Qua |
 | git diff --check | Qua |
 
 Kiểm thử dùng MongoDB replica set tạm, không đọc hoặc thay đổi database thật. Bộ kiểm thử trình duyệt chạy trên production build.

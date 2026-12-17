@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { serverApi } from "@/lib/api-server";
 import { money } from "@/components/tours";
+import Breadcrumbs from "@/components/breadcrumbs";
+import TourGallery from "@/components/tour-gallery";
 import BookingForm from "@/components/booking-form";
 
 export default async function TourDetail({ params }: { params: Promise<{ slug: string }> }) {
@@ -13,8 +15,8 @@ export default async function TourDetail({ params }: { params: Promise<{ slug: s
   if(!tour) {
     notFound();
   }
-  return <><p className="muted">Hành trình / {tour.name}</p><h1>{tour.name}</h1><div className="detail"><section>
-    {tour.avatar && <img className="cover" src={tour.avatar} alt={tour.name} />}
+  return <><Breadcrumbs items={result.data?.breadcrumb} /><h1>{tour.name}</h1><div className="detail"><section>
+    <TourGallery name={tour.name} images={tour.images?.length ? tour.images : [tour.avatar || ""]} />
     <div className="panel"><p className="price">{money(tour.priceNewAdult)} <small>/ người lớn</small></p>
       <p>Khởi hành: {tour.departureDateFormat}</p><p>{tour.time} · {tour.vehicle}</p>
       <h2>Thông tin hành trình</h2><div className="html" dangerouslySetInnerHTML={{ __html: tour.information || "" }} />

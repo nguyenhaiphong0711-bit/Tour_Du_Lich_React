@@ -51,6 +51,10 @@ try {
     file.stream.resume();
     file.stream.on("end", () => callback(null, { path: `https://example.test/${file.originalname}`, filename: file.originalname }));
   };
+  let latestOtp = "";
+  require("../helpers/mail.helper").sendMail = async (_email: string, _title: string, content: string) => {
+    latestOtp = content.match(/>([0-9]{6})<\//)?.[1] || "";
+  };
   server = createApp().listen(5000, "0.0.0.0");
   await once(server, "listening");
   console.log("API sẵn sàng");
@@ -84,6 +88,8 @@ try {
   await page.evaluate(({ tourId, locationFrom }) => localStorage.setItem("tour-cart", JSON.stringify([{ tourId, locationFrom, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, checked: false }])), { tourId: otherTour.id, locationFrom: city.id });
   await page.getByRole("link", { name: /Hành trình Hà Giang/ }).first().click();
   await page.getByRole("heading", { name: "Hành trình Hà Giang", exact: true, level: 1 }).waitFor();
+  await page.getByRole("button", { name: "Ảnh sau", exact: true }).click();
+  assert.match(await page.locator(".tour-gallery > img").getAttribute("src") || "", /second.png/);
   await page.getByRole("button", { name: "Thêm vào giỏ hàng" }).click();
   await page.getByLabel("Người lớn - Hành trình Hà Giang", { exact: true }).fill("2");
   await page.getByLabel("Mã giảm giá", { exact: true }).fill("HELLO10");
@@ -158,7 +164,8 @@ try {
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
   await page.getByRole("textbox", { name: "Giới thiệu tour", exact: true }).fill("Nội dung được viết từ trình soạn thảo.");
-  await page.locator(".gallery-item").nth(1).dragTo(page.locator(".gallery-item").nth(0));
+  await page.getByRole("button", { name: "Kéo ảnh 2", exact: true }).dragTo(page.locator(".gallery-item").nth(0), { targetPosition: { x: 20, y: 20 } });
+  await page.locator('.gallery-item:first-child > img[src="https://example.test/second.png"]').waitFor();
   const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=", "base64");
   await page.getByLabel("Thêm ảnh bộ sưu tập", { exact: true }).setInputFiles({ name: "new.png", mimeType: "image/png", buffer: pixel });
   await page.getByRole("button", { name: "Đưa ảnh 3 ra trước", exact: true }).click();
@@ -201,6 +208,44 @@ try {
     page.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click()
   ]);
   assert.equal(await Tour.exists({ _id: trashedTour.id }), null);
+  // Rà các màn quản trị còn lại bằng tài khoản và dữ liệu tạm.
+  for(const route of ["category/list", "category/create", `category/edit/${category.id}`, "user/list", "contact/list", "coupon/list", "setting/list", "setting/website-info", "setting/branding", "setting/account-admin/list", "setting/account-admin/create", `setting/account-admin/edit/${adminAccount.id}`, "setting/role/list", "setting/role/create", `setting/role/edit/${role.id}`, "profile/edit", "profile/change-password", "tour/create"]) {
+    await page.goto(`http://127.0.0.1:3000/admin/${route}`);
+    await page.locator(".admin h1").waitFor();
+    assert.equal(await page.locator(".admin .error").count(), 0, `Lỗi tại ${route}`);
+  }
+  await page.goto("http://127.0.0.1:3000/admin/setting/account-admin/create");
+  await page.getByLabel("Họ và tên", { exact: true }).fill("Thành viên mới");
+  await page.getByLabel("Email", { exact: true }).fill("new-member@example.com");
+  await page.getByLabel("Điện thoại", { exact: true }).fill("0907777777");
+  await page.getByLabel("Nhóm quyền", { exact: true }).selectOption(viewerRole.id);
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("initial");
+  await page.getByLabel("Mật khẩu (để trống khi giữ nguyên)", { exact: true }).fill("Password@123");
+  await Promise.all([
+    page.waitForResponse(response => response.url().endsWith("/admin/setting/account-admin/create") && response.request().method() === "POST"),
+    page.getByRole("button", { name: "Lưu thông tin", exact: true }).click()
+  ]);
+  const member = await Account.findOne({ email: "new-member@example.com" });
+  assert.equal(member?.status, "initial");
+  await page.goto("http://127.0.0.1:3000/admin/setting/account-admin/list?status=initial");
+  await page.getByRole("cell", { name: "new-member@example.com", exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:3000/admin/profile/edit");
+  assert.equal(await page.getByLabel("Chức danh", { exact: true }).getAttribute("readonly"), "");
+  assert.equal(await page.getByLabel("Nhóm quyền", { exact: true }).inputValue(), role.name);
+  await page.goto("http://127.0.0.1:3000/admin/setting/branding");
+  await page.getByLabel("Logo trang chủ", { exact: true }).setInputFiles({ name: "brand.png", mimeType: "image/png", buffer: pixel });
+  await page.locator(".branding-preview img").waitFor();
+  await page.goto("http://127.0.0.1:3000/admin/not-a-page");
+  await page.getByRole("heading", { name: "Trang quản trị không tồn tại", exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:3000/not-a-page");
+  await page.getByRole("heading", { name: "Trang này không tồn tại", exact: true }).waitFor();
+  await page.goto(`http://127.0.0.1:3000/category/${category.slug}`);
+  await page.getByRole("heading", { name: category.name, exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:3000/search?stockAdult=3&stockChildren=1&stockBaby=0");
+  assert.equal(await page.getByLabel("Người lớn", { exact: true }).inputValue(), "3");
+  await page.goto("http://127.0.0.1:3000/admin/dashboard");
+  await page.getByRole("img", { name: /Biểu đồ doanh thu/ }).waitFor();
+  console.log("PASS: Tất cả màn quản trị, tạo tài khoản chờ kích hoạt, bộ lọc khách, ảnh tour, logo preview và trang 404.");
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await page.waitForURL(/\/admin\/account\/login/);
   console.log("PASS: Cookie qua Next proxy → đăng nhập → danh sách → sửa tour → đăng xuất.");
@@ -216,6 +261,8 @@ try {
   assert.equal(await viewer.getByRole("button", { name: "Lưu thông tin", exact: true }).count(), 0);
   const forbidden = await viewer.request.patch(`http://127.0.0.1:3000/api/v1/admin/order/edit/${reviewOrder.id}`, { data: { status: "done" } });
   assert.equal(forbidden.status(), 403);
+  await viewer.goto("http://127.0.0.1:3000/admin/tour/list");
+  await viewer.getByRole("heading", { name: "Bạn chưa có quyền truy cập", exact: true }).waitFor();
   await viewerContext.close();
   console.log("PASS: Người chỉ xem thấy chi tiết đơn nhưng không thể sửa trên FE hoặc API; xóa tour chỉ trong database tạm.");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -223,10 +270,48 @@ try {
   await page.getByRole("button", { name: "Tìm tour", exact: true }).waitFor();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(overflow, false);
+  const authContext = await browser.newContext();
+  const authPage = await authContext.newPage();
+  authPage.on("pageerror", error => errors.push(error.message));
+  await authPage.goto("http://127.0.0.1:3000/admin/account/register");
+  await authPage.getByLabel("Họ và tên", { exact: true }).fill("Khách đăng ký thử");
+  await authPage.getByLabel("Email", { exact: true }).fill("register-ui@example.com");
+  await authPage.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
+  await authPage.getByRole("checkbox").check();
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.getByRole("heading", { name: "Đã tạo tài khoản", exact: true }).waitFor();
+  assert.equal((await Account.findOne({ email: "register-ui@example.com" }))?.status, "initial");
+  await authPage.goto("http://127.0.0.1:3000/admin/account/forgot-password");
+  await authPage.getByLabel("Email", { exact: true }).fill("viewer@example.com");
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.waitForURL(/account\/otp-password\?email=/);
+  assert.match(latestOtp, /^[0-9]{6}$/);
+  await authPage.getByLabel("Mã OTP", { exact: true }).fill(latestOtp);
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.waitForURL(/account\/reset-password/);
+  await authPage.getByLabel("Mật khẩu", { exact: true }).fill("Changed@123");
+  await authPage.getByLabel("Xác nhận mật khẩu", { exact: true }).fill("Different@123");
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.getByRole("alert").filter({ hasText: "Mật khẩu xác nhận chưa khớp." }).waitFor();
+  await authPage.getByLabel("Xác nhận mật khẩu", { exact: true }).fill("Changed@123");
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.waitForURL(/account\/login/);
+  await authPage.getByLabel("Email", { exact: true }).fill("viewer@example.com");
+  await authPage.getByLabel("Mật khẩu", { exact: true }).fill("Changed@123");
+  await authPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await authPage.waitForURL(/admin\/order\/list/);
+  await authPage.goto("http://127.0.0.1:3000/admin/profile/change-password");
+  await authPage.getByLabel("Mật khẩu mới", { exact: true }).fill("Updated@123");
+  await authPage.getByLabel("Nhập lại mật khẩu mới", { exact: true }).fill("Updated@123");
+  await authPage.getByRole("button", { name: "Lưu thông tin", exact: true }).click();
+  await authPage.waitForURL(/account\/login\?changed=1/);
+  assert.equal(await bcrypt.compare("Updated@123", (await Account.findOne({ email: "viewer@example.com" })).password), true);
+  await authContext.close();
+  console.log("PASS: Đăng ký, OTP bằng mail giả lập, xác nhận mật khẩu và đổi mật khẩu bắt đăng nhập lại.");
   assert.deepEqual(errors, []);
   console.log("PASS: Trang tìm kiếm mobile không tràn ngang, không có lỗi JavaScript.");
 } catch(error) {
-  console.error("Frontend test failed:", error);
+  console.error("Frontend test failed:", error, "Page errors:", errors);
   if(browser) {
     const activePage = browser.contexts()[0]?.pages()[0];
     console.error("Trang kiểm thử:", activePage?.url(), await activePage?.locator("main").innerText());

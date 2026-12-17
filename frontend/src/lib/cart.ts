@@ -50,6 +50,7 @@ export const saveCart = (items: CartItem[]): boolean => {
     } else {
       localStorage.removeItem("tour-cart");
     }
+    window.dispatchEvent(new Event("tour-cart-change"));
     return true;
   } catch {
     return false;

@@ -6,9 +6,13 @@ import { readCart, saveCart } from "@/lib/cart";
 
 export { readCart } from "@/lib/cart";
 
+import { money } from "./tours";
+
 export default function BookingForm({ tour }: { tour: Tour }) {
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const [quantities, setQuantities] = useState([tour.stockAdult > 0 ? 1 : 0, 0, 0]);
+  const prices = [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -36,9 +40,11 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   }
   return <form className="panel stack" onSubmit={submit}><h2>Đặt hành trình</h2>
     <label>Điểm khởi hành<select name="locationFrom" required>{tour.cityList?.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}</select></label>
-    <label>Người lớn<input name="quantityAdult" type="number" min="0" max={tour.stockAdult} defaultValue={tour.stockAdult > 0 ? 1 : 0} required /></label>
-    <label>Trẻ em<input name="quantityChildren" type="number" min="0" max={tour.stockChildren} defaultValue="0" required /></label>
-    <label>Em bé<input name="quantityBaby" type="number" min="0" max={tour.stockBaby} defaultValue="0" required /></label>
+    {[["quantityAdult", "Người lớn", tour.stockAdult], ["quantityChildren", "Trẻ em", tour.stockChildren], ["quantityBaby", "Em bé", tour.stockBaby]].map(([name, label, stock], index) => <div key={name}>
+      <label>{label}<input name={String(name)} type="number" min="0" max={Number(stock)} value={quantities[index]} onChange={event => setQuantities(values => values.map((value, item) => item === index ? Number(event.target.value) : value))} required /></label>
+      <p className="muted">{quantities[index]} × {money(prices[index])} · Còn {stock} chỗ</p>
+    </div>)}
+    <p>Tổng dự kiến: <strong className="price">{money(quantities.reduce((total, value, index) => total + value * prices[index], 0))}</strong></p>
     {message && <p className="error" role="alert">{message}</p>}<button>Thêm vào giỏ hàng</button>
     <p className="muted">Giá và số chỗ được kiểm tra lại khi xác nhận đặt tour.</p>
   </form>;

@@ -1,8 +1,10 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { PageData } from "@/types/api";
 import { fieldsFor, type Field } from "@/lib/admin-config";
 import { api } from "@/lib/api-client";
+import ImageField from "./image-field";
 import RichTextEditor from "./rich-text-editor";
 import ImageManager, { type GalleryImage } from "./image-manager";
 import ScheduleEditor, { type ScheduleEntry } from "./schedule-editor";
@@ -19,6 +21,7 @@ const flatten = (items: RecordData[], prefix = ""): { value: string; label: stri
   return result;
 };
 export default function AdminForm({ path, data, refresh }: { path: string; data: PageData; refresh: (message?: string) => void }) {
+  const router = useRouter();
   const fields = fieldsFor(path).filter(field => !(path.startsWith("tour/") && field.name === "images"));
   const record = (data.tourDetail || data.categoryDetail || data.orderDetail || data.accountDetail || data.roleDetail || data.record || data.account || {}) as RecordData;
   const [schedules, setSchedules] = useState<ScheduleEntry[]>(() => ((record.schedules || []) as { title: string; description: string }[])
@@ -56,6 +59,12 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
     setError("");
     setMessage("");
     const form = new FormData(event.currentTarget);
+    if(path === "profile/change-password" && form.get("password") !== form.get("confirmPassword")) {
+      setError("Mật khẩu xác nhận chưa khớp.");
+      setBusy(false);
+      return;
+    }
+    form.delete("confirmPassword");
     for(const field of fields.filter(item => item.type === "file")) {
       if(!field.multiple) {
         const file = form.get(field.name);
@@ -108,6 +117,10 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
     }
     try {
       const result = await api(`/admin/${path}`, { method: path.endsWith("create") ? "POST" : "PATCH", body });
+      if(path === "profile/change-password") {
+        router.replace("/admin/account/login?changed=1");
+        return;
+      }
       setMessage(result.message || "Đã lưu thay đổi.");
       refresh(result.message || "Đã lưu thay đổi.");
     } catch(error) {
@@ -129,11 +142,13 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
       return <RichTextEditor disabled={busy || readOnly} key={field.name} label={field.label.replace(" (hỗ trợ HTML)", "")} name={field.name}
         value={richValues[field.name] || ""} onChange={html => setRichValues(values => ({ ...values, [field.name]: html }))} />;
     }
+    if(field.type === "file") {
+      return <ImageField key={field.name} name={field.name} label={field.label} value={typeof value === "string" ? value : ""} branding={path === "setting/branding"} />;
+    }
     return <label key={field.name} className={field.type === "textarea" ? "full" : ""}>{field.label}
       {field.type === "select" ? <select aria-label={field.label} disabled={isOrder && (field.name === "paymentMethod" || (field.name === "paymentStatus" && lockedPaymentStatus))} name={field.name} defaultValue={String(value ?? (field.name === "status" ? "inactive" : ""))} required={field.required}><option value="">Chọn…</option>{optionsFor(field).map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select> :
         field.type === "textarea" ? <textarea name={field.name} defaultValue={String(value || "")} /> :
-          field.type === "file" ? <><input type="file" name={field.name} accept="image/*" multiple={field.multiple} />{typeof value === "string" && value && <><img alt={field.label} src={value} style={{ maxWidth: 160, maxHeight: 100, objectFit: "contain" }} /><span><input type="checkbox" name={`clear${field.name[0].toUpperCase()}${field.name.slice(1)}`} value="true" /> Gỡ ảnh hiện tại</span></>}</> :
-            <input name={field.name} type={field.type || "text"} defaultValue={field.type === "password" ? "" : String(value ?? "")} required={field.required} min={field.type === "number" ? 0 : undefined} autoComplete={field.type === "password" ? "new-password" : undefined} />}
+            <input readOnly={field.readOnly} name={field.name} type={field.type || "text"} defaultValue={field.type === "password" ? "" : String(value ?? "")} required={field.required} min={field.type === "number" ? 0 : undefined} autoComplete={field.type === "password" ? "new-password" : undefined} />}
     </label>;
   })}</div>
     {isTour && <ImageManager disabled={busy || readOnly} images={images} onChange={setImages} />}

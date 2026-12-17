@@ -10,12 +10,13 @@ export default function AdminFilters({ path, resource, data }: { path: string; r
   const [end, setEnd] = useState(search.get("endDate") || "");
   const fullFilter = !path.endsWith("trash");
   const catalog = fullFilter && ["tour", "category"].includes(resource);
+  const accounts = resource === "setting/account-admin";
   const orders = fullFilter && resource === "order";
   const authors = Array.isArray(data.accountAdminList) ? data.accountAdminList as { id: string; fullName: string }[] : [];
   return <form className="panel form-grid" action={`/admin/${path}`}>
     <label>Từ khóa<input name="keyword" placeholder="Tìm kiếm…" defaultValue={search.get("keyword") || ""} /></label>
-    {(catalog || orders) && <label>Trạng thái<select aria-label="Trạng thái" name="status" defaultValue={search.get("status") || ""}>
-      <option value="">Tất cả</option>
+    {(catalog || orders || accounts) && <label>Trạng thái<select aria-label="Trạng thái" name="status" defaultValue={search.get("status") || ""}>
+      <option value="">Tất cả</option>{accounts && <option value="initial">Khởi tạo</option>}
       {orders ? <><option value="initial">Đang xử lý</option><option value="done">Hoàn thành</option><option value="cancel">Đã hủy</option></> : <><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></>}
     </select></label>}
     {catalog && resource === "tour" && <label>Danh mục<select aria-label="Danh mục" name="category" defaultValue={search.get("category") || ""}>

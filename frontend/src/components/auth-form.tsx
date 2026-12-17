@@ -15,6 +15,13 @@ export default function AuthForm({ action }: { action: string }) {
     setBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
+    if(action === "reset-password" && form.get("password") !== form.get("confirmPassword")) {
+      setError("Mật khẩu xác nhận chưa khớp.");
+      setBusy(false);
+      return;
+    }
+    form.delete("confirmPassword");
+    form.delete("agree");
     const body: Record<string, unknown> = Object.fromEntries(form);
     if(action === "login") {
       body.rememberPassword = form.has("rememberPassword");
@@ -36,9 +43,12 @@ export default function AuthForm({ action }: { action: string }) {
   return <form className="panel auth stack" onSubmit={submit}><p className="eyebrow">Tour Du Lịch</p><h1>{titles[action] || "Tài khoản"}</h1>
     {action === "register" && <label>Họ và tên<input name="fullName" autoComplete="name" required /></label>}
     {action !== "reset-password" && <label>Email<input type="email" name="email" autoComplete="username" defaultValue={params.get("email") || ""} required /></label>}
-    {["login", "register", "reset-password"].includes(action) && <label>Mật khẩu<input name="password" type="password" autoComplete={action === "login" ? "current-password" : "new-password"} required minLength={8} /></label>}
+    {["login", "register", "reset-password"].includes(action) && <label>Mật khẩu<input name="password" type="password" autoComplete={action === "login" ? "current-password" : "new-password"} required minLength={action === "login" ? undefined : 8} /></label>}
+    {action === "reset-password" && <label>Xác nhận mật khẩu<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>}
+    {action === "register" && <label className="row"><input name="agree" type="checkbox" required />Tôi chấp nhận các điều khoản và điều kiện</label>}
     {action === "otp-password" && <label>Mã OTP<input name="otp" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required /></label>}
     {action === "login" && <label className="row"><input type="checkbox" name="rememberPassword" />Ghi nhớ đăng nhập</label>}
+    {action === "login" && params.get("changed") === "1" && <p role="status" className="success">Đã đổi mật khẩu. Vui lòng đăng nhập lại.</p>}
     {error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? "Đang xử lý…" : "Tiếp tục"}</button>
     <div className="row"><Link href="/admin/account/login">Đăng nhập</Link><Link href="/admin/account/register">Đăng ký</Link><Link href="/admin/account/forgot-password">Quên mật khẩu</Link></div>
   </form>;
