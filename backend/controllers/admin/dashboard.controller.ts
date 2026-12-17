@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Order = require("../../models/order.model");
 
 module.exports.dashboard = async (req: TourRequest, res: TourResponse) => {
@@ -85,7 +86,7 @@ module.exports.dashboard = async (req: TourRequest, res: TourResponse) => {
       }]
     });
 
-  res.render("admin/pages/dashboard", {
+  responseHelper.page(req, res, "admin/pages/dashboard", {
     pageTitle: "Tổng quan",
     overview: overview,
     recentOrders: req.permissions.includes("order-view") ? await Order.find({

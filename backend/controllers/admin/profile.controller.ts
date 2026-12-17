@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const AccountAdmin = require("../../models/account-admin.model");
 const bcrypt = require("bcryptjs");
 const Joi = require("joi");
@@ -7,7 +8,7 @@ const {
 } = require("../../helpers/data.helper");
 
 module.exports.edit = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/profile-edit", {
+  responseHelper.page(req, res, "admin/pages/profile-edit", {
     pageTitle: "Thông tin cá nhân"
   });
 }
@@ -79,7 +80,7 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
 }
 
 module.exports.changePassword = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/profile-change-password", {
+  responseHelper.page(req, res, "admin/pages/profile-change-password", {
     pageTitle: "Đổi mật khẩu"
   });
 }

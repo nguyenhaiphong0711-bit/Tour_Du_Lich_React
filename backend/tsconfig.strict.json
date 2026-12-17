@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.business.json",
+  "compilerOptions": { "strict": true, "noEmit": true },
+  "include": ["types/**/*.d.ts", "helpers/data.helper.ts", "helpers/response.helper.ts", "src/helpers/**/*.ts", "src/types/**/*.ts"],
+  "exclude": ["dist", "node_modules"]
+}

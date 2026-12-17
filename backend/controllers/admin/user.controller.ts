@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Order = require("../../models/order.model");
 const {
   escapeRegex
@@ -68,7 +69,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   }, {
     $limit: limit
   }]);
-  res.render("admin/pages/user-list", {
+  responseHelper.page(req, res, "admin/pages/user-list", {
     pageTitle: "Khách hàng",
     customerList: customerList,
     listCount: customerList.length,

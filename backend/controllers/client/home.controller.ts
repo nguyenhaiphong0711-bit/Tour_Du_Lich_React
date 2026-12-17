@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Tour = require("../../models/tour.model");
 const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
@@ -76,7 +77,7 @@ module.exports.home = async (req: TourRequest, res: TourResponse) => {
   }
   // Hết Danh mục hiển thị ở trang chủ
 
-  res.render("client/pages/home", {
+  responseHelper.page(req, res, "client/pages/home", {
     pageTitle: "Trang chủ",
     tourListSection2: tourListSection2,
     categorySections: categorySections

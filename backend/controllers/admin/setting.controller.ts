@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const {
   pagination,
   escapeRegex,
@@ -16,7 +17,7 @@ const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
 
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/setting-list", {
+  responseHelper.page(req, res, "admin/pages/setting-list", {
     pageTitle: "Cài đặt chung"
   });
 }
@@ -29,7 +30,7 @@ module.exports.websiteInfo = async (req: TourRequest, res: TourResponse) => {
   const categoryTree = categoryHelper.buildCategoryTree(categoryList, "");
   // Hết Danh sách danh mục
 
-  res.render("admin/pages/setting-website-info", {
+  responseHelper.page(req, res, "admin/pages/setting-website-info", {
     pageTitle: "Thông tin website",
     record: record,
     categoryList: categoryTree
@@ -147,7 +148,7 @@ module.exports.accountAdminList = async (req: TourRequest, res: TourResponse) =>
       "Chưa gán nhóm quyền";
   }
 
-  res.render("admin/pages/setting-account-admin-list", {
+  responseHelper.page(req, res, "admin/pages/setting-account-admin-list", {
     pageTitle: "Tài khoản quản trị",
     pagination: pageInfo,
     listCount: accountAdminList.length,
@@ -164,7 +165,7 @@ module.exports.accountAdminCreate = async (req: TourRequest, res: TourResponse) 
       createdAt: "desc"
     })
 
-  res.render("admin/pages/setting-account-admin-create", {
+  responseHelper.page(req, res, "admin/pages/setting-account-admin-create", {
     pageTitle: "Tạo tài khoản quản trị",
     roleList: roleList
   });
@@ -223,7 +224,7 @@ module.exports.accountAdminEdit = async (req: TourRequest, res: TourResponse) =>
     })
 
     if(!accountDetail) {
-      res.redirect(`/${pathAdmin}/setting/account-admin/list`);
+      responseHelper.redirect(req, res, `/${pathAdmin}/setting/account-admin/list`);
       return;
     }
 
@@ -235,13 +236,13 @@ module.exports.accountAdminEdit = async (req: TourRequest, res: TourResponse) =>
         createdAt: "desc"
       })
 
-    res.render("admin/pages/setting-account-admin-edit", {
+    responseHelper.page(req, res, "admin/pages/setting-account-admin-edit", {
       pageTitle: "Chỉnh sửa tài khoản quản trị",
       roleList: roleList,
       accountDetail: accountDetail
     });
   } catch (error) {
-    res.redirect(`/${pathAdmin}/setting/account-admin/list`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/setting/account-admin/list`);
   }
 }
 
@@ -347,7 +348,7 @@ module.exports.roleList = async (req: TourRequest, res: TourResponse) => {
     .skip(pageInfo.skip)
     .limit(pageInfo.limit);
 
-  res.render("admin/pages/setting-role-list", {
+  responseHelper.page(req, res, "admin/pages/setting-role-list", {
     pageTitle: "Phân quyền",
     pagination: pageInfo,
     listCount: roleList.length,
@@ -356,7 +357,7 @@ module.exports.roleList = async (req: TourRequest, res: TourResponse) => {
 }
 
 module.exports.roleCreate = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/setting-role-create", {
+  responseHelper.page(req, res, "admin/pages/setting-role-create", {
     pageTitle: "Tạo nhóm quyền",
     permissionList: permissionList
   });
@@ -400,17 +401,17 @@ module.exports.roleEdit = async (req: TourRequest, res: TourResponse) => {
     })
 
     if(!roleDetail) {
-      res.redirect(`/${pathAdmin}/setting/role/list`);
+      responseHelper.redirect(req, res, `/${pathAdmin}/setting/role/list`);
       return;
     }
 
-    res.render("admin/pages/setting-role-edit", {
+    responseHelper.page(req, res, "admin/pages/setting-role-edit", {
       pageTitle: "Chỉnh sửa nhóm quyền",
       permissionList: permissionList,
       roleDetail: roleDetail
     });
   } catch (error) {
-    res.redirect(`/${pathAdmin}/setting/role/list`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/setting/role/list`);
   }
 }
 
@@ -575,7 +576,7 @@ module.exports.roleDeletePatch = async (req: TourRequest, res: TourResponse) => 
 module.exports.branding = async (req: TourRequest, res: TourResponse) => {
   const record = await SettingWebsiteInfo.findOne({}) || {};
 
-  res.render("admin/pages/setting-branding", {
+  responseHelper.page(req, res, "admin/pages/setting-branding", {
     pageTitle: "Logo trang chủ",
     record: record
   });

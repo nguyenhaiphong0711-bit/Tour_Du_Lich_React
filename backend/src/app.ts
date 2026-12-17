@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { publicData } from "./helpers/response";
+import { accountDto, contextDto } from "./helpers/dto";
 
 const clientRoutes = require("../routes/client/index.route");
 const adminRoutes = require("../routes/admin/index.route");
@@ -37,41 +38,22 @@ export const createApp = () => {
   app.locals.pathAdmin = variables.pathAdmin;
   (globalThis as typeof globalThis & { pathAdmin: string }).pathAdmin = variables.pathAdmin;
 
-  // Cho phép chuyển từng controller sang API mà không đổi thuật toán nghiệp vụ.
-  // Bản API không đăng ký view engine và không kết xuất Pug.
+  // Chuẩn hóa JSON tại biên API; controller chủ động trả data hoặc redirect.
   app.use("/api/v1", (req, res, next) => {
     res.locals.api = true;
     const json = res.json.bind(res);
-    const redirect = res.redirect.bind(res);
     res.json = ((body: unknown) => json(publicData(body))) as typeof res.json;
-    res.render = ((view: string, data: Record<string, unknown> = {}) => {
-      if(req.originalUrl.split("?")[0] === "/api/v1/order/payment-vnpay-result") {
-        return res.redirect(303, new URL("/order/payment-error", process.env.FRONTEND_URL || "http://localhost:3000").href);
-      }
-      if(view.endsWith("error-404")) {
-        res.status(404);
-      }
-      const { settings, _locals, cache, ...locals } = res.locals;
-      return res.json({ code: res.statusCode >= 400 ? "error" : "success", page: view, data: { ...locals, ...data } });
-    }) as typeof res.render;
-    res.redirect = ((statusOrUrl: number | string, target?: string) => {
-      const url = typeof statusOrUrl === "string" ? statusOrUrl : target || "/";
-      if(req.originalUrl.split("?")[0] === "/api/v1/order/payment-vnpay-result") {
-        return redirect(303, new URL(url, process.env.FRONTEND_URL || "http://localhost:3000").href);
-      }
-      return res.json({ code: "success", redirect: url });
-    }) as typeof res.redirect;
     next();
   });
   app.get("/api/v1/admin/auth/me", auth.verifyToken, (req, res) => {
-    res.json({ code: "success", data: { account: res.locals.account, permissions: res.locals.permissions } });
+    res.json({ code: "success", data: { account: accountDto(res.locals.account), permissions: res.locals.permissions } });
   });
   app.use("/api/v1/admin", adminRoutes);
   const setting = require("../middlewares/client/setting.middleware");
   const categories = require("../middlewares/client/category.middleware");
   const cities = require("../middlewares/client/city.middleware");
   app.get("/api/v1/site", setting.websiteInfo, categories.list, cities.list, (req, res) => {
-    res.json({ code: "success", data: res.locals });
+    res.json({ code: "success", data: contextDto(res.locals) });
   });
   app.use("/api/v1", clientRoutes);
   app.use((req, res) => {

@@ -17,7 +17,7 @@ paths:
       summary: Dữ liệu trang chủ
       responses:
         '200':
-          description: code, page và data chứa tourListSection2, categorySections
+          description: code và data chứa tourListSection2, categorySections
   /tour/detail/{slug}:
     get:
       summary: Chi tiết tour và điều kiện mở đặt chỗ

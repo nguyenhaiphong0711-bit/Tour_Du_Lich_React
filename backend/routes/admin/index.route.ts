@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const router = require("express")
   .Router();
 const accountRoutes = require("./account.route");
@@ -35,11 +36,11 @@ router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse
     ["setting-manage", "setting/list"]
   ];
   const page = pages.find(item => req.permissions.includes(item[0]));
-  res.redirect(`/${pathAdmin}/${page ? page[1] : "profile/edit"}`);
+  responseHelper.redirect(req, res, `/${pathAdmin}/${page ? page[1] : "profile/edit"}`);
 });
 
 router.use(authMiddleware.verifyToken, (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/error-404", {
+  responseHelper.page(req, res, "admin/pages/error-404", {
     pageTitle: "404 Not Found"
   });
 })

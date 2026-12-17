@@ -101,3 +101,18 @@ test("Browser return VNPay không trả JSON cho người dùng", async () => {
   const response = await request(app).get("/api/v1/order/payment-vnpay-result").query({ vnp_SecureHash: "invalid" }).expect(303);
   assert.equal(response.headers.location, "http://localhost:3000/order/payment-error");
 });
+
+test("API dùng DTO có danh sách trường cho phép và không trả tên template", async () => {
+  const { accountDto, contextDto } = await import("../src/helpers/dto");
+  assert.deepEqual(accountDto({ id: "123", fullName: "Quản trị", password: "hash", internalSecret: "private", tokenVersion: 8 }), {
+    id: "123", fullName: "Quản trị"
+  });
+  assert.deepEqual(contextDto({ permissions: ["tour-view"], account: { id: "123", password: "hash" }, privateContext: "hidden", api: true }), {
+    permissions: ["tour-view"], account: { id: "123" }
+  });
+  const response = await request(app).get("/api/v1/").expect(200);
+  assert.equal(response.body.page, undefined);
+  assert.equal(response.body.data.api, undefined);
+  const redirect = await request(app).get("/api/v1/tour/detail/slug-khong-ton-tai").expect(200);
+  assert.deepEqual(redirect.body, { code: "success", redirect: "/" });
+});

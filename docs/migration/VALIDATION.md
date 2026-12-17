@@ -4,12 +4,13 @@
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| TypeScript backend nghiệp vụ, backend API và frontend | Qua |
+| TypeScript backend nghiệp vụ, API và frontend; strict riêng cho helper/DTO | Qua |
 | Bộ kiểm thử hồi quy nghiệp vụ gốc | 51/51 qua |
-| Kiểm thử API JSON, cookie, quyền, CORS, đặt chỗ và VNPay return | 6/6 qua |
+| Kiểm thử API JSON, cookie, quyền, CORS, đặt chỗ và VNPay return | 7/7 qua |
 | Build production backend và frontend | Qua |
 | Trình duyệt: trang chủ SSR → chi tiết → giỏ → đặt đơn → xác nhận | Qua, database trừ đúng một chỗ |
 | Trình duyệt: đăng nhập → danh sách admin → sửa tour → đăng xuất | Qua, dùng cookie qua Next proxy |
+| Trình duyệt: rich text, kéo thả ảnh cũ, thêm ảnh mới và đổi thứ tự lịch trình | Qua, đối chiếu dữ liệu đã lưu trong MongoDB |
 | Trình duyệt: trang tìm kiếm ở 390 × 844 | Không tràn ngang, không có pageerror |
 | git diff --check | Qua |
 
@@ -17,4 +18,4 @@ Kiểm thử dùng MongoDB replica set tạm, không đọc hoặc thay đổi d
 
 Các tích hợp Cloudinary, SMTP, VNPay và ZaloPay cần cấu hình thật và thử sandbox khi triển khai. Các kiểm thử hiện tại không chứng minh giao dịch thực với nhà cung cấp đã thành công.
 
-Phần TypeScript mới của API và frontend bật strict. Các module nghiệp vụ đã đổi sang .ts nhưng còn dùng cấu hình kiểu nới lỏng và Record<string, any> cho truy vấn động. Giao diện React cung cấp các luồng chính; các tiện ích kéo thả ảnh và rich text của giao diện cũ chưa được tái tạo đầy đủ.
+Phần TypeScript mới của API, DTO, helper phản hồi/dữ liệu và frontend có kiểm tra strict. Các module nghiệp vụ khác vẫn còn cấu hình kiểu nới lỏng cho truy vấn động. Kiểm thử upload trình duyệt thay Cloudinary bằng storage tạm; xác nhận được thứ tự multipart/imageOrder và lưu dữ liệu, không chứng minh dịch vụ Cloudinary thật đã hoạt động.

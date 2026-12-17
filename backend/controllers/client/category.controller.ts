@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const {
   cleanHtml
 } = require("../../helpers/data.helper");
@@ -21,7 +22,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
 
   if(!categoryDetail || !(await categoryHelper.visibleIds())
     .includes(categoryDetail.id)) {
-    res.redirect("/");
+    responseHelper.redirect(req, res, "/");
     return;
   }
   categoryDetail.description = cleanHtml(categoryDetail.description);
@@ -77,7 +78,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   }
   // Hết Danh sách tour
 
-  res.render("client/pages/tour-list", {
+  responseHelper.page(req, res, "client/pages/tour-list", {
     pageTitle: "Danh sách tour",
     categoryDetail: categoryDetail,
     breadcrumb: breadcrumb,

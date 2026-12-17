@@ -1,11 +1,12 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const tourHelper = require("../../helpers/tour.helper");
 const Tour = require("../../models/tour.model");
 const City = require("../../models/city.model");
 const moment = require("moment");
 
 module.exports.cart = async (req: TourRequest, res: TourResponse) => {
-  res.render("client/pages/cart", {
+  responseHelper.page(req, res, "client/pages/cart", {
     pageTitle: "Giỏ hàng"
   });
 }

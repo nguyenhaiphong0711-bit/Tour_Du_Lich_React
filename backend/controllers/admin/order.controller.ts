@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const mongoose = require("mongoose");
 const Joi = require("joi");
 const bookingHelper = require("../../helpers/booking.helper");
@@ -55,7 +56,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
       .format("DD/MM/YYYY");
   }
 
-  res.render("admin/pages/order-list", {
+  responseHelper.page(req, res, "admin/pages/order-list", {
     pageTitle: "Quản lý đơn hàng",
     pagination: pageInfo,
     listCount: orderList.length,
@@ -73,7 +74,7 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
     })
 
     if(!orderDetail) {
-      res.redirect(`/${pathAdmin}/order/list`);
+      responseHelper.redirect(req, res, `/${pathAdmin}/order/list`);
       return;
     }
 
@@ -88,7 +89,7 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
       item.cityName = item.cityName || city?.name || "Chưa xác định";
     }
 
-    res.render("admin/pages/order-edit", {
+    responseHelper.page(req, res, "admin/pages/order-edit", {
       pageTitle: `Đơn hàng: ${orderDetail.code}`,
       payments: await require("../../models/payment.model")
         .find({
@@ -103,7 +104,7 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
       statusList: statusList
     });
   } catch (error) {
-    res.redirect(`/${pathAdmin}/order/list`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/order/list`);
   }
 }
 

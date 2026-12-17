@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Contact = require("../../models/contact.model");
 const moment = require("moment");
 const {
@@ -24,7 +25,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
     item.createdAtFormat = moment(item.createdAt)
       .format("HH:mm - DD/MM/YYYY");
   }
-  res.render("admin/pages/contact-list", {
+  responseHelper.page(req, res, "admin/pages/contact-list", {
     pageTitle: "Thông tin liên hệ",
     contactList,
     pagination: pageInfo,

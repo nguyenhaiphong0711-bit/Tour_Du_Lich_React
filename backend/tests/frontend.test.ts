@@ -32,9 +32,14 @@ try {
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
   const category = await Category.create({ name: "Trong nước", status: "active", parent: "" });
   const city = await City.create({ name: "Hà Nội" });
-  const tour = await Tour.create({ name: "Hành trình Hà Giang", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 900000, stockAdult: 5, information: "<p>Khám phá miền đá.</p>", schedules: [{ title: "Ngày 1", description: "<p>Khởi hành</p>" }] });
+  const tour = await Tour.create({ images: ["https://example.test/first.png", "https://example.test/second.png"], name: "Hành trình Hà Giang", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 900000, stockAdult: 5, information: "<p>Khám phá miền đá.</p>", schedules: [{ title: "Ngày 1", description: "<p>Khởi hành</p>" }] });
   const role = await Role.create({ name: "Quản trị kiểm thử", permissions });
   await Account.create({ fullName: "Quản trị kiểm thử", email: "browser@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id });
+  const uploadStorage = require("../helpers/cloudinary.helper").storage;
+  uploadStorage._handleFile = (_req: unknown, file: { stream: NodeJS.ReadableStream; originalname: string }, callback: (error: unknown, result?: object) => void) => {
+    file.stream.resume();
+    file.stream.on("end", () => callback(null, { path: `https://example.test/${file.originalname}`, filename: file.originalname }));
+  };
   server = createApp().listen(5000, "0.0.0.0");
   await once(server, "listening");
   console.log("API sẵn sàng");
@@ -84,9 +89,26 @@ try {
   await page.getByRole("link", { name: "Tour", exact: true }).click();
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
-  await page.getByRole("button", { name: "Lưu thông tin" }).click();
-  await page.waitForResponse(response => response.url().includes(`/api/v1/admin/tour/edit/${tour.id}`) && response.request().method() === "GET");
-  assert.equal((await Tour.findById(tour.id)).name, "Hành trình Hà Giang cập nhật");
+  await page.getByRole("textbox", { name: "Giới thiệu tour", exact: true }).fill("Nội dung được viết từ trình soạn thảo.");
+  await page.locator(".gallery-item").nth(1).dragTo(page.locator(".gallery-item").nth(0));
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=", "base64");
+  await page.getByLabel("Thêm ảnh bộ sưu tập", { exact: true }).setInputFiles({ name: "new.png", mimeType: "image/png", buffer: pixel });
+  await page.getByRole("button", { name: "Đưa ảnh 3 ra trước", exact: true }).click();
+  await page.getByRole("button", { name: "Thêm ngày", exact: true }).click();
+  await page.getByLabel("Tiêu đề ngày", { exact: true }).nth(1).fill("Ngày 2: Trải nghiệm mới");
+  await page.getByRole("textbox", { name: "Nội dung lịch trình 2", exact: true }).fill("Nội dung ngày thứ hai.");
+  await page.getByRole("button", { name: "Đưa lịch trình 2 lên", exact: true }).click();
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes(`/api/v1/admin/tour/edit/${tour.id}`) && response.request().method() === "GET"),
+    page.getByRole("button", { name: "Lưu thông tin" }).click()
+  ]);
+  const updatedTour = await Tour.findById(tour.id);
+  assert.equal(updatedTour.name, "Hành trình Hà Giang cập nhật");
+  assert.match(updatedTour.information, /Nội dung được viết từ trình soạn thảo/);
+  assert.deepEqual(Array.from(updatedTour.images), ["https://example.test/second.png", "https://example.test/new.png", "https://example.test/first.png"]);
+  assert.equal(updatedTour.schedules[0].title, "Ngày 2: Trải nghiệm mới");
+  assert.match(updatedTour.schedules[0].description, /Nội dung ngày thứ hai/);
+  console.log("PASS: Rich text, thêm ảnh, giữ ảnh cũ và thứ tự ảnh/lịch trình được lưu đúng qua API.");
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await page.waitForURL(/\/admin\/account\/login/);
   console.log("PASS: Cookie qua Next proxy → đăng nhập → danh sách → sửa tour → đăng xuất.");

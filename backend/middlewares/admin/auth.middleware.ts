@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const jwt = require("jsonwebtoken");
 const AccountAdmin = require("../../models/account-admin.model");
 const Role = require("../../models/role.model");
@@ -48,7 +49,7 @@ module.exports.verifyToken = async (req: TourRequest, res: TourResponse, next: T
           message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
         });
     }
-    res.redirect(`/${pathAdmin}/account/login`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/account/login`);
   }
 };
 
@@ -63,8 +64,7 @@ module.exports.checkPermission = (permission) => (req: TourRequest, res: TourRes
         message: "Bạn không có quyền thực hiện thao tác này."
       });
   }
-  res.status(403)
-    .render("admin/pages/access-denied", {
+  responseHelper.page(req, res.status(403), "admin/pages/access-denied", {
       pageTitle: "Không có quyền truy cập"
     });
 };

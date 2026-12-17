@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Category = require("../../models/category.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const categoryHelper = require("../../helpers/category.helper");
@@ -104,7 +105,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   const accountAdminList = await AccountAdmin.find({});
   // Hết Danh sách tài khoản admin
 
-  res.render("admin/pages/category-list", {
+  responseHelper.page(req, res, "admin/pages/category-list", {
     pageTitle: "Quản lý danh mục",
     categoryList: categoryList,
     accountAdminList: accountAdminList,
@@ -124,7 +125,7 @@ module.exports.create = async (req: TourRequest, res: TourResponse) => {
 
   const categoryTree = categoryHelper.buildCategoryTree(categoryList, "");
 
-  res.render("admin/pages/category-create", {
+  responseHelper.page(req, res, "admin/pages/category-create", {
     pageTitle: "Tạo danh mục",
     categoryList: categoryTree
   });
@@ -161,7 +162,7 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
     })
 
     if(!categoryDetail) {
-      res.redirect(`/${pathAdmin}/category/list`);
+      responseHelper.redirect(req, res, `/${pathAdmin}/category/list`);
       return;
     }
 
@@ -175,13 +176,13 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
 
     const categoryTree = categoryHelper.buildCategoryTree(categoryList, "");
 
-    res.render("admin/pages/category-edit", {
+    responseHelper.page(req, res, "admin/pages/category-edit", {
       pageTitle: "Chỉnh sửa danh mục",
       categoryList: categoryTree,
       categoryDetail: categoryDetail
     });
   } catch (error) {
-    res.redirect(`/${pathAdmin}/category/list`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/category/list`);
   }
 }
 

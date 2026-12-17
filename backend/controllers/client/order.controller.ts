@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Order = require("../../models/order.model");
 const Payment = require("../../models/payment.model");
 const City = require("../../models/city.model");
@@ -54,7 +55,7 @@ module.exports.success = async (req: TourRequest, res: TourResponse) => {
   await bookingHelper.releaseExpired();
   const orderDetail = await findOrder(req);
   if(!orderDetail) {
-    return res.redirect("/");
+    return responseHelper.redirect(req, res, "/");
   }
   orderDetail.paymentMethodName = paymentMethodList.find(item => item.value === orderDetail
       .paymentMethod)
@@ -75,7 +76,7 @@ module.exports.success = async (req: TourRequest, res: TourResponse) => {
         ?.name || "Chưa xác định";
     }
   }
-  res.render("client/pages/order-success", {
+  responseHelper.page(req, res, "client/pages/order-success", {
     pageTitle: "Thông tin đơn hàng",
     orderDetail
   });
@@ -143,10 +144,9 @@ module.exports.paymentZaloPay = async (req: TourRequest, res: TourResponse) => {
     if(response.data.return_code !== 1 || !response.data.order_url) {
       throw new Error("Không khởi tạo được thanh toán.");
     }
-    res.redirect(response.data.order_url);
+    responseHelper.redirect(req, res, response.data.order_url);
   } catch (error) {
-    res.status(400)
-      .render("client/pages/payment-error", {
+    responseHelper.page(req, res.status(400), "client/pages/payment-error", {
         pageTitle: "Chưa thể thanh toán",
         message: "Chưa thể mở ZaloPay. Vui lòng kiểm tra thông tin đơn hàng hoặc thử lại sau."
       });
@@ -218,10 +218,9 @@ module.exports.paymentVNPay = async (req: TourRequest, res: TourResponse) => {
     };
     const sorted = paymentHelper.sortObject(params);
     sorted.vnp_SecureHash = paymentHelper.signVNPay(params);
-    res.redirect(`${process.env.VNPAY_URL}?${qs.stringify(sorted, { encode: false })}`);
+    responseHelper.redirect(req, res, `${process.env.VNPAY_URL}?${qs.stringify(sorted, { encode: false })}`);
   } catch (error) {
-    res.status(400)
-      .render("client/pages/payment-error", {
+    responseHelper.page(req, res.status(400), "client/pages/payment-error", {
         pageTitle: "Chưa thể thanh toán",
         message: "Chưa thể mở VNPay. Vui lòng kiểm tra thông tin đơn hàng hoặc thử lại sau."
       });
@@ -256,11 +255,10 @@ module.exports.paymentVNPayIpn = async (req: TourRequest, res: TourResponse) => 
 module.exports.paymentVNPayResult = async (req: TourRequest, res: TourResponse) => {
   const result = await processVNPay(req.query);
   if(result.order) {
-    return res.redirect(
+    return responseHelper.redirect(req, res,
       `/order/success?orderCode=${result.order.code}&phone=${result.order.phone}`);
   }
-  res.status(400)
-    .render("client/pages/payment-error", {
+  responseHelper.page(req, res.status(400), "client/pages/payment-error", {
       pageTitle: "Không thể xác nhận thanh toán",
       message: "Thông tin thanh toán không hợp lệ. Vui lòng liên hệ để đối soát."
     });

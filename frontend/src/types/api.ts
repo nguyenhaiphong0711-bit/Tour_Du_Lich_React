@@ -65,7 +65,6 @@ export interface PageData {
 export interface ApiResponse<T = PageData> {
   code: "success" | "error";
   message?: string;
-  page?: string;
   data?: T;
   redirect?: string;
   cart?: CartDetail[];

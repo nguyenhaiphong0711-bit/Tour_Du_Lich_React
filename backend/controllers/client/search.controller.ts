@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const tourHelper = require("../../helpers/tour.helper");
 const Tour = require("../../models/tour.model");
 const moment = require("moment");
@@ -28,7 +29,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
       const date = moment(req.query.departureDate, "YYYY-MM-DD", true);
       if(!date.isValid() || date.isBefore(moment()
           .startOf("day"))) {
-        return res.redirect("/");
+        return responseHelper.redirect(req, res, "/");
       }
       find.departureDate = {
         $gte: date.startOf("day")
@@ -90,11 +91,11 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
       }
     }
 
-    res.render("client/pages/search", {
+    responseHelper.page(req, res, "client/pages/search", {
       pageTitle: "Kết quả tìm kiếm",
       tourList: tourList
     });
   } catch (error) {
-    res.redirect("/");
+    responseHelper.redirect(req, res, "/");
   }
 }

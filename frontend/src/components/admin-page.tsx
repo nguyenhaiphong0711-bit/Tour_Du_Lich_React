@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import { listConfig, menu } from "@/lib/admin-config";
 import type { PageData } from "@/types/api";
 import AdminForm from "./admin-form";
@@ -19,10 +19,12 @@ export default function AdminPage({ path }: { path: string }) {
   const query = search.toString();
   const [data, setData] = useState<PageData>({});
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
   const isAuth = path.startsWith("account/");
-  const load = useCallback(async () => {
+  const load = useCallback(async (message = "") => {
+    setNotice(message);
     if(isAuth) {
       setLoading(false);
       return;
@@ -40,7 +42,7 @@ export default function AdminPage({ path }: { path: string }) {
     } catch(error) {
       const message = error instanceof Error ? error.message : "Chưa tải được dữ liệu.";
       setError(message);
-      if(message.includes("đăng nhập")) {
+      if(error instanceof ApiError && error.status === 401) {
         router.replace("/admin/account/login");
       }
     } finally {
@@ -59,8 +61,8 @@ export default function AdminPage({ path }: { path: string }) {
   const isForm = path.includes("/create") || path.includes("/edit") || ["setting/website-info", "setting/branding", "profile/change-password"].includes(path);
   const mutate = async (url: string, body = {}) => {
     try {
-      await api(url, { method: "PATCH", body: JSON.stringify(body) });
-      await load();
+      const result = await api(url, { method: "PATCH", body: JSON.stringify(body) });
+      await load(result.message || "Đã cập nhật.");
     } catch(error) {
       setError(error instanceof Error ? error.message : "Chưa thực hiện được thao tác.");
     }
@@ -75,10 +77,11 @@ export default function AdminPage({ path }: { path: string }) {
       }
     }}>Đăng xuất</button></aside><section>
     {error && <p role="alert" className="error">{error}</p>}
+    {notice && <p role="status" className="success">{notice}</p>}
     {loading ? <p role="status">Đang tải…</p> : !error && <><div className="row between"><h1>{data.pageTitle || "Quản trị"}</h1>
       {isList && config?.edit && config.createPermission && permissions.includes(config.createPermission) && <Link className="button" href={`/admin/${config.edit}/create`}>Tạo mới</Link>}</div>
       {path === "dashboard" && <><div className="grid">{Object.entries((data.overview || {}) as Row).filter(([key]) => key !== "_id").map(([key, value]) => <div className="panel" key={key}><span className="muted">{({ totalTour: "Tổng tour", totalOrder: "Tổng đơn", totalRevenue: "Doanh thu", totalUser: "Khách hàng", pendingOrders: "Đang xử lý", doneOrders: "Hoàn thành", cancelledOrders: "Đã hủy", activeTours: "Tour đang mở bán", tour: "Tour", order: "Đơn hàng", revenue: "Doanh thu", user: "Khách hàng" } as Record<string, string>)[key] || key}</span><p className="price">{display(value)}</p></div>)}</div><RevenueChart /><h2>Đơn hàng gần đây</h2><div className="panel">{((data.recentOrders || []) as Row[]).map(order => <p key={display(order.id)}><Link href={`/admin/order/edit/${order.id}`}>{display(order.code)} · {display(order.fullName)} · {display(order.total)} đ</Link></p>)}</div></>}
-      {resource === "coupon" && <CouponForm refresh={() => void load()} />}
+      {resource === "coupon" && <CouponForm refresh={message => void load(message)} />}
       {isList && config && <><form className="panel row" action={`/admin/${path}`}><input name="keyword" aria-label="Từ khóa" placeholder="Tìm kiếm…" defaultValue={search.get("keyword") || ""} /><button>Tìm kiếm</button></form>
         {resource === "tour" && <p><Link href="/admin/tour/list">Danh sách tour</Link> · {permissions.includes("tour-trash") && <Link href="/admin/tour/trash">Thùng rác</Link>}</p>}
         {["tour", "category"].includes(resource) && <form className="panel row" onSubmit={event => {
@@ -100,7 +103,7 @@ export default function AdminPage({ path }: { path: string }) {
           {resource === "tour" && path.endsWith("trash") && permissions.includes("tour-trash") && <button className="secondary" onClick={() => void mutate(`/admin/tour/undo/${row.id}`)}>Khôi phục</button>}
         </td></tr>)}</tbody></table>{!rows.length && <p>Chưa có dữ liệu.</p>}</div>
         <div className="pagination">{Array.from({ length: Number(data.pagination?.totalPage || 1) }, (_, index) => <Link key={index} href={`?${new URLSearchParams({ ...Object.fromEntries(search), page: String(index + 1) })}`}>{index + 1}</Link>)}</div></>}
-      {isForm && <AdminForm key={path + String((data.tourDetail || {}).updatedAt || "")} path={path} data={data} refresh={() => void load()} />}
+      {isForm && <AdminForm key={path + String((data.tourDetail || {}).updatedAt || "")} path={path} data={data} refresh={message => void load(message)} />}
       {path === "setting/list" && <div className="panel stack">{menu.filter(item => item.path.startsWith("setting/")).map(item => <Link key={item.path} href={`/admin/${item.path}`}>{item.label} →</Link>)}</div>}
     </>}
   </section></div>;

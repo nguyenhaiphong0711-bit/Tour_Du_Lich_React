@@ -60,15 +60,23 @@ Trước khi nhận tiền thực phải thử sandbox với tài khoản mercha
 
 Các endpoint cũ giữ đường dẫn phía sau `/api/v1`, ví dụ `GET /api/v1/tour/detail/:slug`, `POST /api/v1/order/create`, `GET /api/v1/admin/tour/list`. Không đổi đồng thời tên route và thuật toán đặt chỗ.
 
-Controller đang gọi `res.render` được lớp phản hồi API chuyển thành `{code, page, data}`; không trả HTML Pug. `page` tạm giữ tên template để truy vết khi chuyển đổi. `res.redirect` thông thường trở thành `{code, redirect}` để frontend điều hướng; riêng VNPay browser return dùng redirect HTTP về frontend. Không đổi giao thức phản hồi IPN/callback của cổng thanh toán.
+Controller chủ động gọi response.helper để trả `{code, data}` hoặc `{code, redirect}` cho API. API không thay thế res.render/res.redirect và không trả tên template Pug. Helper chỉ gọi Pug khi chạy app tương thích phục vụ kiểm thử hồi quy. Riêng VNPay browser return dùng redirect HTTP về frontend. Không đổi giao thức phản hồi IPN/callback của cổng thanh toán.
 
 Dữ liệu Mongoose được chuyển sang JSON, giữ thuộc tính đã tính và loại password, otp, token, resetToken, tokenVersion. Xác thực và phân quyền vẫn kiểm tra tại BE; ẩn menu FE không thay thế kiểm tra quyền.
 
 ## Công việc tiếp theo để hoàn tất chuyển đổi toàn bộ
 
-1. Thay lớp tương thích render bằng DTO/response tường minh ở từng controller khi muốn bỏ tên template khỏi hợp đồng API.
-2. Siết kiểu dữ liệu nghiệp vụ từ các object truy vấn động sang DTO/model cụ thể theo từng tính năng, sau mỗi bước chạy kiểm thử hồi quy.
-3. Hoàn thiện các thao tác giao diện còn thiếu so với Pug: sắp xếp ảnh bằng kéo thả, trình soạn thảo rich text, các tiện ích nhập liệu nâng cao.
-4. Sau khi có kiểm thử parity đầy đủ mới gỡ app/views/public cũ và dependency Pug.
+1. Tiếp tục siết kiểu dữ liệu các model và truy vấn động; các helper dữ liệu, DTO và phản hồi đã có lượt kiểm tra strict riêng.
+2. Kiểm thử bổ sung các màn quản trị ít dùng, các trường hợp dữ liệu cũ và dịch vụ ngoài.
+3. Sau khi có kiểm thử parity đầy đủ mới gỡ app/views/public cũ và dependency Pug.
 
 Repo nguồn Tour_Du_Lich không được thay đổi. Đây là giai đoạn triển khai nền tảng và các luồng chính trong repo Tour_Du_Lich_React, chưa phải hoàn tất toàn bộ giao diện Pug sang React.
+
+## Biểu mẫu ảnh và nội dung
+
+- Giới thiệu tour, mô tả danh mục và nội dung từng ngày dùng Tiptap: đậm/nghiêng, tiêu đề, danh sách, liên kết, ảnh theo URL, bảng, hoàn tác và chế độ HTML.
+- Bộ sưu tập nhận nhiều tệp, có preview, kéo thả sắp xếp, nút Trước/Sau và bỏ ảnh. Giới hạn 10 ảnh; mỗi ảnh JPG/PNG/WebP/GIF tối đa 5 MB.
+- Khi sửa tour, ảnh cũ được gửi bằng URL đã thuộc tour; ảnh mới được gửi dưới dạng multipart và tham chiếu bằng chỉ số theo đúng imageOrder. Không gửi các URL tùy ý thay ảnh cũ.
+- Lịch trình có thể kéo bằng tay cầm hoặc đổi thứ tự bằng nút Lên/Xuống; ID giao diện không được gửi vào dữ liệu nghiệp vụ.
+- Dữ liệu HTML vẫn được làm sạch ở backend. Backend giữ kiểm tra updatedAt để biểu mẫu cũ không ghi đè số chỗ vừa có khách đặt.
+- Thông báo lưu thành công được giữ khi tải lại biểu mẫu; lỗi hết phiên được nhận diện bằng HTTP 401.

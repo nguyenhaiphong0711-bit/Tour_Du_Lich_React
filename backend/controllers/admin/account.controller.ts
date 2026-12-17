@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const AccountAdmin = require("../../models/account-admin.model");
 const bcrypt = require("bcryptjs");
 const jwt = require('jsonwebtoken');
@@ -9,7 +10,7 @@ const ForgotPassword = require("../../models/forgot-password.model");
 const mailHelper = require("../../helpers/mail.helper");
 
 module.exports.login = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/login", {
+  responseHelper.page(req, res, "admin/pages/login", {
     pageTitle: "Đăng nhập"
   });
 }
@@ -77,7 +78,7 @@ module.exports.loginPost = async (req: TourRequest, res: TourResponse) => {
 }
 
 module.exports.register = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/register", {
+  responseHelper.page(req, res, "admin/pages/register", {
     pageTitle: "Đăng ký"
   });
 }
@@ -116,13 +117,13 @@ module.exports.registerPost = async (req: TourRequest, res: TourResponse) => {
 }
 
 module.exports.registerInitial = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/register-initial", {
+  responseHelper.page(req, res, "admin/pages/register-initial", {
     pageTitle: "Tài khoản đã được khởi tạo"
   });
 }
 
 module.exports.forgotPassword = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/forgot-password", {
+  responseHelper.page(req, res, "admin/pages/forgot-password", {
     pageTitle: "Quên mật khẩu"
   });
 }
@@ -201,7 +202,7 @@ module.exports.forgotPasswordPost = async (req: TourRequest, res: TourResponse) 
 }
 
 module.exports.otpPassword = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/otp-password", {
+  responseHelper.page(req, res, "admin/pages/otp-password", {
     pageTitle: "Nhập mã OTP"
   });
 }
@@ -286,7 +287,7 @@ module.exports.otpPasswordPost = async (req: TourRequest, res: TourResponse) => 
 }
 
 module.exports.resetPassword = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/reset-password", {
+  responseHelper.page(req, res, "admin/pages/reset-password", {
     pageTitle: "Đổi mật khẩu"
   });
 }

@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const {
   pagination,
   escapeRegex
@@ -127,7 +128,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
       value: "delete"
     });
   }
-  res.render("admin/pages/tour-list", {
+  responseHelper.page(req, res, "admin/pages/tour-list", {
     pageTitle: "Quản lý tour",
     categoryList: categoryList,
     categoryNames: Object.fromEntries(categoryList.map(item => [item.id, item.name])),
@@ -160,7 +161,7 @@ module.exports.create = async (req: TourRequest, res: TourResponse) => {
 
   const cityList = await City.find({});
 
-  res.render("admin/pages/tour-create", {
+  responseHelper.page(req, res, "admin/pages/tour-create", {
     pageTitle: "Tạo tour",
     categoryList: categoryTree,
     cityList: cityList
@@ -216,7 +217,7 @@ module.exports.trash = async (req: TourRequest, res: TourResponse) => {
       .format("HH:mm - DD/MM/YYYY");
   }
 
-  res.render("admin/pages/tour-trash", {
+  responseHelper.page(req, res, "admin/pages/tour-trash", {
     pageTitle: "Thùng rác tour",
     pagination: pageInfo,
     listCount: tourList.length,
@@ -298,7 +299,7 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
     })
 
     if(!tourDetail) {
-      res.redirect(`/${pathAdmin}/tour/list`);
+      responseHelper.redirect(req, res, `/${pathAdmin}/tour/list`);
       return;
     }
 
@@ -319,14 +320,14 @@ module.exports.edit = async (req: TourRequest, res: TourResponse) => {
 
     const cityList = await City.find({});
 
-    res.render("admin/pages/tour-edit", {
+    responseHelper.page(req, res, "admin/pages/tour-edit", {
       pageTitle: "Chỉnh sửa tour",
       categoryList: categoryTree,
       tourDetail: tourDetail,
       cityList: cityList
     });
   } catch (error) {
-    res.redirect(`/${pathAdmin}/tour/list`);
+    responseHelper.redirect(req, res, `/${pathAdmin}/tour/list`);
   }
 }
 

@@ -1,4 +1,5 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const {
   cleanHtml
 } = require("../../helpers/data.helper");
@@ -19,7 +20,7 @@ module.exports.detail = async (req: TourRequest, res: TourResponse) => {
     })
 
   if(!tourDetail) {
-    res.redirect("/");
+    responseHelper.redirect(req, res, "/");
     return;
   }
   tourDetail.information = cleanHtml(tourDetail.information);
@@ -72,7 +73,7 @@ module.exports.detail = async (req: TourRequest, res: TourResponse) => {
     tourDetail.cityList = cityList;
   }
 
-  res.render("client/pages/tour-detail", {
+  responseHelper.page(req, res, "client/pages/tour-detail", {
     pageTitle: tourDetail.name,
     breadcrumb: breadcrumb,
     tourDetail: tourDetail

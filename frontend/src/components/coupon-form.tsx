@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 
-export default function CouponForm({ refresh }: { refresh: () => void }) {
+export default function CouponForm({ refresh }: { refresh: (message?: string) => void }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -14,7 +14,7 @@ export default function CouponForm({ refresh }: { refresh: () => void }) {
         code: form.get("code"), percent: Number(form.get("percent")), minTotal: Number(form.get("minTotal")), maxDiscount: Number(form.get("maxDiscount")), expiresAt: form.get("expiresAt"), status: form.get("status")
       }) });
       setMessage(result.message || "Đã lưu.");
-      refresh();
+      refresh(result.message || "Đã lưu mã giảm giá.");
     } catch(error) {
       setMessage(error instanceof Error ? error.message : "Không thể lưu mã.");
     } finally {

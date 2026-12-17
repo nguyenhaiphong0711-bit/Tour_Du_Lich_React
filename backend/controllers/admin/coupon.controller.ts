@@ -1,11 +1,12 @@
 export {};
+const responseHelper = require("../../helpers/response.helper");
 const Joi = require("joi");
 const Coupon = require("../../models/coupon.model");
 const {
   pick
 } = require("../../helpers/data.helper");
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
-  res.render("admin/pages/coupon-list", {
+  responseHelper.page(req, res, "admin/pages/coupon-list", {
     pageTitle: "Mã giảm giá",
     couponList: await Coupon.find({})
       .sort({
