@@ -1,0 +1,103 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import path from "node:path";
+import mongoose from "mongoose";
+import request from "supertest";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { createApp } from "../src/app";
+import { publicData } from "../src/helpers/response";
+
+const Tour = require("../models/tour.model");
+const Category = require("../models/category.model");
+const City = require("../models/city.model");
+const Account = require("../models/account-admin.model");
+const Role = require("../models/role.model");
+const bcrypt = require("bcryptjs");
+process.env.JWT_SECRET = "api-test-secret-with-at-least-32-characters";
+process.env.CORS_ORIGINS = "http://localhost:3000";
+const app = createApp();
+let mongo: MongoMemoryReplSet;
+let dbPath: string;
+let tourId: string;
+let cityId: string;
+let cookie: string;
+
+before(async () => {
+  dbPath = await mkdtemp(path.join(process.cwd(), ".test-db-api-"));
+  mongo = await MongoMemoryReplSet.create({ instanceOpts: [{ dbPath }], replSet: { count: 1, args: ["--nounixsocket"] }, binary: { version: "7.0.24" } });
+  await mongoose.connect(mongo.getUri());
+  await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+  const category = await Category.create({ name: "Trong nước", status: "active", parent: "" });
+  const city = await City.create({ name: "Hà Nội" });
+  cityId = city.id;
+  const tour = await Tour.create({ name: "Tour kiểm thử API", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 900000, stockAdult: 2 });
+  tourId = tour.id;
+  const role = await Role.create({ name: "Người xem tour", permissions: ["tour-view"] });
+  await Account.create({ fullName: "Quản trị kiểm thử", email: "api@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id });
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  if(mongo) {
+    await mongo.stop();
+  }
+  if(dbPath) {
+    await rm(dbPath, { recursive: true, force: true });
+  }
+});
+
+test("API trả JSON, giữ thuộc tính đã tính và không phát tán mật khẩu", async () => {
+  const response = await request(app).get("/api/v1/").expect(200).expect("Content-Type", /json/);
+  assert.equal(response.body.code, "success");
+  assert.equal(response.body.data.tourListSection2[0].name, "Tour kiểm thử API");
+  const detail = await request(app).get(`/api/v1/tour/detail/${response.body.data.tourListSection2[0].slug}`).expect(200);
+  assert.ok(detail.body.data.tourDetail.canBook);
+  assert.equal(detail.body.data.tourDetail.cityList[0].name, "Hà Nội");
+  const serialized = publicData({ account: { password: "hash", tokenVersion: 2, email: "safe@example.com" }, nested: [{ otp: "secret" }] });
+  assert.deepEqual(serialized, { account: { email: "safe@example.com" }, nested: [{}] });
+});
+
+test("Cookie đăng nhập dùng được qua API, quyền vẫn được kiểm tra", async () => {
+  const login = await request(app).post("/api/v1/admin/account/login").set("Origin", "http://localhost:3000").send({ email: "api@example.com", password: "Password@123", rememberPassword: false }).expect(200);
+  assert.equal(login.body.code, "success");
+  const cookies = login.headers["set-cookie"] as unknown as string[];
+  cookie = cookies[0].split(";")[0];
+  assert.match(cookies[0], /HttpOnly/);
+  const me = await request(app).get("/api/v1/admin/auth/me").set("Cookie", cookie).expect(200);
+  assert.equal(me.body.data.account.email, "api@example.com");
+  assert.equal(me.body.data.account.password, undefined);
+  assert.equal(me.body.data.account.tokenVersion, undefined);
+  await request(app).get("/api/v1/admin/tour/list").set("Cookie", cookie).expect(200);
+  await request(app).get("/api/v1/admin/tour/create").set("Cookie", cookie).expect(403);
+  await request(app).get("/api/v1/admin/tour/list").expect(401);
+});
+
+test("Chặn origin lạ; cho phép preflight frontend", async () => {
+  await request(app).post("/api/v1/admin/account/logout").set("Origin", "https://example.invalid").send({}).expect(403);
+  const response = await request(app).options("/api/v1/admin/account/login").set("Origin", "http://localhost:3000").set("Access-Control-Request-Method", "POST").expect(204);
+  assert.equal(response.headers["access-control-allow-origin"], "http://localhost:3000");
+  assert.equal(response.headers["access-control-allow-credentials"], "true");
+});
+
+test("Đặt tour qua API giữ cách tính giá và không bán vượt số chỗ", async () => {
+  const body = { fullName: "Khách API", phone: "0901234567", paymentMethod: "money", note: "", items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }] };
+  const response = await request(app).post("/api/v1/order/create").send(body).expect(200);
+  assert.equal(response.body.code, "success");
+  const order = await request(app).get("/api/v1/order/success").query({ orderCode: response.body.orderCode, phone: response.body.phone }).expect(200);
+  assert.equal(order.body.data.orderDetail.total, 900000);
+  assert.equal((await Tour.findById(tourId)).stockAdult, 1);
+  const rejected = await request(app).post("/api/v1/order/create").send({ ...body, items: [{ ...body.items[0], quantityAdult: 2 }] }).expect(400);
+  assert.equal(rejected.body.code, "error");
+  assert.equal((await Tour.findById(tourId)).stockAdult, 1);
+});
+
+test("API không phục vụ trang Pug hoặc đường dẫn không tồn tại", async () => {
+  await request(app).get("/").expect(404).expect("Content-Type", /json/);
+  await request(app).get("/api/v1/not-found").expect(404).expect("Content-Type", /json/);
+});
+
+test("Browser return VNPay không trả JSON cho người dùng", async () => {
+  const response = await request(app).get("/api/v1/order/payment-vnpay-result").query({ vnp_SecureHash: "invalid" }).expect(303);
+  assert.equal(response.headers.location, "http://localhost:3000/order/payment-error");
+});

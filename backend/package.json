@@ -1,0 +1,56 @@
+{
+  "name": "@tour/backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node --import tsx --watch src/server.ts",
+    "build": "tsc -p tsconfig.business.json && tsc -p tsconfig.json",
+    "start": "node dist/src/server.js",
+    "typecheck": "tsc -p tsconfig.business.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.js",
+    "test:api": "node --import tsx --test tests/api.test.ts",
+    "check": "yarn typecheck",
+    "permissions": "node --import tsx scripts/grant-permissions.js",
+    "data:check": "node --import tsx scripts/check-data.js",
+    "test:frontend": "node --import tsx tests/frontend.test.ts"
+  },
+  "dependencies": {
+    "axios": "^1.12.2",
+    "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.7.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "joi": "^18.0.1",
+    "jsonwebtoken": "^9.0.2",
+    "moment": "^2.30.1",
+    "mongoose": "^8.17.1",
+    "mongoose-slug-updater": "^3.3.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.1",
+    "pug": "^3.0.3",
+    "qs": "^6.14.0",
+    "sanitize-html": "^2.17.0",
+    "slugify": "^1.6.6",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.3.0",
+    "nodemon": "^3.1.10",
+    "playwright": "1.56.1",
+    "supertest": "^7.1.4",
+    "typescript": "^5.9.3",
+    "tsx": "^4.20.6",
+    "@types/node": "^24.0.0",
+    "@types/express": "^5.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/cookie-parser": "^1.4.9",
+    "@types/supertest": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "private": true
+}
