@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "esModuleInterop": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["types/**/*.d.ts", "app.ts", "index.ts", "config/**/*.ts", "controllers/**/*.ts", "helpers/**/*.ts", "middlewares/**/*.ts", "models/**/*.ts", "routes/**/*.ts", "validates/**/*.ts"],
+  "exclude": ["dist", "node_modules"]
+}

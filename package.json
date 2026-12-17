@@ -1,42 +1,22 @@
 {
-  "name": "project-5",
-  "version": "1.0.0",
-  "main": "index.js",
-  "license": "MIT",
+  "name": "tour-du-lich-react",
+  "private": true,
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js",
-    "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "check": "node scripts/check.js",
-    "permissions": "node scripts/grant-permissions.js",
-    "data:check": "node scripts/check-data.js",
-    "test:browser": "node tests/browser.js"
-  },
-  "dependencies": {
-    "axios": "^1.12.2",
-    "bcryptjs": "^3.0.2",
-    "cloudinary": "^2.7.0",
-    "cookie-parser": "^1.4.7",
-    "dotenv": "^17.2.1",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.2.1",
-    "joi": "^18.0.1",
-    "jsonwebtoken": "^9.0.2",
-    "moment": "^2.30.1",
-    "mongoose": "^8.17.1",
-    "mongoose-slug-updater": "^3.3.0",
-    "multer": "^2.0.2",
-    "nodemailer": "^10.6.1",
-    "pug": "^3.0.3",
-    "qs": "^6.14.0",
-    "sanitize-html": "^2.17.0",
-    "slugify": "^1.6.6"
+    "dev": "concurrently -k -n FE,BE \"yarn dev:fe\" \"yarn dev:be\"",
+    "dev:fe": "yarn workspace @tour/frontend dev",
+    "dev:be": "yarn workspace @tour/backend dev",
+    "build": "yarn workspace @tour/backend build && yarn workspace @tour/frontend build",
+    "typecheck": "yarn workspace @tour/backend typecheck && yarn workspace @tour/frontend typecheck",
+    "test": "yarn workspace @tour/backend test && yarn workspace @tour/backend test:api",
+    "test:frontend": "yarn workspace @tour/backend test:frontend"
   },
   "devDependencies": {
-    "mongodb-memory-server": "^10.3.0",
-    "nodemon": "^3.1.10",
-    "playwright": "1.56.1",
-    "supertest": "^7.1.4"
+    "concurrently": "^9.2.1"
   },
   "engines": {
     "node": ">=22 <25"

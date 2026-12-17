@@ -9,3 +9,7 @@ Giữ phong cách của code gốc tại commit 676cd20, đặc biệt controlle
 - Tách các phần nghiệp vụ bằng dòng trống; chú thích ngắn bằng tiếng Việt theo chức năng như code gốc.
 - Không thay framework, method hoặc thuật toán quen thuộc chỉ để rút ngắn code. Helper mới chỉ tách khi nhiều nơi dùng hoặc cần ranh giới nghiệp vụ rõ.
 - Phân biệt hiển thị tour với cho phép đặt tour: dữ liệu cũ thiếu lịch/số chỗ vẫn được xem; chỉ xác nhận đặt chỗ khi đủ điều kiện phía server. Không tự sửa ngày đi hoặc số chỗ trong database để ép tour hiện.
+
+## Chuyển đổi FE và BE
+
+Theo yêu cầu chủ dự án: frontend Next.js + TypeScript ở frontend/, backend Express với TypeScript ở backend/src/. Giữ CommonJS cho các module nghiệp vụ TypeScript ở backend/. Không thay nghiệp vụ chỉ để đổi framework. Chỉ frontend kết xuất giao diện mới; backend/src trả JSON. Backend app.ts và views/ là bản tương thích để chạy kiểm thử hồi quy trong giai đoạn chuyển đổi.

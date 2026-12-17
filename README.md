@@ -1,3 +1,19 @@
+# Tour Du Lịch React
+
+Frontend Next.js + TypeScript và backend Express API chạy riêng trong Yarn Workspaces.
+
+Xem [hướng dẫn chạy, cấu hình và phạm vi chuyển đổi](docs/migration/README.md).
+
+```bash
+yarn install --frozen-lockfile
+# Tạo backend/.env và frontend/.env.local từ các file .env.example
+yarn dev
+```
+
+## Tài liệu nghiệp vụ gốc
+
+Các lệnh bên dưới áp dụng trong backend/ cho bản tương thích giai đoạn chuyển đổi.
+
 # Tour Du Lịch
 
 Website đặt tour với Express, MongoDB/Mongoose và Pug. Backend giữ cấu trúc `routes`, `controllers`, `models`, `middlewares`, `validates` và `helpers`; JavaScript trình duyệt dùng `fetch`, giao diện dùng Pug và CSS.

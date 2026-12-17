@@ -1,0 +1,116 @@
+openapi: 3.0.3
+info:
+  title: Tour Du Lịch API
+  version: 1.0.0
+  description: API tách từ Express, giữ đường dẫn chức năng gốc sau tiền tố /api/v1.
+servers:
+  - url: http://localhost:5000/api/v1
+paths:
+  /site:
+    get:
+      summary: Thông tin website, danh mục và điểm khởi hành
+      responses:
+        '200':
+          description: Dữ liệu công khai của website
+  /:
+    get:
+      summary: Dữ liệu trang chủ
+      responses:
+        '200':
+          description: code và data chứa tourListSection2, categorySections
+  /tour/detail/{slug}:
+    get:
+      summary: Chi tiết tour và điều kiện mở đặt chỗ
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: data.tourDetail hoặc redirect khi không tìm thấy
+  /admin/auth/me:
+    get:
+      summary: Tài khoản và quyền của phiên hiện tại
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Tài khoản không có password, tokenVersion hoặc token
+        '401':
+          description: Chưa đăng nhập hoặc phiên đã hết hạn
+  /admin/account/login:
+    post:
+      summary: Đăng nhập, đặt cookie token HttpOnly
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                rememberPassword:
+                  type: boolean
+      responses:
+        '200':
+          description: code success hoặc error và message
+  /order/create:
+    post:
+      summary: Tạo đơn bằng transaction, giá và số chỗ được kiểm tra phía server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, phone, paymentMethod, items]
+              properties:
+                fullName:
+                  type: string
+                phone:
+                  type: string
+                  pattern: '^0[0-9]{9}$'
+                note:
+                  type: string
+                couponCode:
+                  type: string
+                paymentMethod:
+                  type: string
+                  enum: [money, bank, vnpay, zalopay]
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [tourId, locationFrom, quantityAdult, quantityChildren, quantityBaby]
+                    properties:
+                      tourId:
+                        type: string
+                      locationFrom:
+                        type: string
+                      quantityAdult:
+                        type: integer
+                        minimum: 0
+                      quantityChildren:
+                        type: integer
+                        minimum: 0
+                      quantityBaby:
+                        type: integer
+                        minimum: 0
+      responses:
+        '200':
+          description: orderCode và phone để xem xác nhận đơn
+        '400':
+          description: Dữ liệu hoặc số chỗ không hợp lệ, transaction rollback
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token

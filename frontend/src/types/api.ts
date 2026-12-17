@@ -1,0 +1,127 @@
+export interface Entity {
+  id: string;
+  _id?: string;
+  name: string;
+  slug?: string;
+  status?: string;
+  avatar?: string;
+  children?: Entity[];
+}
+export interface Tour extends Entity {
+  category?: string;
+  status?: string;
+  images?: string[];
+  priceAdult: number;
+  priceNewAdult: number;
+  priceChildren: number;
+  priceNewChildren: number;
+  priceBaby: number;
+  priceNewBaby: number;
+  stockAdult: number;
+  stockChildren: number;
+  stockBaby: number;
+  departureDate?: string;
+  departureDateFormat?: string;
+  time?: string;
+  vehicle?: string;
+  information?: string;
+  schedules?: { title: string; description: string }[];
+  locations?: string[];
+  cityList?: Entity[];
+  canBook?: boolean | object | null;
+  updatedAt?: string;
+}
+export interface CartItem {
+  tourId: string;
+  locationFrom: string;
+  quantityAdult: number;
+  quantityChildren: number;
+  quantityBaby: number;
+  checked?: boolean;
+}
+export interface CartDetail extends CartItem {
+  name: string;
+  avatar?: string;
+  slug: string;
+  cityName: string;
+  departureDate?: string;
+  stockAdult: number;
+  stockChildren: number;
+  stockBaby: number;
+  priceNewAdult: number;
+  priceNewChildren: number;
+  priceNewBaby: number;
+}
+export interface PageData {
+  pageTitle?: string;
+  permissions?: string[];
+  account?: { id: string; fullName: string; email: string };
+  settingWebsiteInfo?: { websiteName: string; logo?: string; phone?: string; address?: string; bankName?: string; bankAccountName?: string; bankAccountNumber?: string };
+  categoryList?: Entity[];
+  cityList?: Entity[];
+  tourListSection2?: Tour[];
+  categorySections?: { category: Entity; tours: Tour[] }[];
+  tourDetail?: Tour;
+  tourList?: Tour[];
+  pagination?: { currentPage?: number; totalPage?: number; totalPages?: number; page?: number; totalRecord?: number; total?: number; limit?: number };
+  paymentAvailable?: { vnpay: boolean; zalopay: boolean };
+  [key: string]: unknown;
+}
+export interface ApiResponse<T = PageData> {
+  code: "success" | "error";
+  message?: string;
+  data?: T;
+  redirect?: string;
+  cart?: CartDetail[];
+  orderCode?: string;
+  phone?: string;
+  discount?: number;
+  subTotal?: number;
+  total?: number;
+  couponCode?: string;
+}
+
+export interface OrderItemDetail {
+  tourId: string;
+  name?: string;
+  avatar?: string;
+  locationFrom?: string;
+  cityName?: string;
+  departureDate?: string;
+  departureDateFormat?: string;
+  quantityAdult: number;
+  quantityChildren: number;
+  quantityBaby: number;
+  priceNewAdult?: number;
+  priceNewChildren?: number;
+  priceNewBaby?: number;
+}
+export interface AdminOrder {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  items: OrderItemDetail[];
+  subTotal?: number;
+  discount?: number;
+  total?: number;
+  couponCode?: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  status: string;
+  paymentReview?: boolean;
+  stockReleased?: boolean;
+  createdAt?: string;
+  paidAt?: string;
+  reservationExpiresAt?: string;
+}
+export interface PaymentRecord {
+  id: string;
+  reference: string;
+  provider: string;
+  providerTransaction?: string;
+  amount: number;
+  status: string;
+  createdAt?: string;
+  paidAt?: string;
+}

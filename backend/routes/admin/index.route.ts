@@ -1,0 +1,48 @@
+export {};
+const responseHelper = require("../../helpers/response.helper");
+const router = require("express")
+  .Router();
+const accountRoutes = require("./account.route");
+const dashboardRoutes = require("./dashboard.route");
+const categoryRoutes = require("./category.route");
+const tourRoutes = require("./tour.route");
+const orderRoutes = require("./order.route");
+const userRoutes = require("./user.route");
+const contactRoutes = require("./contact.route");
+const settingRoutes = require("./setting.route");
+const profileRoutes = require("./profile.route");
+const uploadRoutes = require("./upload.route");
+
+const authMiddleware = require("../../middlewares/admin/auth.middleware");
+
+router.use('/account', accountRoutes)
+router.use('/dashboard', authMiddleware.verifyToken, dashboardRoutes)
+router.use('/category', authMiddleware.verifyToken, categoryRoutes)
+router.use('/tour', authMiddleware.verifyToken, tourRoutes)
+router.use('/order', authMiddleware.verifyToken, orderRoutes)
+router.use('/user', authMiddleware.verifyToken, userRoutes)
+router.use('/contact', authMiddleware.verifyToken, contactRoutes)
+router.use('/setting', authMiddleware.verifyToken, settingRoutes)
+router.use('/coupon', authMiddleware.verifyToken, require('./coupon.route'))
+router.use('/profile', authMiddleware.verifyToken, profileRoutes)
+router.use('/upload', authMiddleware.verifyToken, uploadRoutes)
+
+router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse) => {
+  const pages: any[] = [
+    ["dashboard-view", "dashboard"],
+    ["tour-view", "tour/list"],
+    ["category-view", "category/list"],
+    ["order-view", "order/list"],
+    ["setting-manage", "setting/list"]
+  ];
+  const page = pages.find(item => req.permissions.includes(item[0]));
+  responseHelper.redirect(req, res, `/${pathAdmin}/${page ? page[1] : "profile/edit"}`);
+});
+
+router.use(authMiddleware.verifyToken, (req: TourRequest, res: TourResponse) => {
+  responseHelper.page(req, res, "admin/pages/error-404", {
+    pageTitle: "404 Not Found"
+  });
+})
+
+module.exports = router;
