@@ -3,6 +3,7 @@ export interface Entity {
   _id?: string;
   name: string;
   slug?: string;
+  status?: string;
   avatar?: string;
   children?: Entity[];
 }
@@ -43,6 +44,10 @@ export interface CartDetail extends CartItem {
   avatar?: string;
   slug: string;
   cityName: string;
+  departureDate?: string;
+  stockAdult: number;
+  stockChildren: number;
+  stockBaby: number;
   priceNewAdult: number;
   priceNewChildren: number;
   priceNewBaby: number;
@@ -71,4 +76,52 @@ export interface ApiResponse<T = PageData> {
   orderCode?: string;
   phone?: string;
   discount?: number;
+  subTotal?: number;
+  total?: number;
+  couponCode?: string;
+}
+
+export interface OrderItemDetail {
+  tourId: string;
+  name?: string;
+  avatar?: string;
+  locationFrom?: string;
+  cityName?: string;
+  departureDate?: string;
+  departureDateFormat?: string;
+  quantityAdult: number;
+  quantityChildren: number;
+  quantityBaby: number;
+  priceNewAdult?: number;
+  priceNewChildren?: number;
+  priceNewBaby?: number;
+}
+export interface AdminOrder {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  items: OrderItemDetail[];
+  subTotal?: number;
+  discount?: number;
+  total?: number;
+  couponCode?: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  status: string;
+  paymentReview?: boolean;
+  stockReleased?: boolean;
+  createdAt?: string;
+  paidAt?: string;
+  reservationExpiresAt?: string;
+}
+export interface PaymentRecord {
+  id: string;
+  reference: string;
+  provider: string;
+  providerTransaction?: string;
+  amount: number;
+  status: string;
+  createdAt?: string;
+  paidAt?: string;
 }

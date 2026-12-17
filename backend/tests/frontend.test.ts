@@ -13,6 +13,9 @@ const Category = require("../models/category.model");
 const City = require("../models/city.model");
 const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
+const Order = require("../models/order.model");
+const Payment = require("../models/payment.model");
+const Coupon = require("../models/coupon.model");
 const bcrypt = require("bcryptjs");
 const permissions = require("../config/variable.config").permissionList.map((item: { value: string }) => item.value);
 process.env.JWT_SECRET = "frontend-test-secret-with-at-least-32-characters";
@@ -33,8 +36,16 @@ try {
   const category = await Category.create({ name: "Trong nước", status: "active", parent: "" });
   const city = await City.create({ name: "Hà Nội" });
   const tour = await Tour.create({ images: ["https://example.test/first.png", "https://example.test/second.png"], name: "Hành trình Hà Giang", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 900000, stockAdult: 5, information: "<p>Khám phá miền đá.</p>", schedules: [{ title: "Ngày 1", description: "<p>Khởi hành</p>" }] });
+  const otherTour = await Tour.create({ name: "Hành trình dự phòng", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 500000, priceNewAdult: 500000, stockAdult: 10 });
+  const trashedTour = await Tour.create({ name: "Tour thùng rác kiểm thử", deleted: true });
+  await Coupon.create({ code: "HELLO10", percent: 10, minTotal: 0, maxDiscount: 0, expiresAt: new Date(Date.now() + 86400000), status: "active" });
+  const reviewOrder = await Order.create({ code: "OD-REVIEW-TEST", fullName: "Khách đối soát", phone: "0909999999", items: [{ tourId: tour.id, locationFrom: city.id, cityName: "Hà Nội", name: tour.name, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, priceNewAdult: 900000 }], subTotal: 900000, total: 900000, paymentMethod: "vnpay", paymentStatus: "paid", status: "cancel", stockReleased: true, paymentReview: true, createdAt: new Date("2026-01-01T10:00:00Z") });
+  await Payment.create({ reference: "REVIEWTX123", orderId: reviewOrder.id, provider: "vnpay", amount: 900000, status: "paid", providerTransaction: "VNP-TEST-001" });
+  const viewerRole = await Role.create({ name: "Chỉ xem đơn hàng", permissions: ["order-view"] });
+  await Account.create({ fullName: "Người xem", email: "viewer@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: viewerRole.id });
   const role = await Role.create({ name: "Quản trị kiểm thử", permissions });
-  await Account.create({ fullName: "Quản trị kiểm thử", email: "browser@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id });
+  const adminAccount = await Account.create({ fullName: "Quản trị kiểm thử", email: "browser@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id });
+  await Tour.updateOne({ _id: tour.id }, { createdBy: adminAccount.id });
   const uploadStorage = require("../helpers/cloudinary.helper").storage;
   uploadStorage._handleFile = (_req: unknown, file: { stream: NodeJS.ReadableStream; originalname: string }, callback: (error: unknown, result?: object) => void) => {
     file.stream.resume();
@@ -70,16 +81,67 @@ try {
   console.log("Kiểm tra trang chủ");
   await page.goto("http://127.0.0.1:3000/");
   await page.getByRole("heading", { name: "Mỗi hành trình, một câu chuyện mới." }).waitFor();
+  await page.evaluate(({ tourId, locationFrom }) => localStorage.setItem("tour-cart", JSON.stringify([{ tourId, locationFrom, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, checked: false }])), { tourId: otherTour.id, locationFrom: city.id });
   await page.getByRole("link", { name: /Hành trình Hà Giang/ }).first().click();
   await page.getByRole("heading", { name: "Hành trình Hà Giang", exact: true, level: 1 }).waitFor();
   await page.getByRole("button", { name: "Thêm vào giỏ hàng" }).click();
+  await page.getByLabel("Người lớn - Hành trình Hà Giang", { exact: true }).fill("2");
+  await page.getByLabel("Mã giảm giá", { exact: true }).fill("HELLO10");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/v1/cart/coupon")),
+    page.getByRole("button", { name: "Áp dụng mã", exact: true }).click()
+  ]);
+  await page.getByTestId("cart-discount").filter({ hasText: "180.000" }).waitFor();
+  assert.equal((await page.getByTestId("cart-discount").textContent())?.replace(/\D/g, ""), "180000");
+  assert.equal((await page.getByTestId("cart-total").textContent())?.replace(/\D/g, ""), "1620000");
+
+  // Giữ một phản hồi coupon cũ rồi thay đổi giỏ; phản hồi cũ không được áp lại.
+  await page.getByLabel("Người lớn - Hành trình Hà Giang", { exact: true }).fill("1");
+  let releaseQuote!: () => void;
+  let quoteDone!: () => void;
+  const quoteGate = new Promise<void>(resolve => { releaseQuote = resolve; });
+  const finishedQuote = new Promise<void>(resolve => { quoteDone = resolve; });
+  await page.route("**/api/v1/cart/coupon", async route => {
+    try {
+      const response = await route.fetch();
+      await quoteGate;
+      await route.fulfill({ response }).catch(() => {});
+    } finally {
+      quoteDone();
+    }
+  });
+  await Promise.all([
+    page.waitForRequest(request => request.url().includes("/api/v1/cart/coupon")),
+    page.getByRole("button", { name: "Áp dụng mã", exact: true }).click()
+  ]);
+  await page.getByLabel("Người lớn - Hành trình Hà Giang", { exact: true }).fill("3");
+  releaseQuote();
+  await finishedQuote;
+  await page.unroute("**/api/v1/cart/coupon");
+  assert.equal((await page.getByTestId("cart-discount").textContent())?.replace(/\D/g, ""), "0");
+  assert.equal(await page.getByRole("button", { name: "Xác nhận đặt tour", exact: true }).isDisabled(), true);
+  await page.getByLabel("Người lớn - Hành trình Hà Giang", { exact: true }).fill("2");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/v1/cart/coupon")),
+    page.getByRole("button", { name: "Áp dụng mã", exact: true }).click()
+  ]);
   await page.getByLabel("Họ và tên", { exact: true }).fill("Khách trình duyệt");
   await page.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
   await page.getByRole("button", { name: "Xác nhận đặt tour" }).click();
   await page.waitForURL(/\/order\/success\?/);
   await page.getByText("Khách trình duyệt · 0901234567", { exact: true }).waitFor();
-  assert.equal((await Tour.findById(tour.id)).stockAdult, 4);
-  console.log("PASS: Next SSR → tour → giỏ hàng → API đặt đơn → xác nhận, trừ đúng một chỗ.");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 3);
+  assert.equal((await Tour.findById(otherTour.id)).stockAdult, 10);
+  const createdOrder = await Order.findOne({ fullName: "Khách trình duyệt" });
+  assert.equal(createdOrder.items.length, 1);
+  assert.equal(createdOrder.items[0].quantityAdult, 2);
+  assert.equal(createdOrder.total, 1620000);
+  const remainingCart = await page.evaluate(() => JSON.parse(localStorage.getItem("tour-cart") || "[]"));
+  assert.equal(remainingCart.length, 1);
+  assert.equal(remainingCart[0].tourId, otherTour.id);
+  assert.equal(remainingCart[0].checked, false);
+  console.log("PASS: Sửa số lượng, chọn riêng tour, xem coupon, hủy phản hồi cũ và giữ tour chưa đặt.");
+  console.log("PASS: Next SSR → tour → giỏ hàng → API đặt đơn → xác nhận, trừ đúng số chỗ đã chọn.");
 
   await page.goto("http://127.0.0.1:3000/admin/account/login");
   await page.getByLabel("Email", { exact: true }).fill("browser@example.com");
@@ -87,6 +149,12 @@ try {
   await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
   await page.getByRole("link", { name: "Tour", exact: true }).click();
+  await page.getByLabel("Từ khóa", { exact: true }).fill("Hà Giang");
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("active");
+  await page.getByLabel("Danh mục", { exact: true }).selectOption(category.id);
+  await page.getByLabel("Người tạo", { exact: true }).selectOption(adminAccount.id);
+  await page.getByRole("button", { name: "Lọc danh sách", exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get("createdBy") === adminAccount.id);
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
   await page.getByRole("textbox", { name: "Giới thiệu tour", exact: true }).fill("Nội dung được viết từ trình soạn thảo.");
@@ -109,9 +177,47 @@ try {
   assert.equal(updatedTour.schedules[0].title, "Ngày 2: Trải nghiệm mới");
   assert.match(updatedTour.schedules[0].description, /Nội dung ngày thứ hai/);
   console.log("PASS: Rich text, thêm ảnh, giữ ảnh cũ và thứ tự ảnh/lịch trình được lưu đúng qua API.");
+  await page.getByRole("link", { name: "Đơn hàng", exact: true }).click();
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("cancel");
+  await page.getByLabel("Thanh toán", { exact: true }).selectOption("paid");
+  await page.getByLabel("Phương thức", { exact: true }).selectOption("vnpay");
+  await page.getByLabel("Đối soát", { exact: true }).selectOption("true");
+  await page.getByLabel("Ngày tạo từ", { exact: true }).fill("2026-01-01");
+  await page.getByLabel("Ngày tạo đến", { exact: true }).fill("2026-01-01");
+  await page.getByRole("button", { name: "Lọc danh sách", exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get("paymentReview") === "true");
+  await page.getByRole("link", { name: "Mở", exact: true }).click();
+  await page.getByRole("heading", { name: "Lịch sử giao dịch trực tuyến", exact: true }).waitFor();
+  await page.getByText("VNP-TEST-001", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Phương thức thanh toán", { exact: true }).isDisabled(), true);
+  assert.equal(await page.getByLabel("Thanh toán", { exact: true }).isDisabled(), true);
+  assert.equal(await page.locator("main").getByRole("alert").count(), 1);
+  console.log("PASS: Bộ lọc tour/đơn hàng và thông tin đối soát, lịch sử giao dịch, khóa thanh toán trực tuyến.");
+
+  await page.goto("http://127.0.0.1:3000/admin/tour/trash");
+  page.once("dialog", dialog => dialog.accept());
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes(`/api/v1/admin/tour/destroy/${trashedTour.id}`)),
+    page.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click()
+  ]);
+  assert.equal(await Tour.exists({ _id: trashedTour.id }), null);
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await page.waitForURL(/\/admin\/account\/login/);
   console.log("PASS: Cookie qua Next proxy → đăng nhập → danh sách → sửa tour → đăng xuất.");
+  const viewerContext = await browser.newContext();
+  const viewer = await viewerContext.newPage();
+  await viewer.goto("http://127.0.0.1:3000/admin/account/login");
+  await viewer.getByLabel("Email", { exact: true }).fill("viewer@example.com");
+  await viewer.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
+  await viewer.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await viewer.waitForURL(/\/admin\/order\/list/);
+  await viewer.goto(`http://127.0.0.1:3000/admin/order/edit/${reviewOrder.id}`);
+  await viewer.getByText("VNP-TEST-001", { exact: true }).waitFor();
+  assert.equal(await viewer.getByRole("button", { name: "Lưu thông tin", exact: true }).count(), 0);
+  const forbidden = await viewer.request.patch(`http://127.0.0.1:3000/api/v1/admin/order/edit/${reviewOrder.id}`, { data: { status: "done" } });
+  assert.equal(forbidden.status(), 403);
+  await viewerContext.close();
+  console.log("PASS: Người chỉ xem thấy chi tiết đơn nhưng không thể sửa trên FE hoặc API; xóa tour chỉ trong database tạm.");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://127.0.0.1:3000/search");
   await page.getByRole("button", { name: "Tìm tour", exact: true }).waitFor();
@@ -121,6 +227,10 @@ try {
   console.log("PASS: Trang tìm kiếm mobile không tràn ngang, không có lỗi JavaScript.");
 } catch(error) {
   console.error("Frontend test failed:", error);
+  if(browser) {
+    const activePage = browser.contexts()[0]?.pages()[0];
+    console.error("Trang kiểm thử:", activePage?.url(), await activePage?.locator("main").innerText());
+  }
   throw error;
 } finally {
   await browser?.close();

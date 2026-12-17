@@ -102,7 +102,8 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   }
 
   // Danh sách tài khoản admin
-  const accountAdminList = await AccountAdmin.find({});
+  const accountAdminList = await AccountAdmin.find({ deleted: false })
+    .select("fullName");
   // Hết Danh sách tài khoản admin
 
   responseHelper.page(req, res, "admin/pages/category-list", {

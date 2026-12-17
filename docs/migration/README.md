@@ -80,3 +80,13 @@ Repo nguồn Tour_Du_Lich không được thay đổi. Đây là giai đoạn tr
 - Lịch trình có thể kéo bằng tay cầm hoặc đổi thứ tự bằng nút Lên/Xuống; ID giao diện không được gửi vào dữ liệu nghiệp vụ.
 - Dữ liệu HTML vẫn được làm sạch ở backend. Backend giữ kiểm tra updatedAt để biểu mẫu cũ không ghi đè số chỗ vừa có khách đặt.
 - Thông báo lưu thành công được giữ khi tải lại biểu mẫu; lỗi hết phiên được nhận diện bằng HTTP 401.
+
+## Giỏ hàng, đơn hàng và bộ lọc
+
+- Giỏ cho sửa số lượng, chọn từng tour hoặc chọn tất cả. Mỗi đơn tối đa 20 tour; tour chưa chọn được giữ lại sau khi đặt thành công. Khi tải lại, trạng thái đã chọn/chưa chọn vẫn được giữ.
+- Áp dụng mã gọi `POST /api/v1/cart/coupon`. Backend trả `subTotal`, `discount`, `total` và kiểm tra số chỗ theo tổng hành khách cùng một tour, kể cả khi tour được chọn ở nhiều điểm khởi hành. Preview không giữ hoặc trừ chỗ.
+- Khi số lượng, lựa chọn hoặc mã thay đổi, preview cũ bị hủy. Phản hồi về chậm không được áp lại. Trước khi tạo đơn, FE kiểm tra lại giá/số chỗ và mã; thay đổi được báo để khách xem lại. Transaction tạo đơn ở BE vẫn là nơi kiểm tra cuối cùng; preview không khóa giá hoặc giữ chỗ.
+- Chi tiết đơn quản trị hiển thị các tour/đơn giá đã chốt, số khách, tổng/giảm giá, ngày đặt/thanh toán, hạn giữ chỗ, tình trạng hoàn chỗ và lịch sử giao dịch. Cảnh báo đối soát gồm cả đơn cũ đã hủy nhưng đã trả tiền.
+- Phương thức thanh toán của đơn không sửa được. Thanh toán trực tuyến và trạng thái đã trả tiền được khóa trên FE theo các ràng buộc BE sẵn có. Người chỉ có quyền xem không có nút lưu; gọi API sửa trực tiếp vẫn bị từ chối.
+- Danh sách tour có lọc trạng thái/danh mục/người tạo/ngày tạo; danh mục có trạng thái/người tạo/ngày tạo; đơn có trạng thái/phương thức/trạng thái thanh toán/đối soát/ngày tạo. Thay bộ lọc bắt đầu lại từ trang đầu; các liên kết phân trang giữ tham số đang lọc.
+- Thùng rác tour có xóa vĩnh viễn với hộp xác nhận. BE chỉ xóa tour đang trong thùng rác và vẫn kiểm tra quyền `tour-delete`.

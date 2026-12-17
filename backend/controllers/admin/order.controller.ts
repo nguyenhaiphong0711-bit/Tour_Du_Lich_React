@@ -24,6 +24,27 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   if(["initial", "done", "cancel"].includes(req.query.status)) {
     find.status = req.query.status;
   }
+  if(["paid", "unpaid"].includes(req.query.paymentStatus)) {
+    find.paymentStatus = req.query.paymentStatus;
+  }
+  if(["money", "bank", "vnpay", "zalopay", "momo"].includes(req.query.paymentMethod)) {
+    find.paymentMethod = req.query.paymentMethod;
+  }
+  if(req.query.paymentReview === "true") {
+    find.$and = [{
+      $or: [{ paymentReview: true }, { status: "cancel", paymentStatus: "paid" }]
+    }];
+  }
+  const dateFilter: Record<string, Date> = {};
+  if(moment(req.query.startDate, "YYYY-MM-DD", true).isValid()) {
+    dateFilter.$gte = moment(req.query.startDate).startOf("day").toDate();
+  }
+  if(moment(req.query.endDate, "YYYY-MM-DD", true).isValid()) {
+    dateFilter.$lte = moment(req.query.endDate).endOf("day").toDate();
+  }
+  if(Object.keys(dateFilter).length) {
+    find.createdAt = dateFilter;
+  }
   if(req.query.keyword) {
     find.$or = ["code", "fullName", "phone"].map(field => ({
       [field]: new RegExp(escapeRegex(String(req.query.keyword)

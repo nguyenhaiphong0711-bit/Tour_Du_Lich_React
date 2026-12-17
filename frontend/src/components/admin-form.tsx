@@ -33,10 +33,25 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
   const [busy, setBusy] = useState(false);
   const isTour = path.startsWith("tour/");
   const isRole = path.includes("role/");
+  const isOrder = path.startsWith("order/");
+  const onlinePayment = ["vnpay", "zalopay"].includes(String(record.paymentMethod));
+  const lockedPaymentStatus = isOrder && (onlinePayment || record.paymentStatus === "paid");
   const readOnly = path.startsWith("order/") && !data.permissions?.includes("order-edit");
-  const optionsFor = (field: Field) => field.options || flatten((data[field.source || ""] || []) as RecordData[]);
+  const optionsFor = (field: Field) => {
+    const options = field.options || flatten((data[field.source || ""] || []) as RecordData[]);
+    if(isOrder && field.name === "status" && record.status === "cancel") {
+      return options.filter(item => item.value === "cancel");
+    }
+    if(isOrder && field.name === "paymentMethod" && record.paymentMethod === "momo") {
+      return [...options, { value: "momo", label: "MoMo (đơn cũ)" }];
+    }
+    return options;
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if(readOnly || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -77,6 +92,12 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
         form.set("imageOrder", JSON.stringify(imageOrder));
       }
     }
+    if(isOrder) {
+      form.set("paymentMethod", String(record.paymentMethod));
+      if(lockedPaymentStatus) {
+        form.set("paymentStatus", String(record.paymentStatus));
+      }
+    }
     let body: BodyInit = form;
     if(isRole || path.startsWith("order/") || path === "profile/change-password") {
       const value: RecordData = Object.fromEntries(form);
@@ -109,7 +130,7 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
         value={richValues[field.name] || ""} onChange={html => setRichValues(values => ({ ...values, [field.name]: html }))} />;
     }
     return <label key={field.name} className={field.type === "textarea" ? "full" : ""}>{field.label}
-      {field.type === "select" ? <select name={field.name} defaultValue={String(value ?? (field.name === "status" ? "inactive" : ""))} required={field.required}><option value="">Chọn…</option>{optionsFor(field).map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select> :
+      {field.type === "select" ? <select aria-label={field.label} disabled={isOrder && (field.name === "paymentMethod" || (field.name === "paymentStatus" && lockedPaymentStatus))} name={field.name} defaultValue={String(value ?? (field.name === "status" ? "inactive" : ""))} required={field.required}><option value="">Chọn…</option>{optionsFor(field).map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select> :
         field.type === "textarea" ? <textarea name={field.name} defaultValue={String(value || "")} /> :
           field.type === "file" ? <><input type="file" name={field.name} accept="image/*" multiple={field.multiple} />{typeof value === "string" && value && <><img alt={field.label} src={value} style={{ maxWidth: 160, maxHeight: 100, objectFit: "contain" }} /><span><input type="checkbox" name={`clear${field.name[0].toUpperCase()}${field.name.slice(1)}`} value="true" /> Gỡ ảnh hiện tại</span></>}</> :
             <input name={field.name} type={field.type || "text"} defaultValue={field.type === "password" ? "" : String(value ?? "")} required={field.required} min={field.type === "number" ? 0 : undefined} autoComplete={field.type === "password" ? "new-password" : undefined} />}
@@ -117,6 +138,7 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
   })}</div>
     {isTour && <ImageManager disabled={busy || readOnly} images={images} onChange={setImages} />}
     {isTour && <ScheduleEditor disabled={busy || readOnly} schedules={schedules} onChange={setSchedules} />}
+    {isOrder && onlinePayment && <p className="muted">Trạng thái thanh toán trực tuyến được cập nhật từ cổng thanh toán. Không chỉnh thủ công tại đây.</p>}
     {error && <p role="alert" className="error">{error}</p>}{message && <p role="status" className="success">{message}</p>}{!readOnly && <button disabled={busy}>{busy ? "Đang lưu…" : "Lưu thông tin"}</button>}</fieldset>
   </form>;
 }

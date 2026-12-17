@@ -116,3 +116,34 @@ test("API dùng DTO có danh sách trường cho phép và không trả tên tem
   const redirect = await request(app).get("/api/v1/tour/detail/slug-khong-ton-tai").expect(200);
   assert.deepEqual(redirect.body, { code: "success", redirect: "/" });
 });
+
+test("Coupon preview trả giá server, kiểm tra tổng chỗ và không giữ chỗ", async () => {
+  const base = await Tour.findById(tourId);
+  const secondCity = await City.create({ name: "Đà Nẵng" });
+  const freshTour = await Tour.create({ name: "Tour coupon", category: base.category, status: "active", locations: [cityId, secondCity.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 1000000, stockAdult: 3 });
+  await require("../models/coupon.model").create({ code: "API10", percent: 10, minTotal: 0, maxDiscount: 0, expiresAt: new Date(Date.now() + 86400000), status: "active" });
+  const item = { tourId: freshTour.id, locationFrom: cityId, quantityAdult: 2, quantityChildren: 0, quantityBaby: 0 };
+  const quote = await request(app).post("/api/v1/cart/coupon").send({ couponCode: "API10", items: [item] }).expect(200);
+  assert.equal(quote.body.subTotal, 2000000);
+  assert.equal(quote.body.discount, 200000);
+  assert.equal(quote.body.total, 1800000);
+  await request(app).post("/api/v1/cart/coupon").send({ couponCode: "API10", items: [item, { ...item, locationFrom: secondCity.id }] }).expect(400);
+  assert.equal((await Tour.findById(freshTour.id)).stockAdult, 3);
+});
+
+test("Lọc đơn hàng kết hợp trạng thái, phương thức, đối soát và ngày tạo", async () => {
+  const jwt = require("jsonwebtoken");
+  const Order = require("../models/order.model");
+  const role = await Role.create({ name: "Xem đơn kiểm thử", permissions: ["order-view"] });
+  const account = await Account.create({ fullName: "Người xem đơn", email: "orders@example.com", password: "test-hash", status: "active", role: role.id });
+  const viewerCookie = `token=${jwt.sign({ id: account.id, email: account.email, purpose: "login", tokenVersion: 0 }, process.env.JWT_SECRET)}`;
+  await Order.create([
+    { code: "FILTER-REVIEW", fullName: "Khách lọc", phone: "0900000000", paymentMethod: "vnpay", paymentStatus: "paid", status: "cancel", paymentReview: true, createdAt: new Date("2026-01-02T10:00:00Z") },
+    { code: "FILTER-LEGACY", fullName: "Khách cũ", phone: "0900000000", paymentMethod: "vnpay", paymentStatus: "paid", status: "cancel", createdAt: new Date("2026-01-02T09:00:00Z") },
+    { code: "FILTER-OTHER", fullName: "Khách lọc", phone: "0900000000", paymentMethod: "bank", paymentStatus: "paid", status: "done", createdAt: new Date("2026-01-02T10:00:00Z") }
+  ]);
+  const response = await request(app).get("/api/v1/admin/order/list").set("Cookie", viewerCookie).query({ status: "cancel", paymentStatus: "paid", paymentMethod: "vnpay", paymentReview: "true", startDate: "2026-01-02", endDate: "2026-01-02" }).expect(200);
+  assert.deepEqual(response.body.data.orderList.map((order: { code: string }) => order.code), ["FILTER-REVIEW", "FILTER-LEGACY"]);
+  const outside = await request(app).get("/api/v1/admin/order/list").set("Cookie", viewerCookie).query({ keyword: "FILTER-", startDate: "2026-01-03" }).expect(200);
+  assert.equal(outside.body.data.orderList.length, 0);
+});

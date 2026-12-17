@@ -89,6 +89,7 @@ module.exports.couponPost = async (req: TourRequest, res: TourResponse) => {
       throw new Error("Mã giảm giá hoặc giỏ hàng không hợp lệ.");
     }
     let total = 0;
+    const reserved = new Map<string, { adult: number; children: number; baby: number }>();
     for(const item of value.items) {
       const tour = await Tour.findOne({
         ...await tourHelper.bookableFilter(),
@@ -98,14 +99,32 @@ module.exports.couponPost = async (req: TourRequest, res: TourResponse) => {
       if(!tour) {
         throw new Error("Tour không còn mở bán.");
       }
+      const quantities = reserved.get(item.tourId) || { adult: 0, children: 0, baby: 0 };
+      quantities.adult += item.quantityAdult;
+      quantities.children += item.quantityChildren;
+      quantities.baby += item.quantityBaby;
+      if(quantities.adult > tour.stockAdult || quantities.children > tour.stockChildren || quantities.baby > tour.stockBaby) {
+        throw new Error("Số lượng hành khách vượt số chỗ còn lại. Vui lòng kiểm tra giỏ hàng.");
+      }
+      reserved.set(item.tourId, quantities);
+      const prices = [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
+      if(prices.some(price => !Number.isSafeInteger(price) || price < 0)) {
+        throw new Error("Giá tour chưa hợp lệ.");
+      }
       total += item.quantityAdult * tour.priceNewAdult + item.quantityChildren * tour
         .priceNewChildren + item.quantityBaby * tour.priceNewBaby;
+    }
+    if(!Number.isSafeInteger(total) || total <= 0) {
+      throw new Error("Tổng giá trị giỏ hàng không hợp lệ.");
     }
     const discount = await require("../../helpers/coupon.helper")
       .discount(value.couponCode, total);
     res.json({
       code: "success",
-      discount
+      couponCode: value.couponCode.toUpperCase(),
+      subTotal: total,
+      discount,
+      total: total - discount
     });
   } catch (error) {
     res.status(400)

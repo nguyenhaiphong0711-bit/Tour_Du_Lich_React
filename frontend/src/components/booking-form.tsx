@@ -2,15 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { CartItem, Tour } from "@/types/api";
+import { readCart, saveCart } from "@/lib/cart";
 
-export const readCart = (): CartItem[] => {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem("tour-cart") || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-};
+export { readCart } from "@/lib/cart";
 
 export default function BookingForm({ tour }: { tour: Tour }) {
   const [message, setMessage] = useState("");
@@ -27,7 +21,14 @@ export default function BookingForm({ tour }: { tour: Tour }) {
       return;
     }
     const cart = readCart().filter(record => record.tourId !== item.tourId || record.locationFrom !== item.locationFrom);
-    localStorage.setItem("tour-cart", JSON.stringify([...cart, item]));
+    if(cart.length >= 100) {
+      setMessage("Giỏ hàng đã có 100 tour. Vui lòng bỏ bớt tour trước khi thêm.");
+      return;
+    }
+    if(!saveCart([...cart, item])) {
+      setMessage("Chưa lưu được giỏ hàng trên trình duyệt này. Vui lòng kiểm tra quyền lưu trữ.");
+      return;
+    }
     router.push("/cart");
   };
   if(!tour.canBook) {
