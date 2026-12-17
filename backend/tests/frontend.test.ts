@@ -164,7 +164,8 @@ try {
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
   await page.getByRole("textbox", { name: "Giới thiệu tour", exact: true }).fill("Nội dung được viết từ trình soạn thảo.");
-  await page.locator(".gallery-item").nth(1).dragTo(page.locator(".gallery-item").nth(0));
+  await page.getByRole("button", { name: "Kéo ảnh 2", exact: true }).dragTo(page.locator(".gallery-item").nth(0), { targetPosition: { x: 20, y: 20 } });
+  await page.locator('.gallery-item:first-child > img[src="https://example.test/second.png"]').waitFor();
   const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=", "base64");
   await page.getByLabel("Thêm ảnh bộ sưu tập", { exact: true }).setInputFiles({ name: "new.png", mimeType: "image/png", buffer: pixel });
   await page.getByRole("button", { name: "Đưa ảnh 3 ra trước", exact: true }).click();
