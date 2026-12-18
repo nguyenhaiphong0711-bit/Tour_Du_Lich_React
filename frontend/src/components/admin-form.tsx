@@ -129,31 +129,44 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
       setBusy(false);
     }
   };
-  return <form className="panel stack" onSubmit={submit}><fieldset disabled={readOnly || busy} style={{ border: 0, padding: 0, minWidth: 0 }}><div className="form-grid">{fields.map(field => {
+  const renderField = (field: Field) => {
     let value = record[field.name];
     if(field.type === "date") {
       value = value ? String(value).slice(0, 10) : "";
     }
     if(field.type === "checks") {
       const selected = Array.isArray(value) ? value : [];
-      return <fieldset className="full" key={field.name}><legend>{field.label}</legend>{optionsFor(field).map(option => <label className="row" key={option.value}><input type="checkbox" name={field.name} value={option.value} defaultChecked={selected.includes(option.value)} />{option.label}</label>)}</fieldset>;
+      return <fieldset className="inner-group inner-two-col plain-fieldset" key={field.name}><legend className="inner-label">{field.label}</legend><div className="inner-checkbox-list">{optionsFor(field).map(option => <label className="row" key={option.value}><input type="checkbox" name={field.name} value={option.value} defaultChecked={selected.includes(option.value)} />{option.label}</label>)}</div></fieldset>;
     }
     if(field.type === "textarea" && ((isTour && field.name === "information") || (path.startsWith("category/") && field.name === "description"))) {
       return <RichTextEditor disabled={busy || readOnly} key={field.name} label={field.label.replace(" (hỗ trợ HTML)", "")} name={field.name}
         value={richValues[field.name] || ""} onChange={html => setRichValues(values => ({ ...values, [field.name]: html }))} />;
     }
     if(field.type === "file") {
-      return <ImageField key={field.name} name={field.name} label={field.label} value={typeof value === "string" ? value : ""} branding={path === "setting/branding"} />;
+      return <ImageField key={field.name} name={field.name} label={field.label} value={typeof value === "string" ? value : ""} branding={path === "setting/branding"} fullWidth={path === "profile/edit" || path.startsWith("setting/account-admin")} />;
     }
-    return <label key={field.name} className={field.type === "textarea" ? "full" : ""}>{field.label}
-      {field.type === "select" ? <select aria-label={field.label} disabled={isOrder && (field.name === "paymentMethod" || (field.name === "paymentStatus" && lockedPaymentStatus))} name={field.name} defaultValue={String(value ?? (field.name === "status" ? "inactive" : ""))} required={field.required}><option value="">Chọn…</option>{optionsFor(field).map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select> :
-        field.type === "textarea" ? <textarea name={field.name} defaultValue={String(value || "")} /> :
-            <input readOnly={field.readOnly} name={field.name} type={field.type || "text"} defaultValue={field.type === "password" ? "" : String(value ?? "")} required={field.required} min={field.type === "number" ? 0 : undefined} autoComplete={field.type === "password" ? "new-password" : undefined} />}
-    </label>;
-  })}</div>
-    {isTour && <ImageManager disabled={busy || readOnly} images={images} onChange={setImages} />}
-    {isTour && <ScheduleEditor disabled={busy || readOnly} schedules={schedules} onChange={setSchedules} />}
-    {isOrder && onlinePayment && <p className="muted">Trạng thái thanh toán trực tuyến được cập nhật từ cổng thanh toán. Không chỉnh thủ công tại đây.</p>}
-    {error && <p role="alert" className="error">{error}</p>}{message && <p role="status" className="success">{message}</p>}{!readOnly && <button disabled={busy}>{busy ? "Đang lưu…" : "Lưu thông tin"}</button>}</fieldset>
-  </form>;
+    return <div key={field.name} className={`inner-group${field.type === "textarea" ? " inner-two-col" : ""}`}><label className="inner-label" htmlFor={field.name}>{field.label}</label>
+      {field.type === "select" ? <select id={field.name} aria-label={field.label} disabled={isOrder && (field.name === "paymentMethod" || (field.name === "paymentStatus" && lockedPaymentStatus))} name={field.name} defaultValue={String(value ?? (field.name === "status" ? "inactive" : ""))} required={field.required}><option value="">Chọn…</option>{optionsFor(field).map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select> :
+        field.type === "textarea" ? <textarea id={field.name} name={field.name} defaultValue={String(value || "")} /> :
+            <input id={field.name} readOnly={field.readOnly} name={field.name} type={field.type || "text"} defaultValue={field.type === "password" ? "" : String(value ?? "")} required={field.required} min={field.type === "number" ? 0 : undefined} autoComplete={field.type === "password" ? "new-password" : undefined} />}
+    </div>;
+
+  };
+  const feedback = <>{error && <p role="alert" className="error">{error}</p>}{message && <p role="status" className="success">{message}</p>}</>;
+  const submitButton = <div className="inner-button form-actions">{!readOnly && <button aria-label="Lưu thông tin" disabled={busy}>{busy ? "Đang lưu…" : path.endsWith("create") ? "Tạo mới" : "Cập nhật"}</button>}</div>;
+  if(isTour) {
+    const section = (number: string, title: string, description: string, content: React.ReactNode) => <section className="form-section"><div className="form-section-heading"><span className="form-section-number">{number}</span><div><h2>{title}</h2><p>{description}</p></div></div>{content}</section>;
+    const selectFields = (names: string[]) => names.map(name => fields.find(field => field.name === name)).filter((field): field is Field => !!field).map(renderField);
+    return <form className="tour-form" onSubmit={submit}><fieldset className="plain-fieldset" disabled={busy}><div className="form-layout"><div className="form-main">
+      {section("01", "Thông tin hành trình", "Những thông tin giúp khách hàng tìm đúng chuyến đi.", <div className="form-fields">{selectFields(["name", "category", "departureDate", "time", "vehicle", "locations"])}</div>)}
+      {section("02", "Giá bán và số chỗ", "Giá theo từng hành khách, đơn vị Việt Nam đồng.", <><div className="price-fields">{selectFields(["priceAdult", "priceChildren", "priceBaby", "priceNewAdult", "priceNewChildren", "priceNewBaby", "stockAdult", "stockChildren", "stockBaby"])}</div><p className="field-hint">Để trống giá bán để dùng giá gốc. Giá bán phải nhỏ hơn hoặc bằng giá gốc.</p></>)}
+      {section("03", "Hình ảnh", "Ảnh rõ nét giúp hành trình thu hút hơn.", <div className="form-fields">{selectFields(["avatar"])}<ImageManager disabled={busy} images={images} onChange={setImages} /></div>)}
+      {section("04", "Giới thiệu tour", "Điểm nổi bật, dịch vụ và thông tin cần biết.", <>{selectFields(["information"])}</>)}
+      {section("05", "Lịch trình chi tiết", "Chia hành trình theo ngày và kéo thả để sắp xếp.", <ScheduleEditor disabled={busy} schedules={schedules} onChange={setSchedules} />)}
+    </div><aside className="form-aside"><div className="publish-card"><h2>Thiết lập hiển thị</h2>{selectFields(["status", "position"])}<p className="publish-note">Tour chỉ hiển thị cho khách khi danh mục và các danh mục cha cùng hoạt động.</p>{feedback}{submitButton}<div className="inner-back"><a href="/admin/tour/list">Quay lại danh sách</a></div></div><div className="publish-tip"><strong>Trước khi mở bán</strong>Kiểm tra giá, ngày khởi hành và số chỗ còn lại để khách đặt tour thuận lợi.</div></aside></div></fieldset></form>;
+  }
+  return <section className={`section-8${path === "setting/branding" ? " branding-settings" : ""}`}><form onSubmit={submit}><fieldset disabled={readOnly || busy} className="plain-fieldset original-form-grid">{fields.map(renderField)}
+    {isOrder && onlinePayment && <p className="field-hint inner-two-col">Trạng thái thanh toán trực tuyến được cập nhật từ cổng thanh toán. Không chỉnh thủ công tại đây.</p>}
+    {(error || message) && <div className="inner-two-col">{feedback}</div>}{submitButton}
+  </fieldset></form><div className="inner-back"><a href={path.startsWith("profile/") ? "/admin/profile/change-password" : path.startsWith("setting/") ? "/admin/setting/list" : `/admin/${path.split("/")[0]}/list`}>{path === "profile/edit" ? "Đổi mật khẩu" : "Quay lại danh sách"}</a></div></section>;
 }

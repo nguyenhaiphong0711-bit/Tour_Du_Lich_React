@@ -73,7 +73,7 @@ export default function ImageManager({ images, onChange, disabled = false }: Pro
     }
   };
   return <section className="gallery-editor" onDragOver={event => event.preventDefault()} onDrop={event => drop(event)}>
-    <h2>Bộ sưu tập ảnh</h2>
+    <div className="inner-label">Bộ sưu tập ảnh</div>
     <label className="drop-zone">Thêm ảnh hoặc kéo tệp vào đây
       <input aria-label="Thêm ảnh bộ sưu tập" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={event => {
         addFiles(Array.from(event.target.files || []));

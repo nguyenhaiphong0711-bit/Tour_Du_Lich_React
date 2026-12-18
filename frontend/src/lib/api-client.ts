@@ -18,7 +18,7 @@ export const api = async <T = PageData>(path: string, options: RequestInit = {})
   try {
     result = await response.json();
   } catch {
-    throw new Error("API chưa sẵn sàng. Vui lòng kiểm tra backend.");
+    throw new ApiError("Backend không trả JSON API. Kiểm tra API_INTERNAL_URL và chạy backend mới bằng yarn dev:be ở thư mục gốc.", response.status || 502);
   }
   if(!response.ok || result.code === "error") {
     throw new ApiError(result.message || (response.status === 401 ? "Vui lòng đăng nhập lại." : "Không thể xử lý yêu cầu."), response.status);

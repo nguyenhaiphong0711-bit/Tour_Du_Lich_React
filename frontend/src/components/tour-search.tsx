@@ -1,18 +1,11 @@
-import Link from "next/link";
 import type { Entity } from "@/types/api";
-
 export default function TourSearch({ cities = [], query = new URLSearchParams() }: { cities?: Entity[]; query?: URLSearchParams }) {
-  return <form className="panel form-grid" action="/search">
-    <label>Điểm đến<input name="locationTo" list="tour-destinations" defaultValue={query.get("locationTo") || ""} placeholder="Bạn muốn đi đâu?" /></label>
-    <datalist id="tour-destinations">{cities.map(city => <option key={city.id} value={city.name} />)}</datalist>
-    <label>Điểm khởi hành<select name="locationFrom" defaultValue={query.get("locationFrom") || ""}><option value="">Tất cả</option>{cities.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}</select></label>
-    <label>Ngày khởi hành<input type="date" name="departureDate" defaultValue={query.get("departureDate") || ""} /></label>
-    <label>Khoảng giá<select name="price" defaultValue={query.get("price") || ""}>
-      <option value="">Tất cả</option><option value="0-999999">Dưới 1 triệu</option><option value="1000000-3000000">1–3 triệu</option><option value="3000000-6000000">3–6 triệu</option><option value="6000000-10000000">6–10 triệu</option><option value="10000000-1000000000">Trên 10 triệu</option>
-    </select></label>
-    <fieldset className="full passenger-filter"><legend>Số lượng hành khách</legend><div className="form-grid">
-      {[["stockAdult", "Người lớn"], ["stockChildren", "Trẻ em"], ["stockBaby", "Em bé"]].map(([name, label]) => <label key={name}>{label}<input name={name} type="number" min="0" step="1" defaultValue={query.get(name) || "0"} /></label>)}
-    </div></fieldset>
-    <div className="row full"><button type="submit">Tìm tour</button><Link href="/search">Xóa bộ lọc</Link></div>
-  </form>;
+  return <form className="box-filter" action="/search"><div className="inner-head"><div className="inner-title">Bộ Lọc</div><i className="fa-solid fa-filter" /></div><div className="inner-body">
+    <div className="inner-group"><label className="inner-label" htmlFor="locationFrom">Điểm đi</label><select id="locationFrom" name="locationFrom" defaultValue={query.get("locationFrom") || ""}><option value="">-- Chọn điểm đi --</option>{cities.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}</select></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="locationTo">Điểm đến</label><input id="locationTo" name="locationTo" list="tour-destinations" defaultValue={query.get("locationTo") || ""} placeholder="-- Chọn điểm đến --" /><datalist id="tour-destinations">{cities.map(city => <option key={city.id} value={city.name} />)}</datalist></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="departureDate">Ngày khởi hành</label><input id="departureDate" type="date" name="departureDate" defaultValue={query.get("departureDate") || ""} /></div>
+    <div className="inner-group"><div className="inner-label">Số Lượng Hành Khách</div><div className="inner-input-list">{[["stockAdult", "Người lớn"], ["stockChildren", "Trẻ em"], ["stockBaby", "Em bé"]].map(([name, label]) => <div className="inner-input-item" key={name}><label className="inner-input-label" htmlFor={name}>{label}</label><input id={name} name={name} type="number" min="0" step="1" defaultValue={query.get(name) || "0"} /></div>)}</div></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="price">Mức giá</label><select id="price" name="price" defaultValue={query.get("price") || ""}><option value="">-- Chọn khoảng giá --</option><option value="0-999999">Dưới 1tr</option><option value="1000000-3000000">Từ 1tr đến 3tr</option><option value="3000000-6000000">Từ 3tr đến 6tr</option><option value="6000000-10000000">Từ 6tr đến 10tr</option><option value="10000000-1000000000">Trên 10tr</option></select></div>
+    <div className="inner-group"><button className="inner-button" aria-label="Tìm tour">Áp Dụng</button></div>
+  </div></form>;
 }

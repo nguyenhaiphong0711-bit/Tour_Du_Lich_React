@@ -1,6 +1,6 @@
 # Đối chiếu giao diện Pug và Next.js
 
-Toàn bộ 39 template trang hiện có (32 quản trị, 7 phía khách) có giao diện tương ứng trong Next.js. Trang quản trị dùng route động và các component dùng chung; không tạo một bộ CRUD riêng cho từng tài nguyên. Mục tiêu là đủ nội dung và thao tác hiện có, không cam kết giống từng pixel của CSS Pug.
+Toàn bộ 39 template trang hiện có (32 quản trị, 7 phía khách) có giao diện tương ứng trong Next.js. Trang quản trị dùng route động và các component dùng chung; không tạo một bộ CRUD riêng cho từng tài nguyên. Giao diện lấy trực tiếp từ repo gốc `Tour_Du_Lich` tại commit `0abb01b`. CSS, hình ảnh và SVG gốc được giữ; CSS chỉ được thêm scope để phần quản trị và phần khách không ghi đè nhau. Không dùng bộ màu/bố cục thiết kế lại.
 
 | Template Pug trong `backend/views` | Đường dẫn Next.js / component |
 | --- | --- |
@@ -26,6 +26,14 @@ Toàn bộ 39 template trang hiện có (32 quản trị, 7 phía khách) có gi
 | admin/pages/setting-role-list, setting-role-create, setting-role-edit | `/admin/setting/role/list`, `/create`, `/edit/:id`: chọn nhóm quyền |
 | admin/pages/profile-edit, profile-change-password | `/admin/profile/edit`, `/change-password`: chức danh/nhóm quyền chỉ xem, xác nhận mật khẩu, đăng nhập lại sau đổi mật khẩu |
 | admin/pages/access-denied, error-404 | PageState theo HTTP 403/404 trong quản trị; Next not-found cho đường dẫn khách không tồn tại |
+
+## Đối chiếu với giao diện gốc
+
+- Nhóm route `(storefront)` có header, footer, menu danh mục riêng; trang `/admin` không nằm trong layout khách.
+- AdminChrome dùng đúng cấu trúc header/sider/main và SVG gốc, có menu thu gọn và menu mobile.
+- Trang chủ giữ banner nền, form tìm kiếm, thẻ sản phẩm và khối tin tĩnh. Trang danh mục/tìm kiếm giữ bộ lọc bên trái; chi tiết tour giữ gallery/thông tin bên trái và đặt chỗ bên phải; giỏ giữ bố cục hai phần giỏ/khách hàng.
+- Hồ sơ, tài khoản, cài đặt, tour và phân quyền dùng lại lớp CSS và cấu trúc biểu mẫu gốc. Trình soạn thảo React và bộ quản lý ảnh vẫn giữ API lưu dữ liệu hiện có.
+- Kiểm thử mở bản Pug và Next với cùng dữ liệu tạm, so sánh vị trí/chiều rộng sidebar, header, nội dung và các ô hồ sơ trong sai số 2 px; có chụp ảnh để kiểm tra trực quan. Đây là kiểm tra hình học của màn hồ sơ, không phải kiểm tra từng pixel của mọi màn.
 
 ## Phần dùng chung
 

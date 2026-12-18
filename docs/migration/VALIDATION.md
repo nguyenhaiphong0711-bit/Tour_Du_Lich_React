@@ -20,6 +20,8 @@
 | Trình duyệt: gallery tour, logo preview, breadcrumb/danh mục và bộ lọc số khách | Qua |
 | Trình duyệt: trạng thái 403/404 và biểu đồ hai tháng | Qua |
 | Trình duyệt: đăng ký, OTP dùng mail giả lập, xác nhận mật khẩu và đăng nhập lại sau đổi mật khẩu | Qua |
+| Bố cục đăng nhập/hồ sơ Next so với Pug gốc (cùng font fallback): sidebar/header/nội dung và các ô nhập | Khớp vị trí/chiều rộng trong sai số 2 px |
+| Proxy Next: giữ redirect thanh toán; backend dừng trả JSON 502 rõ nguyên nhân | Qua |
 | git diff --check | Qua |
 
 Kiểm thử dùng MongoDB replica set tạm, không đọc hoặc thay đổi database thật. Bộ kiểm thử trình duyệt chạy trên production build.

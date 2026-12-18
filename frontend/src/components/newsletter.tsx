@@ -18,5 +18,5 @@ export default function Newsletter() {
       setBusy(false);
     }
   };
-  return <form onSubmit={subscribe}><label>Nhận thông tin hành trình mới<input type="email" name="email" placeholder="Email của bạn" required /></label><button disabled={busy} style={{ marginTop: 8 }}>Đăng ký nhận tin</button>{message && <p role="status">{message}</p>}</form>;
+  return <form className="inner-form" onSubmit={subscribe}><input type="email" name="email" placeholder="Email của bạn" aria-label="Email nhận tin" required /><button disabled={busy}>Đăng ký</button>{message && <p role="status">{message}</p>}</form>;
 }

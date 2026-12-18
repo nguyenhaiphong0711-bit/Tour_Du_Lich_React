@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api-client";
 
-const titles: Record<string, string> = { login: "Đăng nhập quản trị", register: "Đăng ký tài khoản", "forgot-password": "Quên mật khẩu", "otp-password": "Xác thực OTP", "reset-password": "Đặt mật khẩu mới", "register-initial": "Đăng ký thành công" };
+
 export default function AuthForm({ action }: { action: string }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -38,18 +38,21 @@ export default function AuthForm({ action }: { action: string }) {
     }
   };
   if(action === "register-initial") {
-    return <div className="panel auth"><h1>Đã tạo tài khoản</h1><p>Tài khoản cần được quản trị viên kích hoạt và cấp quyền trước khi sử dụng.</p><Link href="/admin/account/login">Về đăng nhập</Link></div>;
+    return <div className="original-admin"><div className="page-account"><div className="form-account"><h2 className="inner-title">Tài khoản đã được khởi tạo</h2><p className="inner-desc">Vui lòng chờ phê duyệt của quản trị viên</p><div className="inner-more"><span>Đã được phê duyệt?</span><Link href="/admin/account/login">Đăng nhập</Link></div></div></div></div>;
   }
-  return <form className="panel auth stack" onSubmit={submit}><p className="eyebrow">Tour Du Lịch</p><h1>{titles[action] || "Tài khoản"}</h1>
-    {action === "register" && <label>Họ và tên<input name="fullName" autoComplete="name" required /></label>}
-    {action !== "reset-password" && <label>Email<input type="email" name="email" autoComplete="username" defaultValue={params.get("email") || ""} required /></label>}
-    {["login", "register", "reset-password"].includes(action) && <label>Mật khẩu<input name="password" type="password" autoComplete={action === "login" ? "current-password" : "new-password"} required minLength={action === "login" ? undefined : 8} /></label>}
-    {action === "reset-password" && <label>Xác nhận mật khẩu<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>}
-    {action === "register" && <label className="row"><input name="agree" type="checkbox" required />Tôi chấp nhận các điều khoản và điều kiện</label>}
-    {action === "otp-password" && <label>Mã OTP<input name="otp" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required /></label>}
-    {action === "login" && <label className="row"><input type="checkbox" name="rememberPassword" />Ghi nhớ đăng nhập</label>}
+  const pageTitles: Record<string, string> = { login: "Đăng nhập", register: "Đăng ký", "forgot-password": "Quên mật khẩu", "otp-password": "Nhập mã OTP", "reset-password": "Đổi mật khẩu" };
+  const descriptions: Record<string, string> = { login: "Vui lòng nhập email và mật khẩu để tiếp tục", register: "Tạo một tài khoản để tiếp tục", "forgot-password": "Vui lòng nhập email để tiếp tục", "otp-password": "Vui lòng nhập mã OTP để tiếp tục", "reset-password": "Vui lòng nhập mật khẩu để tiếp tục" };
+  const buttons: Record<string, string> = { login: "Đăng Nhập", register: "Đăng Ký", "forgot-password": "Gửi mã OTP", "otp-password": "Xác thực", "reset-password": "Thay đổi" };
+  const field = (name: string, label: string, type = "text", placeholder = "") => <div className="inner-group"><label htmlFor={name} className="inner-label">{label}</label><input className="inner-control" id={name} name={name} type={type} placeholder={placeholder} defaultValue={name === "email" ? params.get("email") || "" : ""} autoComplete={name === "email" ? "username" : type === "password" ? action === "login" ? "current-password" : "new-password" : name === "fullName" ? "name" : "one-time-code"} minLength={type === "password" && action !== "login" ? 8 : undefined} required /></div>;
+  return <div className="original-admin"><div className="page-account"><div className="form-account"><h1 className="inner-title">{pageTitles[action] || "Tài khoản"}</h1><div className="inner-desc">{descriptions[action]}</div><form className="inner-form" onSubmit={submit}>
+    {action === "register" && field("fullName", "Họ tên", "text", "Ví dụ: Lê Văn A")}
+    {["login", "register", "forgot-password"].includes(action) && field("email", "Email", "email", "Ví dụ: levana@gmail.com")}
+    {action === "otp-password" && <><input type="hidden" name="email" value={params.get("email") || ""} />{field("otp", "Mã OTP", "text", "Ví dụ: 123456")}</>}
+    {["login", "register", "reset-password"].includes(action) && field("password", action === "reset-password" ? "Mật khẩu mới" : "Mật khẩu", "password")}
+    {action === "reset-password" && field("confirmPassword", "Xác nhận mật khẩu", "password")}
+    {action === "login" && <div className="inner-meta"><div className="inner-confirm"><input className="inner-check" id="remember-password" type="checkbox" name="rememberPassword" /><label className="inner-label" htmlFor="remember-password">Nhớ mật khẩu</label></div><Link className="inner-button-link" href="/admin/account/forgot-password">Quên mật khẩu?</Link></div>}
+    {action === "register" && <div className="inner-meta"><div className="inner-confirm"><input className="inner-check" name="agree" id="agree" type="checkbox" required /><label className="inner-label" htmlFor="agree">Tôi chấp nhận các điều khoản và điều kiện</label></div></div>}
     {action === "login" && params.get("changed") === "1" && <p role="status" className="success">Đã đổi mật khẩu. Vui lòng đăng nhập lại.</p>}
-    {error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? "Đang xử lý…" : "Tiếp tục"}</button>
-    <div className="row"><Link href="/admin/account/login">Đăng nhập</Link><Link href="/admin/account/register">Đăng ký</Link><Link href="/admin/account/forgot-password">Quên mật khẩu</Link></div>
-  </form>;
+    {error && <p role="alert" className="error">{error}</p>}<button className="inner-button" aria-label="Tiếp tục" disabled={busy}>{busy ? "Đang xử lý…" : buttons[action]}</button>
+  </form><div className="inner-more"><span>{action === "login" ? "Bạn chưa có tài khoản?" : action === "register" ? "Bạn đã có tài khoản?" : "Bạn đã nhớ mật khẩu?"}</span><Link href={action === "login" ? "/admin/account/register" : "/admin/account/login"}>{action === "login" ? "Tạo tài khoản" : "Đăng nhập"}</Link></div></div></div></div>;
 }

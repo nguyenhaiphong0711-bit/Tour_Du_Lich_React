@@ -60,7 +60,7 @@ export default function RichTextEditor({ label, name, value, onChange, disabled 
     setMessage("Vui lòng nhập địa chỉ bắt đầu bằng https:// hoặc http://.");
     return null;
   };
-  return <div className="full"><span className="editor-label">{label}</span>
+  return <div className="full"><span className={`editor-label${label.startsWith("Nội dung lịch trình") || label === "Giới thiệu tour" ? " sr-only" : ""}`}>{label}</span>
     {name && <input type="hidden" name={name} value={value} />}
     <div className="rich-editor">
       <div role="toolbar" aria-label={`Định dạng ${label}`} className="editor-toolbar" onMouseDown={event => event.preventDefault()}>

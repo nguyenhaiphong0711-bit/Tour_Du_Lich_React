@@ -21,13 +21,13 @@ export default function CouponForm({ refresh }: { refresh: (message?: string) =>
       setBusy(false);
     }
   };
-  return <details className="panel"><summary>Tạo hoặc cập nhật mã giảm giá</summary><form className="form-grid" onSubmit={submit}>
-    <label>Mã<input name="code" pattern="[A-Za-z0-9_-]{3,40}" required /></label>
-    <label>Giảm (%)<input name="percent" type="number" min="1" max="100" required /></label>
-    <label>Đơn tối thiểu<input name="minTotal" type="number" min="0" defaultValue="0" required /></label>
-    <label>Giảm tối đa (0: không giới hạn)<input name="maxDiscount" type="number" min="0" defaultValue="0" required /></label>
-    <label>Hết hạn<input name="expiresAt" type="datetime-local" required /></label>
-    <label>Trạng thái<select name="status"><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></select></label>
-    <button disabled={busy}>Lưu mã</button>{message && <p role="status">{message}</p>}
-  </form></details>;
+  return <section className="section-8"><form onSubmit={submit}>
+    <label className="inner-group">Mã<input name="code" pattern="[A-Za-z0-9_-]{3,40}" required /></label>
+    <label className="inner-group">Giảm (%)<input name="percent" type="number" min="1" max="100" required /></label>
+    <label className="inner-group">Đơn tối thiểu<input name="minTotal" type="number" min="0" defaultValue="0" required /></label>
+    <label className="inner-group">Giảm tối đa (0: không giới hạn)<input name="maxDiscount" type="number" min="0" defaultValue="0" required /></label>
+    <label className="inner-group">Hết hạn<input name="expiresAt" type="datetime-local" required /></label>
+    <label className="inner-group">Trạng thái<select name="status"><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></select></label>
+    <div className="inner-button inner-two-col"><button disabled={busy}>Lưu mã giảm giá</button></div>{message && <p role="status">{message}</p>}
+  </form></section>;
 }

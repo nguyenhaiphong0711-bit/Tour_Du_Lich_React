@@ -13,7 +13,7 @@ export default function AdminFilters({ path, resource, data }: { path: string; r
   const accounts = resource === "setting/account-admin";
   const orders = fullFilter && resource === "order";
   const authors = Array.isArray(data.accountAdminList) ? data.accountAdminList as { id: string; fullName: string }[] : [];
-  return <form className="panel form-grid" action={`/admin/${path}`}>
+  return <form className="table-filters" action={`/admin/${path}`}>
     <label>Từ khóa<input name="keyword" placeholder="Tìm kiếm…" defaultValue={search.get("keyword") || ""} /></label>
     {(catalog || orders || accounts) && <label>Trạng thái<select aria-label="Trạng thái" name="status" defaultValue={search.get("status") || ""}>
       <option value="">Tất cả</option>{accounts && <option value="initial">Khởi tạo</option>}

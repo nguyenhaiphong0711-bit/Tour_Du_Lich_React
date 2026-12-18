@@ -45,7 +45,7 @@ yarn build
 Backend: build `yarn workspace @tour/backend build`; start `yarn workspace @tour/backend start`.
 Frontend: build `yarn workspace @tour/frontend build`; start `yarn workspace @tour/frontend start`.
 
-Backend dùng `FRONTEND_URL`, `BACKEND_URL`, `CORS_ORIGINS`; `WEBSITE_DOMAIN` giữ giá trị URL frontend cho tương thích liên kết đơn hàng. Đặt biến riêng ở mỗi dịch vụ. `NEXT_PUBLIC_*` là công khai; tuyệt đối không đặt khóa dịch vụ ở FE. Khi đổi API_INTERNAL_URL dùng cho rewrites phải build lại FE.
+Backend dùng `FRONTEND_URL`, `BACKEND_URL`, `CORS_ORIGINS`; `WEBSITE_DOMAIN` giữ giá trị URL frontend cho tương thích liên kết đơn hàng. Đặt biến riêng ở mỗi dịch vụ. `NEXT_PUBLIC_*` là công khai; tuyệt đối không đặt khóa dịch vụ ở FE. `/api/v1/*` trên Next chuyển tiếp bằng route proxy; khi đổi API_INTERNAL_URL cần khởi động lại FE. Nếu backend chưa chạy, proxy trả JSON HTTP 502 kèm hướng dẫn, không trả trang HTML gây thông báo lỗi mơ hồ.
 
 Callback production:
 
