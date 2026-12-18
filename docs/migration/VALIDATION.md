@@ -22,6 +22,9 @@
 | Trình duyệt: đăng ký, OTP dùng mail giả lập, xác nhận mật khẩu và đăng nhập lại sau đổi mật khẩu | Qua |
 | Bố cục đăng nhập/hồ sơ Next so với Pug gốc (cùng font fallback): sidebar/header/nội dung và các ô nhập | Khớp vị trí/chiều rộng trong sai số 2 px |
 | Proxy Next: giữ redirect thanh toán; backend dừng trả JSON 502 rõ nguyên nhân | Qua |
+| CRUD: vị trí thanh lọc/nhóm thao tác/phân trang/sidebar so với Pug | Qua với cùng dữ liệu/font fallback, tắt chuyển động trong kiểm thử |
+| Phân trang: nhiều trang, trang rỗng, trang quá giới hạn, giữ/xóa điều kiện lọc | Qua |
+| Chế độ dev: log console hydration trong trình duyệt sạch không có tiện ích | Không có cảnh báo hydration |
 | git diff --check | Qua |
 
 Kiểm thử dùng MongoDB replica set tạm, không đọc hoặc thay đổi database thật. Bộ kiểm thử trình duyệt chạy trên production build.

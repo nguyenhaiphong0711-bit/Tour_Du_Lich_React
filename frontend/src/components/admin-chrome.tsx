@@ -16,7 +16,12 @@ export default function AdminChrome({ path, data, logout, children }: { path: st
   const [mobileOpen, setMobileOpen] = useState(false);
   const permissions = data.permissions || [];
   const account = data.account as { fullName?: string; avatar?: string; roleName?: string } | undefined;
-  const active = (route: string) => route === path || (route.endsWith("/list") && path.startsWith(route.slice(0, -4)));
+  const active = (route: string) => {
+    if(route === "setting/list") {
+      return ["setting/list", "setting/website-info"].includes(path);
+    }
+    return route === path || (route.endsWith("/list") && path.startsWith(route.slice(0, -4)));
+  };
   return <div className={`original-admin${collapsed ? " nav-collapsed" : ""}${mobileOpen ? " sidebar-open" : ""}`}>
     <a className="skip-link" href="#main-content">Đến nội dung chính</a>
     <header className="header"><div className="header-start"><button className="inner-button-menu" type="button" aria-label="Thu gọn hoặc mở menu" aria-controls="admin-sidebar" aria-expanded={mobileOpen || collapsed} onClick={() => {

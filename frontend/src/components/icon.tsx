@@ -24,7 +24,7 @@ const icons: Record<string, ReactNode> = {
   "check": <><path d="m5 12 4 4L19 6" /></>,
   "chevron": <><path d="m9 5 7 7-7 7" /></>,
   "plane": <><path d="m21 3-7 18-3-8-8-3L21 3Z M11 13 21 3" /></>,
-  "refresh": <><path d="M20 7v5h-5 M4 17v-5h5 M6 6a8 8 0 0 1 14 6 M18 18a8 8 0 0 1-14-6" /><circle cx="12" cy="12" r="8" /></>
+  "refresh": <><path d="M20 7v5h-5 M4 17v-5h5 M6 6a8 8 0 0 1 14 6 M18 18a8 8 0 0 1-14-6" /></>
 };
 export default function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg className="ui-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name] || icons.grid}</svg>;

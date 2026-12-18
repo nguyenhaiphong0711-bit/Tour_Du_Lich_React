@@ -17,6 +17,7 @@ const Role = require("../models/role.model");
 const Order = require("../models/order.model");
 const Payment = require("../models/payment.model");
 const Coupon = require("../models/coupon.model");
+const Contact = require("../models/contact.model");
 const bcrypt = require("bcryptjs");
 const permissions = require("../config/variable.config").permissionList.map((item: { value: string }) => item.value);
 process.env.JWT_SECRET = "frontend-test-secret-with-at-least-32-characters";
@@ -29,13 +30,16 @@ let server: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
 let legacyServer: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
+const hydrationWarnings: string[] = [];
 
 try {
   mongo = await MongoMemoryReplSet.create({ instanceOpts: [{ dbPath }], replSet: { count: 1, args: ["--nounixsocket"] }, binary: { version: "7.0.24" } });
   console.log("Fixture MongoDB sẵn sàng");
   await mongoose.connect(mongo.getUri());
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+  await Contact.create([{ email: "contact-a@example.com" }, { email: "contact-b@example.com" }]);
   const category = await Category.create({ name: "Trong nước", status: "active", parent: "" });
+  await Category.insertMany(Array.from({ length: 14 }, (_, index) => ({ name: `DM kiểm thử ${String(index + 1).padStart(2, "0")}`, slug: `dm-kiem-thu-${index + 1}`, status: "inactive", parent: "", position: index + 1 })));
   const city = await City.create({ name: "Hà Nội" });
   const tour = await Tour.create({ images: ["https://example.test/first.png", "https://example.test/second.png"], name: "Hành trình Hà Giang", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 1000000, priceNewAdult: 900000, stockAdult: 5, information: "<p>Khám phá miền đá.</p>", schedules: [{ title: "Ngày 1", description: "<p>Khởi hành</p>" }] });
   const otherTour = await Tour.create({ name: "Hành trình dự phòng", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 500000, priceNewAdult: 500000, stockAdult: 10 });
@@ -62,7 +66,7 @@ try {
   legacyServer = require("../app").listen(5001, "0.0.0.0");
   await once(legacyServer!, "listening");
   console.log("API và bản Pug đối chiếu sẵn sàng");
-  frontend = spawn(process.execPath, [path.resolve("../node_modules/next/dist/bin/next"), "start", "-p", "3000", "-H", "127.0.0.1"], { cwd: path.resolve("../frontend"), env: { ...process.env, API_INTERNAL_URL: "http://localhost:5000/api/v1" }, stdio: ["ignore", "pipe", "pipe"] });
+  frontend = spawn(process.execPath, [path.resolve("../node_modules/next/dist/bin/next"), process.env.FRONTEND_TEST_MODE === "development" ? "dev" : "start", "-p", "3000", "-H", "127.0.0.1"], { cwd: path.resolve("../frontend"), env: { ...process.env, API_INTERNAL_URL: "http://localhost:5000/api/v1" }, stdio: ["ignore", "pipe", "pipe"] });
   let frontendLog = "";
   let ready = false;
   frontend.stdout?.on("data", chunk => { frontendLog += String(chunk); });
@@ -85,8 +89,14 @@ try {
   }
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined, headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.context().route("https://fonts.googleapis.com/**", route => route.abort());
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if(message.type() === "error" && /hydrat|didn.t match|server.rendered HTML/i.test(message.text())) {
+      hydrationWarnings.push(message.text());
+    }
+  });
   console.log("Kiểm tra trang chủ");
   await page.goto("http://127.0.0.1:3000/");
   await page.getByRole("heading", { name: /Một hành trình mới đang chờ bạn/ }).waitFor();
@@ -155,7 +165,7 @@ try {
   console.log("PASS: Next SSR → tour → giỏ hàng → API đặt đơn → xác nhận, trừ đúng số chỗ đã chọn.");
 
   await page.goto("http://127.0.0.1:3000/admin/account/login");
-  const loginReferenceContext = await browser.newContext({ javaScriptEnabled: false });
+  const loginReferenceContext = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
   await loginReferenceContext.route("https://fonts.googleapis.com/**", route => route.abort());
   const loginReference = await loginReferenceContext.newPage();
   await loginReference.goto("http://127.0.0.1:5001/admin/account/login");
@@ -172,12 +182,108 @@ try {
   await page.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
   await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  const crudReferenceContext = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
+  await crudReferenceContext.addCookies(await page.context().cookies());
+  await crudReferenceContext.route("https://fonts.googleapis.com/**", route => route.abort());
+  const crudReference = await crudReferenceContext.newPage();
+  for(const route of ["category/list", "tour/list", "order/list"]) {
+    await page.goto(`http://127.0.0.1:3000/admin/${route}`);
+    await page.locator(".list-panel table tbody tr").first().waitFor();
+    await crudReference.goto(`http://127.0.0.1:5001/admin/${route}`);
+    await page.screenshot({ path: path.join(tmpdir(), `crud-next-${route.split("/")[0]}.png`), fullPage: true });
+    await crudReference.screenshot({ path: path.join(tmpdir(), `crud-original-${route.split("/")[0]}.png`), fullPage: true });
+    const selectors = [".sider", ".header", ".table-toolbar", ".inner-search", ".toolbar-filters > select:first-child", ".filter-reset", ".section-7"];
+    if(route === "tour/list") {
+      selectors.push(".toolbar-filters > select:nth-child(2)");
+    }
+    if(route !== "order/list") {
+      selectors.push(".bulk-toolbar", ".inner-change-status select", ".inner-change-status button");
+    }
+    for(const selector of selectors) {
+      const expected = await crudReference.locator(selector).boundingBox();
+      const actual = await page.locator(selector).boundingBox();
+      assert.ok(expected && actual, `${route} ${selector}`);
+      for(const key of ["x", "y", "width", "height"] as const) {
+        // Bộ lọc nâng cao của đơn hàng giữ thêm một popover, thanh gốc vẫn cùng chiều cao/vị trí.
+        if(route === "order/list" && selector === ".toolbar-filters > select:first-child" && key === "x") {
+          continue;
+        }
+        assert.ok(Math.abs(expected[key] - actual[key]) <= 2, `${route} ${selector} ${key}: gốc=${expected[key]}, Next=${actual[key]}`);
+      }
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, route);
+    const sidebar = await page.locator("#admin-sidebar").boundingBox();
+    assert.ok(sidebar && sidebar.x === 0 && sidebar.width > 200, `Sidebar phải hiện ở ${route}`);
+  }
+  for(const route of ["user/list", "contact/list", "setting/account-admin/list", "setting/role/list", "tour/trash", "coupon/list"]) {
+    await page.goto(`http://127.0.0.1:3000/admin/${route}`);
+    await page.locator(".legacy-admin-list table tbody tr").first().waitFor();
+    await crudReference.goto(`http://127.0.0.1:5001/admin/${route}`);
+    const selectors = [".sider", ".header", ".section-7"];
+    if(route !== "coupon/list") {
+      selectors.push(".section-5 .inner-search");
+    } else {
+      selectors.push(".section-8");
+    }
+    for(const selector of selectors) {
+      if(await crudReference.locator(selector).count() === 0) {
+        continue;
+      }
+      const expected = await crudReference.locator(selector).boundingBox();
+      const actual = await page.locator(selector).boundingBox();
+      assert.ok(expected && actual, `${route} ${selector}`);
+      for(const key of ["x", "y", "width", "height"] as const) {
+        assert.ok(Math.abs(expected[key] - actual[key]) <= 2, `${route} ${selector} ${key}: gốc=${expected[key]}, Next=${actual[key]}`);
+      }
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, route);
+  }
+  await crudReferenceContext.close();
+  await page.goto("http://127.0.0.1:3000/admin/category/list?keyword=DM+ki%E1%BB%83m+th%E1%BB%AD");
+  await page.getByLabel("Chọn trang", { exact: true }).selectOption("2");
+  await page.waitForURL(url => url.searchParams.get("page") === "2");
+  await page.getByText("Hiển thị 13–14 / 14 bản ghi", { exact: true }).waitFor();
+  assert.match(page.url(), /keyword=/);
+  await page.getByLabel("Chọn tất cả bản ghi", { exact: true }).check();
+  await page.getByLabel("Thao tác hàng loạt", { exact: true }).selectOption("active");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/v1/admin/category/list") && response.request().method() === "GET"),
+    page.getByRole("button", { name: "Áp dụng", exact: true }).click()
+  ]);
+  await page.getByText("Hiển thị 13–14 / 14 bản ghi", { exact: true }).waitFor();
+  assert.equal(await Category.countDocuments({ name: /^DM kiểm thử/, status: "active" }), 2);
+  await page.getByLabel("Chọn tất cả bản ghi", { exact: true }).check();
+  await page.getByLabel("Thao tác hàng loạt", { exact: true }).selectOption("inactive");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/v1/admin/category/list") && response.request().method() === "GET"),
+    page.getByRole("button", { name: "Áp dụng", exact: true }).click()
+  ]);
+  await page.getByText("Hiển thị 13–14 / 14 bản ghi", { exact: true }).waitFor();
+  assert.equal(await Category.countDocuments({ name: /^DM kiểm thử/, status: "active" }), 0);
+  await page.goto("http://127.0.0.1:3000/admin/category/list?keyword=DM+ki%E1%BB%83m+th%E1%BB%AD&page=999");
+  await page.getByText("Hiển thị 13–14 / 14 bản ghi", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Chọn trang", { exact: true }).inputValue(), "2");
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("inactive");
+  await page.waitForURL(url => url.searchParams.get("status") === "inactive" && !url.searchParams.has("page"));
+  await page.getByText("Hiển thị 1–12 / 14 bản ghi", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Xóa bộ lọc", exact: true }).click();
+  await page.waitForURL(url => !url.search);
+  await page.getByText("Hiển thị 1–12 / 15 bản ghi", { exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:3000/admin/category/list?keyword=khong-co-ket-qua");
+  await page.getByText("Hiển thị 0–0 / 0 bản ghi", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Chọn trang", { exact: true }).count(), 0);
+  console.log("PASS: CRUD khớp thanh lọc/thao tác/phân trang và sidebar bản gốc; phân trang nhiều trang, trang rỗng và thao tác hàng loạt.");
   await page.getByRole("link", { name: "Quản lý tour", exact: true }).click();
+  await page.waitForURL(/\/admin\/tour\/list/);
+  await page.getByLabel("Danh mục", { exact: true }).waitFor();
   await page.getByLabel("Từ khóa", { exact: true }).fill("Hà Giang");
   await page.getByLabel("Trạng thái", { exact: true }).selectOption("active");
+  await page.waitForURL(url => url.searchParams.get("status") === "active");
   await page.getByLabel("Danh mục", { exact: true }).selectOption(category.id);
+  await page.waitForURL(url => url.searchParams.get("category") === category.id);
+  await page.locator(".filter-more > summary").click();
   await page.getByLabel("Người tạo", { exact: true }).selectOption(adminAccount.id);
-  await page.getByRole("button", { name: "Lọc danh sách", exact: true }).click();
+  await page.getByRole("button", { name: "Áp dụng bộ lọc", exact: true }).click();
   await page.waitForURL(url => url.searchParams.get("createdBy") === adminAccount.id);
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
@@ -203,13 +309,17 @@ try {
   assert.match(updatedTour.schedules[0].description, /Nội dung ngày thứ hai/);
   console.log("PASS: Rich text, thêm ảnh, giữ ảnh cũ và thứ tự ảnh/lịch trình được lưu đúng qua API.");
   await page.getByRole("link", { name: "Đơn đặt tour", exact: true }).click();
+  await page.waitForURL(/\/admin\/order\/list/);
+  await page.locator(".list-panel table").waitFor();
   await page.getByLabel("Trạng thái", { exact: true }).selectOption("cancel");
+  await page.waitForURL(url => url.searchParams.get("status") === "cancel");
+  await page.locator(".filter-more > summary").click();
   await page.getByLabel("Thanh toán", { exact: true }).selectOption("paid");
   await page.getByLabel("Phương thức", { exact: true }).selectOption("vnpay");
   await page.getByLabel("Đối soát", { exact: true }).selectOption("true");
   await page.getByLabel("Ngày tạo từ", { exact: true }).fill("2026-01-01");
   await page.getByLabel("Ngày tạo đến", { exact: true }).fill("2026-01-01");
-  await page.getByRole("button", { name: "Lọc danh sách", exact: true }).click();
+  await page.getByRole("button", { name: "Áp dụng bộ lọc", exact: true }).click();
   await page.waitForURL(url => url.searchParams.get("paymentReview") === "true");
   await page.getByRole("link", { name: "Mở", exact: true }).click();
   await page.getByRole("heading", { name: "Lịch sử giao dịch trực tuyến", exact: true }).waitFor();
@@ -251,7 +361,7 @@ try {
   assert.equal(await page.getByLabel("Chức vụ", { exact: true }).getAttribute("readonly"), "");
   assert.equal(await page.getByLabel("Nhóm quyền", { exact: true }).inputValue(), role.name);
   // So sánh kích thước/bố cục với template Pug giữ nguyên từ repo gốc.
-  const referenceContext = await browser.newContext({ javaScriptEnabled: false });
+  const referenceContext = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
   await referenceContext.addCookies(await page.context().cookies());
   await referenceContext.route("https://fonts.googleapis.com/**", route => route.abort());
   const referencePage = await referenceContext.newPage();
@@ -362,6 +472,8 @@ try {
   const unavailable = await page.request.get("http://127.0.0.1:3000/api/v1/admin/dashboard");
   assert.equal(unavailable.status(), 502);
   assert.match((await unavailable.json()).message, /Không kết nối được backend/);
+  assert.deepEqual(hydrationWarnings, [], "Không được có cảnh báo hydration trong trình duyệt sạch");
+  console.log(`PASS: Không có cảnh báo hydration trong trình duyệt sạch (${process.env.FRONTEND_TEST_MODE || "production"}).`);
   assert.deepEqual(errors, []);
   console.log("PASS: Trang tìm kiếm mobile không tràn ngang, không có lỗi JavaScript.");
 } catch(error) {
@@ -373,8 +485,12 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  if(frontend && frontend.exitCode === null) {
-    frontend.kill("SIGKILL");
+  if(frontend && frontend.exitCode === null && frontend.signalCode === null) {
+    const exited = once(frontend, "exit");
+    frontend.kill("SIGTERM");
+    const timer = setTimeout(() => frontend?.kill("SIGKILL"), 10000);
+    await exited;
+    clearTimeout(timer);
   }
   if(server) {
     server.closeAllConnections();

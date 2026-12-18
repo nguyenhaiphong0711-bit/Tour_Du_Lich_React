@@ -65,7 +65,7 @@ export interface PageData {
   categorySections?: { category: Entity; tours: Tour[] }[];
   tourDetail?: Tour;
   tourList?: Tour[];
-  pagination?: { currentPage?: number; totalPage?: number; totalPages?: number; page?: number; totalRecord?: number; total?: number; limit?: number };
+  pagination?: { skip?: number; currentPage?: number; totalPage?: number; totalPages?: number; page?: number; totalRecord?: number; total?: number; limit?: number };
   paymentAvailable?: { vnpay: boolean; zalopay: boolean };
   [key: string]: unknown;
 }

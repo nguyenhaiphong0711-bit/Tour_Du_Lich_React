@@ -22,12 +22,12 @@ export default function CouponForm({ refresh }: { refresh: (message?: string) =>
     }
   };
   return <section className="section-8"><form onSubmit={submit}>
-    <label className="inner-group">Mã<input name="code" pattern="[A-Za-z0-9_-]{3,40}" required /></label>
-    <label className="inner-group">Giảm (%)<input name="percent" type="number" min="1" max="100" required /></label>
-    <label className="inner-group">Đơn tối thiểu<input name="minTotal" type="number" min="0" defaultValue="0" required /></label>
-    <label className="inner-group">Giảm tối đa (0: không giới hạn)<input name="maxDiscount" type="number" min="0" defaultValue="0" required /></label>
-    <label className="inner-group">Hết hạn<input name="expiresAt" type="datetime-local" required /></label>
-    <label className="inner-group">Trạng thái<select name="status"><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></select></label>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-code">Mã giảm giá</label><input id="coupon-code" name="code" pattern="[A-Za-z0-9_-]{3,40}" placeholder="VD: HEMOI" required /></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-percent">Phần trăm giảm</label><input id="coupon-percent" name="percent" type="number" min="1" max="100" required /></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-min">Giá trị đơn tối thiểu</label><input id="coupon-min" name="minTotal" type="number" min="0" defaultValue="0" required /></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-max">Giảm tối đa (0 = không giới hạn)</label><input id="coupon-max" name="maxDiscount" type="number" min="0" defaultValue="0" required /></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-expiry">Hết hạn</label><input id="coupon-expiry" name="expiresAt" type="datetime-local" required /></div>
+    <div className="inner-group"><label className="inner-label" htmlFor="coupon-status">Trạng thái</label><select id="coupon-status" name="status"><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></select></div>
     <div className="inner-button inner-two-col"><button disabled={busy}>Lưu mã giảm giá</button></div>{message && <p role="status">{message}</p>}
   </form></section>;
 }
