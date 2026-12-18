@@ -32,7 +32,7 @@ Toàn bộ 39 template trang hiện có (32 quản trị, 7 phía khách) có gi
 - Nhóm route `(storefront)` có header, footer, menu danh mục riêng; trang `/admin` không nằm trong layout khách.
 - AdminChrome dùng đúng cấu trúc header/sider/main và SVG gốc, có menu thu gọn và menu mobile.
 - Trang chủ giữ banner nền, form tìm kiếm, thẻ sản phẩm và khối tin tĩnh. Trang danh mục/tìm kiếm giữ bộ lọc bên trái; chi tiết tour giữ gallery/thông tin bên trái và đặt chỗ bên phải; giỏ giữ bố cục hai phần giỏ/khách hàng.
-- Hồ sơ, tài khoản, cài đặt, tour và phân quyền dùng lại lớp CSS và cấu trúc biểu mẫu gốc. Trình soạn thảo React và bộ quản lý ảnh vẫn giữ API lưu dữ liệu hiện có.
+- Hồ sơ, tài khoản, cài đặt, tour và phân quyền dùng lại lớp CSS và cấu trúc biểu mẫu gốc. TinyMCE dùng lại Tiny Cloud của project gốc, tích hợp React cho vòng đời từng editor; bộ quản lý ảnh giữ API lưu dữ liệu hiện có.
 - Kiểm thử mở bản Pug và Next với cùng dữ liệu tạm, so sánh vị trí/chiều rộng sidebar, header, nội dung và các ô hồ sơ trong sai số 2 px; có chụp ảnh để kiểm tra trực quan. Đây là kiểm tra hình học của màn hồ sơ, không phải kiểm tra từng pixel của mọi màn.
 
 ## Phần dùng chung
@@ -57,3 +57,9 @@ Build production và bộ trình duyệt dùng MongoDB tạm. Bộ trình duyệ
 Danh mục, tour và đơn hàng giữ panel danh sách, thanh tìm kiếm/lọc, nhóm thao tác hàng loạt và phân trang ở đúng vị trí template gốc. Tài khoản, nhóm quyền, khách hàng, liên hệ, thùng rác và coupon giữ bố cục riêng của từng màn, không dùng một hàng filter chung. Lọc nâng cao tour/đơn nằm trong popover “Bộ lọc”.
 
 Bộ trình duyệt đối chiếu vị trí/kích thước các khối CRUD với Pug trên cùng dữ liệu, font fallback và chế độ reduced motion để không đo giữa lúc CSS đang chuyển trạng thái. Kiểm tra thêm nhiều trang, trang vượt giới hạn, danh sách rỗng, giữ điều kiện lọc khi chọn trang và quay về trang đầu khi đổi bộ lọc. Xem `DEBUGGING.md` để phân biệt cảnh báo hydration do HTML bị tiện ích trình duyệt chèn thuộc tính `bis_*`.
+
+## TinyMCE
+
+Bỏ bộ soạn thảo Tiptap thay thế. TinyMCE dùng cho giới thiệu tour, mô tả danh mục và từng ngày lịch trình; cleanup khi tháo component và chờ upload ảnh khi lưu. Khôi phục nhóm công cụ đầy đủ, thêm font/cỡ chữ và bảng. Nền trang giấy A4 dùng Times New Roman 13pt, giãn dòng 1,5 theo yêu cầu soạn như Word. Repo gốc hiện chỉ còn cấu hình rút gọn, không có CSS trang Word riêng để khẳng định khớp từng pixel.
+
+Backend cho phép có kiểm soát các thuộc tính CSS văn bản/bảng; vẫn loại bỏ script, sự kiện, URL nguy hiểm và CSS ngoài danh sách cho phép. Tiny Cloud vẫn cần mạng và key/domain hợp lệ như project cũ.

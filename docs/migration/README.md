@@ -74,7 +74,7 @@ Repo nguồn Tour_Du_Lich không được thay đổi. Toàn bộ template trang
 
 ## Biểu mẫu ảnh và nội dung
 
-- Giới thiệu tour, mô tả danh mục và nội dung từng ngày dùng Tiptap: đậm/nghiêng, tiêu đề, danh sách, liên kết, ảnh theo URL, bảng, hoàn tác và chế độ HTML.
+- Giới thiệu tour, mô tả danh mục và nội dung từng ngày dùng TinyMCE 8 qua Tiny Cloud như project gốc. Thanh công cụ có font/cỡ chữ, màu, căn lề, danh sách, liên kết, ảnh tải lên qua API, bảng, xem trước, toàn màn hình và mã HTML. Nội dung soạn trên nền trang giấy với Times New Roman 13pt, giãn dòng 1,5. Khi lưu, chờ tải xong ảnh trước khi gửi nội dung.
 - Bộ sưu tập nhận nhiều tệp, có preview, kéo thả sắp xếp, nút Trước/Sau và bỏ ảnh. Giới hạn 10 ảnh; mỗi ảnh JPG/PNG/WebP/GIF tối đa 5 MB.
 - Khi sửa tour, ảnh cũ được gửi bằng URL đã thuộc tour; ảnh mới được gửi dưới dạng multipart và tham chiếu bằng chỉ số theo đúng imageOrder. Không gửi các URL tùy ý thay ảnh cũ.
 - Lịch trình có thể kéo bằng tay cầm hoặc đổi thứ tự bằng nút Lên/Xuống; ID giao diện không được gửi vào dữ liệu nghiệp vụ.

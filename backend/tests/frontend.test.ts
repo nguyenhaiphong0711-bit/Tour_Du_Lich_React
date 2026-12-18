@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { once } from "node:events";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { chromium } from "playwright";
+import { chromium, request } from "playwright";
 import { createApp } from "../src/app";
 
 const Tour = require("../models/tour.model");
@@ -31,6 +31,7 @@ let legacyServer: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
 const hydrationWarnings: string[] = [];
+let cloudRequest: Awaited<ReturnType<typeof request.newContext>> | undefined;
 
 try {
   mongo = await MongoMemoryReplSet.create({ instanceOpts: [{ dbPath }], replSet: { count: 1, args: ["--nounixsocket"] }, binary: { version: "7.0.24" } });
@@ -89,8 +90,18 @@ try {
   }
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined, headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage();
+  if(process.env.HTTPS_PROXY) {
+    cloudRequest = await request.newContext({ proxy: { server: process.env.HTTPS_PROXY }, ignoreHTTPSErrors: true });
+    await page.context().route("https://cdn.tiny.cloud/**", async route => {
+      const response = await cloudRequest!.fetch(route.request());
+      await route.fulfill({ response });
+    });
+  }
+  page.setDefaultTimeout(45000);
+  page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.context().route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.context().route("https://sp.tinymce.com/**", route => route.fulfill({ status: 204 }));
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
     if(message.type() === "error" && /hydrat|didn.t match|server.rendered HTML/i.test(message.text())) {
@@ -287,15 +298,29 @@ try {
   await page.waitForURL(url => url.searchParams.get("createdBy") === adminAccount.id);
   await page.getByRole("link", { name: "Mở", exact: true }).first().click();
   await page.getByLabel("Tên", { exact: true }).fill("Hành trình Hà Giang cập nhật");
-  await page.getByRole("textbox", { name: "Giới thiệu tour", exact: true }).fill("Nội dung được viết từ trình soạn thảo.");
+  const informationEditor = page.frameLocator("iframe.tox-edit-area__iframe").first().getByRole("textbox", { name: "Giới thiệu tour", exact: true });
+  await informationEditor.fill("Nội dung được viết từ trình soạn thảo.");
+  await informationEditor.press("Control+a");
+  await informationEditor.press("Control+b");
+  await page.locator(".tox-tinymce").first().getByRole("button", { name: "Align center", exact: true }).click();
+  assert.equal(await informationEditor.evaluate(element => getComputedStyle(element).fontFamily), '"Times New Roman", Times, serif');
+  await page.locator(".document-editor").first().screenshot({ path: "/tmp/tinymce-restored.png" });
   await page.getByRole("button", { name: "Kéo ảnh 2", exact: true }).dragTo(page.locator(".gallery-item").nth(0), { targetPosition: { x: 20, y: 20 } });
   await page.locator('.gallery-item:first-child > img[src="https://example.test/second.png"]').waitFor();
   const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=", "base64");
+  await informationEditor.press("ArrowRight");
+  await page.locator(".tox-tinymce").first().getByRole("button", { name: "Insert/edit image", exact: true }).click();
+  await page.getByRole("tab", { name: "Upload", exact: true }).click();
+  const inlineUpload = page.waitForResponse(response => response.url().endsWith("/api/v1/admin/upload/image") && response.request().method() === "POST");
+  await page.locator('.tox-dialog input[type="file"]').setInputFiles({ name: "inline.png", mimeType: "image/png", buffer: pixel });
+  const inlineImageUrl = (await (await inlineUpload).json()).location;
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  assert.equal(await informationEditor.locator("img").getAttribute("src"), inlineImageUrl);
   await page.getByLabel("Thêm ảnh bộ sưu tập", { exact: true }).setInputFiles({ name: "new.png", mimeType: "image/png", buffer: pixel });
   await page.getByRole("button", { name: "Đưa ảnh 3 ra trước", exact: true }).click();
   await page.getByRole("button", { name: "Thêm ngày", exact: true }).click();
   await page.getByLabel("Tiêu đề ngày", { exact: true }).nth(1).fill("Ngày 2: Trải nghiệm mới");
-  await page.getByRole("textbox", { name: "Nội dung lịch trình 2", exact: true }).fill("Nội dung ngày thứ hai.");
+  await page.frameLocator("iframe.tox-edit-area__iframe").nth(2).getByRole("textbox", { name: "Nội dung lịch trình 2", exact: true }).fill("Nội dung ngày thứ hai.");
   await page.getByRole("button", { name: "Đưa lịch trình 2 lên", exact: true }).click();
   await Promise.all([
     page.waitForResponse(response => response.url().includes(`/api/v1/admin/tour/edit/${tour.id}`) && response.request().method() === "GET"),
@@ -304,6 +329,10 @@ try {
   const updatedTour = await Tour.findById(tour.id);
   assert.equal(updatedTour.name, "Hành trình Hà Giang cập nhật");
   assert.match(updatedTour.information, /Nội dung được viết từ trình soạn thảo/);
+  assert.match(updatedTour.information, /text-align:center/);
+  assert.match(updatedTour.information, /<strong>/);
+  assert.ok(updatedTour.information.includes(inlineImageUrl));
+  assert.doesNotMatch(updatedTour.information, /blob:|data:image/);
   assert.deepEqual(Array.from(updatedTour.images), ["https://example.test/second.png", "https://example.test/new.png", "https://example.test/first.png"]);
   assert.equal(updatedTour.schedules[0].title, "Ngày 2: Trải nghiệm mới");
   assert.match(updatedTour.schedules[0].description, /Nội dung ngày thứ hai/);
@@ -480,11 +509,16 @@ try {
   console.error("Frontend test failed:", error, "Page errors:", errors);
   if(browser) {
     const activePage = browser.contexts()[0]?.pages()[0];
+    await activePage?.screenshot({ path: "/tmp/tiny-error.png", fullPage: true });
     console.error("Trang kiểm thử:", activePage?.url(), await activePage?.locator("main").innerText());
   }
   throw error;
 } finally {
+  for(const context of browser?.contexts() || []) {
+    await context.unrouteAll({ behavior: "ignoreErrors" });
+  }
   await browser?.close();
+  await cloudRequest?.dispose();
   if(frontend && frontend.exitCode === null && frontend.signalCode === null) {
     const exited = once(frontend, "exit");
     frontend.kill("SIGTERM");
