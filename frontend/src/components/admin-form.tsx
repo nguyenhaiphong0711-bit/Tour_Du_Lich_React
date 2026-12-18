@@ -5,7 +5,7 @@ import type { PageData } from "@/types/api";
 import { fieldsFor, type Field } from "@/lib/admin-config";
 import { api } from "@/lib/api-client";
 import ImageField from "./image-field";
-import RichTextEditor from "./rich-text-editor";
+import RichTextEditor, { readRichTextEditors } from "./rich-text-editor";
 import ImageManager, { type GalleryImage } from "./image-manager";
 import ScheduleEditor, { type ScheduleEntry } from "./schedule-editor";
 
@@ -58,7 +58,26 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
     setBusy(true);
     setError("");
     setMessage("");
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    for(const name of Array.from(form.keys())) {
+      if(name.startsWith("schedule:")) {
+        form.delete(name);
+      }
+    }
+    let editorContent: Record<string, string>;
+    try {
+      editorContent = await readRichTextEditors(element);
+    } catch(error) {
+      setError(error instanceof Error ? error.message : "Không thể tải ảnh trong nội dung.");
+      setBusy(false);
+      return;
+    }
+    for(const [name, html] of Object.entries(editorContent)) {
+      if(!name.startsWith("schedule:")) {
+        form.set(name, html);
+      }
+    }
     if(path === "profile/change-password" && form.get("password") !== form.get("confirmPassword")) {
       setError("Mật khẩu xác nhận chưa khớp.");
       setBusy(false);
@@ -82,7 +101,7 @@ export default function AdminForm({ path, data, refresh }: { path: string; data:
     if(isTour) {
       const locations = form.getAll("locations");
       form.set("locations", JSON.stringify(locations));
-      form.set("schedules", JSON.stringify(schedules.map(item => ({ title: item.title, description: item.description }))));
+      form.set("schedules", JSON.stringify(schedules.map(item => ({ title: item.title, description: editorContent[`schedule:${item.id}`] ?? item.description }))));
       if(record.updatedAt) {
         form.set("updatedAt", String(record.updatedAt));
       }

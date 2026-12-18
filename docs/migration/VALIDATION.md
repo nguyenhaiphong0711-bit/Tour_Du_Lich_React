@@ -10,7 +10,7 @@
 | Build production backend và frontend | Qua |
 | Trình duyệt: trang chủ SSR → chi tiết → giỏ → đặt đơn → xác nhận | Qua, database trừ đúng số chỗ của tour đã chọn |
 | Trình duyệt: đăng nhập → danh sách admin → sửa tour → đăng xuất | Qua, dùng cookie qua Next proxy |
-| Trình duyệt: rich text, kéo thả ảnh cũ, thêm ảnh mới và đổi thứ tự lịch trình | Qua, đối chiếu dữ liệu đã lưu trong MongoDB |
+| Trình duyệt: TinyMCE thật, chữ đậm/căn giữa, kéo thả ảnh cũ, thêm ảnh mới và đổi thứ tự lịch trình | Qua, đối chiếu dữ liệu đã lưu trong MongoDB |
 | Trình duyệt: đổi số lượng, chọn tour, coupon về chậm, giữ phần giỏ chưa đặt | Qua |
 | Trình duyệt: bộ lọc tour/đơn và lịch sử giao dịch/đối soát | Qua |
 | Trình duyệt: người chỉ xem không sửa được đơn qua UI hoặc API | Qua |
@@ -32,3 +32,5 @@ Kiểm thử dùng MongoDB replica set tạm, không đọc hoặc thay đổi d
 Các tích hợp Cloudinary, SMTP, VNPay và ZaloPay cần cấu hình thật và thử sandbox khi triển khai. Các kiểm thử hiện tại không chứng minh giao dịch thực với nhà cung cấp đã thành công.
 
 Phần TypeScript mới của API, DTO, helper phản hồi/dữ liệu và frontend có kiểm tra strict. Các module nghiệp vụ khác vẫn còn cấu hình kiểu nới lỏng cho truy vấn động. Kiểm thử upload trình duyệt thay Cloudinary bằng storage tạm; xác nhận được thứ tự multipart/imageOrder và lưu dữ liệu, không chứng minh dịch vụ Cloudinary thật đã hoạt động.
+
+TinyMCE: kiểm tra font mặc định trong iframe, sử dụng thanh căn giữa/chữ đậm, lưu HTML có style rồi đọc lại từ MongoDB tạm. Kiểm tra helper riêng cho font/cỡ chữ, màu, giãn dòng, colspan và chặn script/CSS không được phép. Kiểm thử dùng Tiny Cloud thật; môi trường có HTTPS proxy chỉ chuyển tiếp request Tiny Cloud qua proxy, giữ nguyên method/body/header.
