@@ -38,23 +38,27 @@ Nếu nhóm tài khoản cũ thiếu các quyền mới này thì mục tương 
 
 ## Chạy dự án
 
-Yêu cầu Node.js 22 hoặc 24 (Render dùng Node.js 24.22.1 theo `.node-version`) và MongoDB Atlas hoặc MongoDB replica set. Đặt tour, hoàn chỗ và xử lý thanh toán dùng transaction; MongoDB standalone không hỗ trợ các luồng này.
+Hỗ trợ Node.js 22, 24 hoặc 26 (Render dùng Node.js 24.22.1 theo `.node-version`) và MongoDB Atlas hoặc MongoDB replica set. Đặt tour, hoàn chỗ và xử lý thanh toán dùng transaction; MongoDB standalone không hỗ trợ các luồng này.
+
+Nếu máy dùng Node 26 chưa có Yarn, cài Yarn Classic bằng `npm install --global yarn@1.22.22`, rồi chạy `yarn install --frozen-lockfile` tại thư mục gốc. Không cần dùng `--ignore-engines`. CI kiểm tra cài đặt, typecheck, test, build và trình duyệt trên cả ba phiên bản Node (Linux); Node 26 trên Windows được kiểm tra cài đặt, format, typecheck và build.
 
 ```bash
-npm ci
-cp .env.example .env
-npm run dev
+yarn install --frozen-lockfile
+[ -f backend/.env ] || cp backend/.env.example backend/.env
+[ -f frontend/.env.local ] || cp frontend/.env.example frontend/.env.local
+yarn dev
 ```
 
 Nếu đang dùng Yarn trên Windows CMD:
 
 ```bat
 yarn install --frozen-lockfile
-if not exist .env copy .env.example .env
+if not exist backend\.env copy backend\.env.example backend\.env
+if not exist frontend\.env.local copy frontend\.env.example frontend\.env.local
 yarn dev
 ```
 
-Chỉ tạo `.env` khi chưa có; giữ cấu hình đang dùng và bổ sung các biến thiếu. Sau mỗi lần cập nhật dependency phải cài lại theo lockfile, kể cả khi trước đó đã có `node_modules`.
+Chỉ tạo `backend/.env` và `frontend/.env.local` khi chưa có; giữ cấu hình đang dùng và bổ sung các biến thiếu. Sau mỗi lần cập nhật dependency phải cài lại theo lockfile, kể cả khi trước đó đã có `node_modules`.
 
 Điền `DATABASE`, `JWT_SECRET` (ít nhất 32 ký tự ngẫu nhiên), `WEBSITE_DOMAIN` và các dịch vụ cần dùng. Production dùng `npm start`; cổng lấy từ `PORT`. `TRUST_PROXY=1` chỉ phù hợp khi có đúng một reverse proxy tin cậy trước ứng dụng. Mặc định ngày được xử lý theo `Asia/Ho_Chi_Minh`.
 
@@ -123,7 +127,7 @@ Tạo khóa trên máy bằng lệnh sau rồi dán kết quả vào Environment
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Nếu Render đã đặt biến `NODE_VERSION`, đổi thành `24.22.1` hoặc bỏ biến đó để dùng `.node-version`; biến này có ưu tiên cao hơn file. Không dùng Node 26 cho bản này. Build command: `yarn install --frozen-lockfile`; start command: `yarn start`.
+Nếu Render đã đặt biến `NODE_VERSION`, đổi thành `24.22.1` hoặc bỏ biến đó để dùng `.node-version`; biến này có ưu tiên cao hơn file. Node 26 cũng được hỗ trợ; file `.node-version` vẫn giữ mặc định Node 24 cho Render. Build command: `yarn install --frozen-lockfile`; start command: `yarn start`.
 
 Với lỗi local `querySrv ECONNREFUSED`, kiểm tra DNS/mạng hoặc thêm dòng dưới vào `.env` rồi khởi động lại:
 

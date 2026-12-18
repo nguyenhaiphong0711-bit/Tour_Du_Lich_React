@@ -7,18 +7,32 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+        os: [ubuntu-24.04]
+        include:
+          - node: 26
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
+      - run: npm install --global --force yarn@1.22.22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
           cache: yarn
-      - run: corepack enable
       - run: yarn install --frozen-lockfile
       - run: yarn format:tsx:check
       - run: yarn typecheck
-      - run: yarn test
+      - if: runner.os == 'Linux'
+        run: yarn test
       - run: yarn build
-      - run: yarn workspace @tour/backend exec playwright install --with-deps chromium
-      - run: yarn test:frontend
+      - if: runner.os == 'Linux'
+        run: yarn workspace @tour/backend exec playwright install --with-deps chromium
+      - if: runner.os == 'Linux'
+        run: yarn test:frontend
