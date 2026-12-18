@@ -1,0 +1,2 @@
+# Giữ TSX ở LF trên Windows để khớp cấu hình Prettier của dự án.
+*.tsx text eol=lf
