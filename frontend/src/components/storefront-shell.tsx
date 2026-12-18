@@ -5,18 +5,165 @@ import type { Entity, PageData } from "@/types/api";
 import Newsletter from "./newsletter";
 import CartLink from "./cart-link";
 function Categories({ items }: { items: Entity[] }) {
-  return <>{items.map(item => <li key={item.id}><Link href={`/category/${item.slug}`}>{item.name}</Link>{!!item.children?.length && <ul><Categories items={item.children} /></ul>}</li>)}</>;
+  return (
+    <>
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={`/category/${item.slug}`}>{item.name}</Link>
+          {!!item.children?.length && (
+            <ul>
+              <Categories items={item.children} />
+            </ul>
+          )}
+        </li>
+      ))}
+    </>
+  );
 }
-export default function StorefrontShell({ data, children }: { data: PageData; children: ReactNode }) {
+export default function StorefrontShell({
+  data,
+  children
+}: {
+  data: PageData;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const site = data.settingWebsiteInfo;
   const name = site?.websiteName || "Tour Du Lịch";
-  const logo = <Link href="/">{site?.logo && <img className="site-logo-image" alt={name} src={site.logo} width="180" height="60" />}<span className="site-logo-name" hidden={!!site?.logo}>{name}</span></Link>;
-  return <div className="original-client">
-    <div className="top-header"><div className="container"><div className="inner-wrap"><div className="inner-item"><i className="fa-solid fa-phone" />{site?.phone}</div><div className="inner-item"><i className="fa-solid fa-envelope" />{site?.email}</div><div className="inner-item"><i className="fa-solid fa-building" />{site?.address}</div></div></div></div>
-    <header className="header"><div className="container"><div className="inner-wrap"><button className="inner-menu-mobile" aria-label="Mở menu" onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" /></button><div className="inner-logo">{logo}</div><nav className={`inner-menu${open ? " active" : ""}`}><div className="inner-overlay" onClick={() => setOpen(false)} /><ul><li><Link href="/">Trang Chủ</Link></li><Categories items={data.categoryList || []} /><li><Link href="/#lien-he">Liên hệ</Link></li></ul></nav><div className="inner-cart"><CartLink /></div></div></div></header>
-    {children}
-    <footer className="footer" id="lien-he"><div className="container"><div className="inner-top"><div className="inner-title">Đăng ký nhận lịch trình và ưu đãi mới</div><Newsletter /></div><div className="inner-middle"><nav className="inner-links"><ul><li><Link href="/">Trang chủ</Link></li><Categories items={data.categoryList || []} /><li><Link href="/#lien-he">Liên hệ</Link></li>{site?.phone && <li><a href={`tel:${site.phone}`}>Gọi {site.phone}</a></li>}{site?.email && <li><a href={`mailto:${site.email}`}>{site.email}</a></li>}</ul></nav></div><div className="inner-bottom"><div className="inner-copyright">© {new Date().getFullYear()} {name}</div><div className="inner-logo">{logo}</div></div></div></footer>
-    {(site?.phone || site?.email) && <div className="box-contact">{site.phone && <a href={`tel:${site.phone}`} aria-label="Gọi tư vấn"><i className="fa-solid fa-phone" /></a>}{site.email && <a href={`mailto:${site.email}`} aria-label="Gửi email"><i className="fa-solid fa-envelope" /></a>}</div>}
-  </div>;
+  const logo = (
+    <Link href="/">
+      {site?.logo && (
+        <img
+          className="site-logo-image"
+          alt={name}
+          src={site.logo}
+          width="180"
+          height="60"
+        />
+      )}
+      <span
+        className="site-logo-name"
+        hidden={!!site?.logo}
+      >
+        {name}
+      </span>
+    </Link>
+  );
+  return (
+    <div className="original-client">
+      <div className="top-header">
+        <div className="container">
+          <div className="inner-wrap">
+            <div className="inner-item">
+              <i className="fa-solid fa-phone" />
+              {site?.phone}
+            </div>
+            <div className="inner-item">
+              <i className="fa-solid fa-envelope" />
+              {site?.email}
+            </div>
+            <div className="inner-item">
+              <i className="fa-solid fa-building" />
+              {site?.address}
+            </div>
+          </div>
+        </div>
+      </div>
+      <header className="header">
+        <div className="container">
+          <div className="inner-wrap">
+            <button
+              className="inner-menu-mobile"
+              aria-label="Mở menu"
+              onClick={() => setOpen(!open)}
+            >
+              <i className="fa-solid fa-bars" />
+            </button>
+            <div className="inner-logo">{logo}</div>
+            <nav className={`inner-menu${open ? " active" : ""}`}>
+              <div
+                className="inner-overlay"
+                onClick={() => setOpen(false)}
+              />
+              <ul>
+                <li>
+                  <Link href="/">Trang Chủ</Link>
+                </li>
+                <Categories items={data.categoryList || []} />
+                <li>
+                  <Link href="/#lien-he">Liên hệ</Link>
+                </li>
+              </ul>
+            </nav>
+            <div className="inner-cart">
+              <CartLink />
+            </div>
+          </div>
+        </div>
+      </header>
+      {children}
+      <footer
+        className="footer"
+        id="lien-he"
+      >
+        <div className="container">
+          <div className="inner-top">
+            <div className="inner-title">
+              Đăng ký nhận lịch trình và ưu đãi mới
+            </div>
+            <Newsletter />
+          </div>
+          <div className="inner-middle">
+            <nav className="inner-links">
+              <ul>
+                <li>
+                  <Link href="/">Trang chủ</Link>
+                </li>
+                <Categories items={data.categoryList || []} />
+                <li>
+                  <Link href="/#lien-he">Liên hệ</Link>
+                </li>
+                {site?.phone && (
+                  <li>
+                    <a href={`tel:${site.phone}`}>Gọi {site.phone}</a>
+                  </li>
+                )}
+                {site?.email && (
+                  <li>
+                    <a href={`mailto:${site.email}`}>{site.email}</a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </div>
+          <div className="inner-bottom">
+            <div className="inner-copyright">
+              © {new Date().getFullYear()} {name}
+            </div>
+            <div className="inner-logo">{logo}</div>
+          </div>
+        </div>
+      </footer>
+      {(site?.phone || site?.email) && (
+        <div className="box-contact">
+          {site.phone && (
+            <a
+              href={`tel:${site.phone}`}
+              aria-label="Gọi tư vấn"
+            >
+              <i className="fa-solid fa-phone" />
+            </a>
+          )}
+          {site.email && (
+            <a
+              href={`mailto:${site.email}`}
+              aria-label="Gửi email"
+            >
+              <i className="fa-solid fa-envelope" />
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
