@@ -1,0 +1,19 @@
+{
+  "overrides": [
+    {
+      "files": "frontend/src/**/*.tsx",
+      "options": {
+        "tabWidth": 2,
+        "useTabs": false,
+        "printWidth": 80,
+        "singleQuote": false,
+        "jsxSingleQuote": false,
+        "semi": true,
+        "trailingComma": "none",
+        "singleAttributePerLine": true,
+        "bracketSameLine": false,
+        "endOfLine": "lf"
+      }
+    }
+  ]
+}

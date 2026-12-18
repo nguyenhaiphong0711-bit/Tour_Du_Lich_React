@@ -29,98 +29,337 @@ export default function AdminPage({ path }: { path: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   const isAuth = path.startsWith("account/");
   const isTrash = path.endsWith("trash");
-  const load = useCallback(async (message = "") => {
-    setNotice(message);
-    if(isAuth) {
-      setLoading(false);
-      return;
-    }
-    activeRequest.current?.abort();
-    const controller = new AbortController();
-    activeRequest.current = controller;
-    setLoading(true);
-    setError("");
-    setErrorStatus(0);
-    try {
-      const result = await api(`/admin/${path}${query ? `?${query}` : ""}`, { signal: controller.signal });
-      if(controller.signal.aborted) {
-        return;
-      }
-      if(result.redirect && result.redirect.startsWith("/admin")) {
-        router.replace(result.redirect);
-        return;
-      }
-      setData(result.data || {});
-      setSelected([]);
-    } catch(error) {
-      if(controller.signal.aborted) {
-        return;
-      }
-      const message = error instanceof Error ? error.message : "Chưa tải được dữ liệu.";
-      setError(message);
-      setErrorStatus(error instanceof ApiError ? error.status : 0);
-      if(error instanceof ApiError && error.status === 401) {
-        router.replace("/admin/account/login");
-      }
-    } finally {
-      if(!controller.signal.aborted) {
+  const load = useCallback(
+    async (message = "") => {
+      setNotice(message);
+      if (isAuth) {
         setLoading(false);
+        return;
       }
-    }
-  }, [path, query, router, isAuth]);
+      activeRequest.current?.abort();
+      const controller = new AbortController();
+      activeRequest.current = controller;
+      setLoading(true);
+      setError("");
+      setErrorStatus(0);
+      try {
+        const result = await api(`/admin/${path}${query ? `?${query}` : ""}`, {
+          signal: controller.signal
+        });
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (result.redirect && result.redirect.startsWith("/admin")) {
+          router.replace(result.redirect);
+          return;
+        }
+        setData(result.data || {});
+        setSelected([]);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const message =
+          error instanceof Error ? error.message : "Chưa tải được dữ liệu.";
+        setError(message);
+        setErrorStatus(error instanceof ApiError ? error.status : 0);
+        if (error instanceof ApiError && error.status === 401) {
+          router.replace("/admin/account/login");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [path, query, router, isAuth]
+  );
   useEffect(() => {
     void load();
     return () => activeRequest.current?.abort();
   }, [load]);
-  if(isAuth) {
+  if (isAuth) {
     const action = path.split("/")[1];
-    if(!["login", "register", "register-initial", "forgot-password", "otp-password", "reset-password"].includes(action)) {
-      return <PageState title="Trang tài khoản không tồn tại" description="Kiểm tra lại đường dẫn." href="/admin/account/login" label="Về đăng nhập" />;
+    if (
+      ![
+        "login",
+        "register",
+        "register-initial",
+        "forgot-password",
+        "otp-password",
+        "reset-password"
+      ].includes(action)
+    ) {
+      return (
+        <PageState
+          title="Trang tài khoản không tồn tại"
+          description="Kiểm tra lại đường dẫn."
+          href="/admin/account/login"
+          label="Về đăng nhập"
+        />
+      );
     }
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
-    dashboard: ["Tổng quan", "Theo dõi hoạt động kinh doanh và những chuyến đi sắp tới."],
-    "profile/edit": ["Tài khoản của tôi", "Quản lý thông tin cá nhân và ảnh đại diện."],
-    "profile/change-password": ["Đổi mật khẩu", "Cập nhật mật khẩu cho tài khoản đang đăng nhập."],
-    "tour/list": ["Quản lý tour", "Tạo, cập nhật và theo dõi các hành trình của bạn."],
-    "order/list": ["Đơn đặt tour", "Theo dõi yêu cầu đặt chỗ, thanh toán và trạng thái xử lý."],
-    "tour/trash": ["Thùng rác tour", "Khôi phục hoặc xóa vĩnh viễn những tour đã đưa vào thùng rác."],
-    "user/list": ["Khách hàng", "Thông tin khách hàng được tổng hợp từ đơn đặt tour."],
-    "contact/list": ["Thông tin liên hệ", "Danh sách email liên hệ và đăng ký nhận tin từ website."],
-    "coupon/list": ["Mã giảm giá", "Tạo và quản lý các ưu đãi cho khách đặt tour."],
-    "setting/account-admin/list": ["Tài khoản quản trị", "Quản lý thành viên và quyền truy cập hệ thống."],
-    "setting/role/list": ["Phân quyền", "Quản lý nhóm quyền và các chức năng được phép sử dụng."],
-    "category/list": ["Danh mục tour", "Sắp xếp hành trình theo hệ thống danh mục do bạn tạo."],
-    "setting/list": ["Cài đặt hệ thống", "Quản lý website, tài khoản và nhóm quyền."]
+    dashboard: [
+      "Tổng quan",
+      "Theo dõi hoạt động kinh doanh và những chuyến đi sắp tới."
+    ],
+    "profile/edit": [
+      "Tài khoản của tôi",
+      "Quản lý thông tin cá nhân và ảnh đại diện."
+    ],
+    "profile/change-password": [
+      "Đổi mật khẩu",
+      "Cập nhật mật khẩu cho tài khoản đang đăng nhập."
+    ],
+    "tour/list": [
+      "Quản lý tour",
+      "Tạo, cập nhật và theo dõi các hành trình của bạn."
+    ],
+    "order/list": [
+      "Đơn đặt tour",
+      "Theo dõi yêu cầu đặt chỗ, thanh toán và trạng thái xử lý."
+    ],
+    "tour/trash": [
+      "Thùng rác tour",
+      "Khôi phục hoặc xóa vĩnh viễn những tour đã đưa vào thùng rác."
+    ],
+    "user/list": [
+      "Khách hàng",
+      "Thông tin khách hàng được tổng hợp từ đơn đặt tour."
+    ],
+    "contact/list": [
+      "Thông tin liên hệ",
+      "Danh sách email liên hệ và đăng ký nhận tin từ website."
+    ],
+    "coupon/list": [
+      "Mã giảm giá",
+      "Tạo và quản lý các ưu đãi cho khách đặt tour."
+    ],
+    "setting/account-admin/list": [
+      "Tài khoản quản trị",
+      "Quản lý thành viên và quyền truy cập hệ thống."
+    ],
+    "setting/role/list": [
+      "Phân quyền",
+      "Quản lý nhóm quyền và các chức năng được phép sử dụng."
+    ],
+    "category/list": [
+      "Danh mục tour",
+      "Sắp xếp hành trình theo hệ thống danh mục do bạn tạo."
+    ],
+    "setting/list": [
+      "Cài đặt hệ thống",
+      "Quản lý website, tài khoản và nhóm quyền."
+    ]
   };
   const pageTitle = titles[path]?.[0] || data.pageTitle || "Quản trị";
   const permissions = data.permissions || [];
-  const resource = path.split("/").slice(0, path.startsWith("setting/") ? 2 : 1).join("/");
+  const resource = path
+    .split("/")
+    .slice(0, path.startsWith("setting/") ? 2 : 1)
+    .join("/");
   const config = listConfig[resource];
   const isList = path.endsWith("list") || path.endsWith("trash");
-  const isForm = path.includes("/create") || path.includes("/edit") || ["setting/website-info", "setting/branding", "profile/change-password"].includes(path);
+  const isForm =
+    path.includes("/create") ||
+    path.includes("/edit") ||
+    [
+      "setting/website-info",
+      "setting/branding",
+      "profile/change-password"
+    ].includes(path);
   const mutate = async (url: string, body = {}, method = "PATCH") => {
     try {
       const result = await api(url, { method, body: JSON.stringify(body) });
       await load(result.message || "Đã cập nhật.");
-    } catch(error) {
-      setError(error instanceof Error ? error.message : "Chưa thực hiện được thao tác.");
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Chưa thực hiện được thao tác."
+      );
     }
   };
-  return <AdminChrome path={path} data={data} logout={() => {
-    void api("/admin/account/logout", { method: "POST", body: "{}" }).then(() => router.replace("/admin/account/login")).catch(error => setError(error.message));
-  }}>
-    {error && (errorStatus === 403 ? <PageState title="Bạn chưa có quyền truy cập" description="Nhờ quản trị viên gán nhóm quyền phù hợp cho tài khoản của bạn." href="/admin/profile/edit" label="Xem thông tin tài khoản" /> : errorStatus === 404 ? <PageState title="Trang quản trị không tồn tại" description="Kiểm tra lại đường dẫn hoặc quay về trang quản trị." href="/admin" label="Về quản trị" /> : <div role="alert" className="error"><p>{error}</p><button onClick={() => void load()}>Thử lại</button></div>)}
-    {notice && <p role="status" className="success">{notice}</p>}
-    {loading ? <p role="status">Đang tải…</p> : !error && <><div className="page-heading"><div className="page-heading-copy"><div className="page-eyebrow">QUẢN TRỊ / {pageTitle.toUpperCase()}</div><h1 className="box-title">{pageTitle}</h1>{titles[path]?.[1] && <p className="page-description">{titles[path][1]}</p>}</div>
-      <div className="page-heading-actions">{resource === "tour" && !isTrash && permissions.includes("tour-trash") && <Link className="btn btn-outline" href="/admin/tour/trash"><Icon name="trash" size={17} />Thùng rác</Link>}{isList && ["tour", "category"].includes(resource) && config?.edit && config.createPermission && !isTrash && permissions.includes(config.createPermission) && <Link className="btn btn-primary" href={`/admin/${config.edit}/create`}><Icon name="plus" size={18} />{resource === "category" ? "Tạo danh mục" : resource === "tour" ? "Tạo tour mới" : "Tạo mới"}</Link>}</div></div>
-      {path === "dashboard" && <AdminDashboard data={data} />}
-      {resource === "coupon" && <CouponForm refresh={message => void load(message)} />}
-      {isList && config && <>{resource === "tour" && !isTrash && data.summary !== undefined && <div className="list-metrics">{Object.entries(data.summary as Record<string, number>).map(([key, count]) => <div className="list-metric" key={key}><span>{({ total: "Tất cả tour", active: "Đang hoạt động", inactive: "Đang tạm dừng" } as Record<string, string>)[key]}</span><strong>{count}</strong>{key !== "total" && <i className={`status-dot ${key === "active" ? "green" : "amber"}`} />}</div>)}</div>}<AdminList path={path} resource={resource} data={data} selected={selected} select={setSelected} mutate={mutate} /></>}
-      {path.startsWith("order/edit/") && data.orderDetail !== undefined && <OrderDetail order={data.orderDetail as AdminOrder} payments={(data.payments || []) as PaymentRecord[]} />}
-      {isForm && <AdminForm key={path + String((data.tourDetail || {}).updatedAt || "")} path={path} data={data} refresh={message => void load(message)} />}
-      {path === "setting/list" && <div className="section-9">{menu.filter(item => item.path.startsWith("setting/")).map(item => <Link className="inner-item" key={item.path} href={`/admin/${item.path}`}><div className="inner-icon"><Icon name="settings" /></div><div className="inner-text">{item.label}</div></Link>)}</div>}
-    </>}
-  </AdminChrome>;
+  return (
+    <AdminChrome
+      path={path}
+      data={data}
+      logout={() => {
+        void api("/admin/account/logout", { method: "POST", body: "{}" })
+          .then(() => router.replace("/admin/account/login"))
+          .catch((error) => setError(error.message));
+      }}
+    >
+      {error &&
+        (errorStatus === 403 ? (
+          <PageState
+            title="Bạn chưa có quyền truy cập"
+            description="Nhờ quản trị viên gán nhóm quyền phù hợp cho tài khoản của bạn."
+            href="/admin/profile/edit"
+            label="Xem thông tin tài khoản"
+          />
+        ) : errorStatus === 404 ? (
+          <PageState
+            title="Trang quản trị không tồn tại"
+            description="Kiểm tra lại đường dẫn hoặc quay về trang quản trị."
+            href="/admin"
+            label="Về quản trị"
+          />
+        ) : (
+          <div
+            role="alert"
+            className="error"
+          >
+            <p>{error}</p>
+            <button onClick={() => void load()}>Thử lại</button>
+          </div>
+        ))}
+      {notice && (
+        <p
+          role="status"
+          className="success"
+        >
+          {notice}
+        </p>
+      )}
+      {loading ? (
+        <p role="status">Đang tải…</p>
+      ) : (
+        !error && (
+          <>
+            <div className="page-heading">
+              <div className="page-heading-copy">
+                <div className="page-eyebrow">
+                  QUẢN TRỊ / {pageTitle.toUpperCase()}
+                </div>
+                <h1 className="box-title">{pageTitle}</h1>
+                {titles[path]?.[1] && (
+                  <p className="page-description">{titles[path][1]}</p>
+                )}
+              </div>
+              <div className="page-heading-actions">
+                {resource === "tour" &&
+                  !isTrash &&
+                  permissions.includes("tour-trash") && (
+                    <Link
+                      className="btn btn-outline"
+                      href="/admin/tour/trash"
+                    >
+                      <Icon
+                        name="trash"
+                        size={17}
+                      />
+                      Thùng rác
+                    </Link>
+                  )}
+                {isList &&
+                  ["tour", "category"].includes(resource) &&
+                  config?.edit &&
+                  config.createPermission &&
+                  !isTrash &&
+                  permissions.includes(config.createPermission) && (
+                    <Link
+                      className="btn btn-primary"
+                      href={`/admin/${config.edit}/create`}
+                    >
+                      <Icon
+                        name="plus"
+                        size={18}
+                      />
+                      {resource === "category"
+                        ? "Tạo danh mục"
+                        : resource === "tour"
+                          ? "Tạo tour mới"
+                          : "Tạo mới"}
+                    </Link>
+                  )}
+              </div>
+            </div>
+            {path === "dashboard" && <AdminDashboard data={data} />}
+            {resource === "coupon" && (
+              <CouponForm refresh={(message) => void load(message)} />
+            )}
+            {isList && config && (
+              <>
+                {resource === "tour" &&
+                  !isTrash &&
+                  data.summary !== undefined && (
+                    <div className="list-metrics">
+                      {Object.entries(
+                        data.summary as Record<string, number>
+                      ).map(([key, count]) => (
+                        <div
+                          className="list-metric"
+                          key={key}
+                        >
+                          <span>
+                            {
+                              (
+                                {
+                                  total: "Tất cả tour",
+                                  active: "Đang hoạt động",
+                                  inactive: "Đang tạm dừng"
+                                } as Record<string, string>
+                              )[key]
+                            }
+                          </span>
+                          <strong>{count}</strong>
+                          {key !== "total" && (
+                            <i
+                              className={`status-dot ${key === "active" ? "green" : "amber"}`}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                <AdminList
+                  path={path}
+                  resource={resource}
+                  data={data}
+                  selected={selected}
+                  select={setSelected}
+                  mutate={mutate}
+                />
+              </>
+            )}
+            {path.startsWith("order/edit/") &&
+              data.orderDetail !== undefined && (
+                <OrderDetail
+                  order={data.orderDetail as AdminOrder}
+                  payments={(data.payments || []) as PaymentRecord[]}
+                />
+              )}
+            {isForm && (
+              <AdminForm
+                key={path + String((data.tourDetail || {}).updatedAt || "")}
+                path={path}
+                data={data}
+                refresh={(message) => void load(message)}
+              />
+            )}
+            {path === "setting/list" && (
+              <div className="section-9">
+                {menu
+                  .filter((item) => item.path.startsWith("setting/"))
+                  .map((item) => (
+                    <Link
+                      className="inner-item"
+                      key={item.path}
+                      href={`/admin/${item.path}`}
+                    >
+                      <div className="inner-icon">
+                        <Icon name="settings" />
+                      </div>
+                      <div className="inner-text">{item.label}</div>
+                    </Link>
+                  ))}
+              </div>
+            )}
+          </>
+        )
+      )}
+    </AdminChrome>
+  );
 }

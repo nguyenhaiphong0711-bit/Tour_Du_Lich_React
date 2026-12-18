@@ -13,10 +13,13 @@
     "build": "yarn workspace @tour/backend build && yarn workspace @tour/frontend build",
     "typecheck": "yarn workspace @tour/backend typecheck && yarn workspace @tour/frontend typecheck",
     "test": "yarn workspace @tour/backend test && yarn workspace @tour/backend test:api",
-    "test:frontend": "yarn workspace @tour/backend test:frontend"
+    "test:frontend": "yarn workspace @tour/backend test:frontend",
+    "format:tsx": "prettier --write \"frontend/src/**/*.tsx\"",
+    "format:tsx:check": "prettier --check \"frontend/src/**/*.tsx\""
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "prettier": "3.6.2"
   },
   "engines": {
     "node": ">=22 <25"

@@ -10,13 +10,31 @@ export default function Newsletter() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try {
-      const result = await api("/contact/create", { method: "POST", body: JSON.stringify({ email: form.get("email") }) });
+      const result = await api("/contact/create", {
+        method: "POST",
+        body: JSON.stringify({ email: form.get("email") })
+      });
       setMessage(result.message || "Đã đăng ký nhận tin.");
-    } catch(error) {
+    } catch (error) {
       setMessage(error instanceof Error ? error.message : "Chưa đăng ký được.");
     } finally {
       setBusy(false);
     }
   };
-  return <form className="inner-form" onSubmit={subscribe}><input type="email" name="email" placeholder="Email của bạn" aria-label="Email nhận tin" required /><button disabled={busy}>Đăng ký</button>{message && <p role="status">{message}</p>}</form>;
+  return (
+    <form
+      className="inner-form"
+      onSubmit={subscribe}
+    >
+      <input
+        type="email"
+        name="email"
+        placeholder="Email của bạn"
+        aria-label="Email nhận tin"
+        required
+      />
+      <button disabled={busy}>Đăng ký</button>
+      {message && <p role="status">{message}</p>}
+    </form>
+  );
 }
