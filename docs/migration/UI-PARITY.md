@@ -41,7 +41,7 @@ Toàn bộ 39 template trang hiện có (32 quản trị, 7 phía khách) có gi
 - TourSearch dùng ở trang chủ và tìm kiếm; TourGallery tách khỏi biểu mẫu đặt chỗ. Biểu mẫu hiển thị đơn giá/số chỗ và tổng dự kiến theo số khách; số tour trong giỏ cập nhật trên menu.
 - OrderItems dùng chung trang xác nhận của khách và chi tiết đơn quản trị, không đưa lịch sử giao dịch quản trị ra trang khách.
 - AdminForm, AdminFilters, AdminCell, ImageField, PageState dùng chung; dashboard được tách khỏi trang điều phối quản trị.
-- Bảng danh sách định dạng tiền, ngày và trạng thái tiếng Việt; gom số chỗ/lịch sử cập nhật, chọn tất cả trên trang, đánh dấu trang hiện tại.
+- Bảng danh sách định dạng tiền, ngày và trạng thái tiếng Việt; gom số chỗ/lịch sử cập nhật và chọn tất cả trên trang. Thanh `section-7` hiển thị số bản ghi và dropdown chọn trang theo dữ liệu phân trang của API.
 - Thùng rác chỉ hiện khôi phục/xóa vĩnh viễn; hỗ trợ thao tác hàng loạt với xác nhận trước khi xóa.
 
 Khối tin tức ở bản Pug chỉ có nội dung tĩnh và liên kết `#`, không có model/API bài viết. Next giữ các thẻ nội dung và ảnh cũ dưới dạng bài tĩnh, không tạo liên kết giả. Xây CMS/bài viết là tính năng mới ngoài đợt chuyển giao diện này.
@@ -51,3 +51,9 @@ Khối tin tức ở bản Pug chỉ có nội dung tĩnh và liên kết `#`, k
 Build production và bộ trình duyệt dùng MongoDB tạm. Bộ trình duyệt mở các màn quản trị, thử giỏ/đơn, ảnh/lịch trình, tạo tài khoản chờ kích hoạt, bộ lọc, trang 403/404 và mobile. Không khẳng định mọi tổ hợp CRUD hoặc mọi kích thước màn hình đã được thử. Cloudinary và cổng thanh toán vẫn cần cấu hình/sandbox riêng.
 
 `backend/views`, app tương thích và Pug được giữ làm mốc đối chiếu, chạy hồi quy. Ứng dụng API mới không dùng chúng để trả giao diện. Chưa xóa phần này trong đợt chỉ tập trung chuyển giao diện.
+
+## Thanh công cụ CRUD
+
+Danh mục, tour và đơn hàng giữ panel danh sách, thanh tìm kiếm/lọc, nhóm thao tác hàng loạt và phân trang ở đúng vị trí template gốc. Tài khoản, nhóm quyền, khách hàng, liên hệ, thùng rác và coupon giữ bố cục riêng của từng màn, không dùng một hàng filter chung. Lọc nâng cao tour/đơn nằm trong popover “Bộ lọc”.
+
+Bộ trình duyệt đối chiếu vị trí/kích thước các khối CRUD với Pug trên cùng dữ liệu, font fallback và chế độ reduced motion để không đo giữa lúc CSS đang chuyển trạng thái. Kiểm tra thêm nhiều trang, trang vượt giới hạn, danh sách rỗng, giữ điều kiện lọc khi chọn trang và quay về trang đầu khi đổi bộ lọc. Xem `DEBUGGING.md` để phân biệt cảnh báo hydration do HTML bị tiện ích trình duyệt chèn thuộc tính `bis_*`.
