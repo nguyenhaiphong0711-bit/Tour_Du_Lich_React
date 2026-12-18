@@ -34,3 +34,9 @@ Các tích hợp Cloudinary, SMTP, VNPay và ZaloPay cần cấu hình thật v�
 Phần TypeScript mới của API, DTO, helper phản hồi/dữ liệu và frontend có kiểm tra strict. Các module nghiệp vụ khác vẫn còn cấu hình kiểu nới lỏng cho truy vấn động. Kiểm thử upload trình duyệt thay Cloudinary bằng storage tạm; xác nhận được thứ tự multipart/imageOrder và lưu dữ liệu, không chứng minh dịch vụ Cloudinary thật đã hoạt động.
 
 TinyMCE: kiểm tra font mặc định trong iframe, sử dụng thanh căn giữa/chữ đậm, lưu HTML có style rồi đọc lại từ MongoDB tạm. Kiểm tra helper riêng cho font/cỡ chữ, màu, giãn dòng, colspan và chặn script/CSS không được phép. Kiểm thử dùng Tiny Cloud thật; môi trường có HTTPS proxy chỉ chuyển tiếp request Tiny Cloud qua proxy, giữ nguyên method/body/header.
+
+## Tương thích phiên bản Node
+
+Giới hạn cài đặt cho phép Node 22.x, 24.x và 26.x. Mặc định Render vẫn là Node 24 theo `.node-version`. CI chạy đủ bộ kiểm tra trên Linux cho cả ba phiên bản; Windows Node 26 kiểm tra cài thư viện, format, typecheck và build.
+
+Đã thử cài mới bằng Yarn 1.22.22 trên Node 26.15.1, không bỏ qua engines; typecheck, 53 kiểm thử hồi quy, 9 kiểm thử API và production build đạt. `.gitattributes` giữ LF cho TSX khi Git Windows bật autocrlf. Playwright được nâng từ 1.56.1 lên 1.60.0 để tránh lỗi trình cài trình duyệt treo khi giải nén trên Node 26 (microsoft/playwright#40998).

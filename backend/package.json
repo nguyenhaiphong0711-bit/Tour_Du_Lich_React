@@ -39,7 +39,7 @@
   "devDependencies": {
     "mongodb-memory-server": "^10.3.0",
     "nodemon": "^3.1.10",
-    "playwright": "1.56.1",
+    "playwright": "1.60.0",
     "supertest": "^7.1.4",
     "typescript": "^5.9.3",
     "tsx": "^4.20.6",
@@ -50,7 +50,7 @@
     "@types/supertest": "^6.0.3"
   },
   "engines": {
-    "node": ">=22 <25"
+    "node": "^22.0.0 || ^24.0.0 || ^26.0.0"
   },
   "private": true
 }

@@ -9,7 +9,7 @@
 
 ## Chạy local
 
-Dùng Node theo `.node-version`, Yarn 1.22.22. Tại thư mục gốc:
+Hỗ trợ Node 22, 24 và 26; `.node-version` giữ mặc định Node 24 cho triển khai. Dùng Yarn 1.22.22; nếu máy chưa có Yarn (đặc biệt Node 26), chạy `npm install --global yarn@1.22.22`. Tại thư mục gốc:
 
 ```bash
 yarn install --frozen-lockfile
