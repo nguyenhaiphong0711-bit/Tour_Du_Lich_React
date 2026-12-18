@@ -56,7 +56,7 @@ export interface PageData {
   pageTitle?: string;
   permissions?: string[];
   account?: { id: string; fullName: string; email: string };
-  settingWebsiteInfo?: { websiteName: string; favicon?: string; logo?: string; phone?: string; address?: string; bankName?: string; bankAccountName?: string; bankAccountNumber?: string };
+  settingWebsiteInfo?: { websiteName: string; email?: string; favicon?: string; logo?: string; phone?: string; address?: string; bankName?: string; bankAccountName?: string; bankAccountNumber?: string };
   breadcrumb?: Entity[];
   categoryDetail?: Entity & { description?: string };
   categoryList?: Entity[];

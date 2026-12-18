@@ -19,5 +19,5 @@ export default function CartLink() {
       window.removeEventListener("focus", update);
     };
   }, [pathname]);
-  return <Link href="/cart">Giỏ hàng <span aria-label={`${count} tour trong giỏ`}>({count})</span></Link>;
+  return <Link href="/cart" aria-label={`Giỏ hàng (${count})`}><img src="/assets/images/icon-cart.svg" alt="" /><span aria-label={`${count} tour trong giỏ`}>{count}</span></Link>;
 }
