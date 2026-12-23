@@ -14,7 +14,7 @@ const {
   schema
 } = require("../validates/client/order.validate");
 
-module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string; customerId?: string; customerEmail?: string } = {}) => {
+module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string; customerId?: string; customerEmail?: string; quoteId?: string } = {}) => {
   const {
     error,
     value
@@ -29,6 +29,19 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
   await module.exports.releaseExpired();
   const visibleIds = await categoryHelper.visibleIds();
   return mongoose.connection.transaction(async session => {
+    const Request = require("../models/travel-request.model");
+    let quote = null;
+    if(metadata.quoteId) {
+      quote = await Request.findOneAndUpdate({
+        _id: metadata.quoteId, customerId: metadata.customerId, kind: "quote", status: "quoted"
+      }, { $set: { status: "booked" } }, { new: true, session });
+      const item = value.items[0];
+      if(!quote || value.items.length !== 1 || item.tourId !== quote.tourId ||
+        (item.departureId || "") !== (quote.departureId || "") || item.locationFrom !== quote.locationFrom ||
+        item.quantityAdult !== quote.guests || item.quantityChildren || item.quantityBaby) {
+        throw new Error("Báo giá không khớp hoặc đã được sử dụng.");
+      }
+    }
     const items: any[] = [];
     let subTotal = 0;
     for(const item of value.items) {
@@ -45,7 +58,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
           "Tour đã hết chỗ, ngừng hoạt động, quá ngày đi hoặc không có điểm khởi hành đã chọn."
         );
       }
-      const prices: any[] = [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
+      const prices: any[] = quote ? [quote.amount, 0, 0] :
+        [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
       if(prices.some(price => !Number.isSafeInteger(price) || price < 0)) {
         throw new Error("Giá tour chưa hợp lệ.");
       }
@@ -77,6 +91,12 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     if(discount >= subTotal && ["vnpay", "zalopay"].includes(value.paymentMethod)) {
       throw new Error("Đơn miễn phí vui lòng chọn thanh toán tiền mặt.");
     }
+    if(value.paymentPlan === "deposit" && !items.every(item =>
+      item.departureDate && +new Date(item.departureDate) - Date.now() >= 7 * 86400000
+    )) {
+      throw new Error("Đặt cọc yêu cầu khởi hành cách ít nhất 7 ngày.");
+    }
+    const firstDeparture = Math.min(...items.map(item => +new Date(item.departureDate)));
     const orders = await Order.create([{
       ...(metadata.source === "phone" ? {
         source: "phone",
@@ -89,7 +109,10 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
       fullName: value.fullName,
       phone: value.phone,
       note: value.note,
+      customItinerary: quote?.itinerary || "",
       paymentMethod: value.paymentMethod,
+      paymentPlan: value.paymentPlan || "full",
+      balanceDueAt: value.paymentPlan === "deposit" ? new Date(firstDeparture - 3 * 86400000) : undefined,
       code: "OD" + generateRandomNumber(16),
       items,
       subTotal,
@@ -101,6 +124,9 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     }], {
       session
     });
+    if(quote) {
+      await Request.updateOne({ _id: quote.id }, { $set: { resultOrderId: orders[0].id } }, { session });
+    }
     if(voucher) {
       await loyalty.use(voucher.voucher, orders[0].id, session);
     }
@@ -138,6 +164,7 @@ module.exports.releaseExpired = async () => {
       stockReleased: {
         $ne: true
       },
+      paidAmount: { $in: [0, null] },
       reservationExpiresAt: {
         $lte: new Date()
       }
@@ -153,6 +180,7 @@ module.exports.releaseExpired = async () => {
           stockReleased: {
             $ne: true
           },
+          paidAmount: { $in: [0, null] },
           reservationExpiresAt: {
             $lte: new Date()
           }

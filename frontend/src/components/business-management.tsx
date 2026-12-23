@@ -4,6 +4,7 @@ import { api } from "@/lib/api-client";
 import { money } from "./tours";
 
 type Partner = {
+  accountId: string;
   id: string;
   type: string;
   name: string;
@@ -64,6 +65,7 @@ type Report = {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyPartner = (): Omit<Partner, "id"> => ({
+  accountId: "",
   type: "supplier",
   name: "",
   contactName: "",
@@ -99,6 +101,7 @@ const partnerTypes: Record<string, string> = {
   guide: "Hướng dẫn viên"
 };
 const partnerFields = (row: Partner): Omit<Partner, "id"> => ({
+  accountId: row.accountId || "",
   type: row.type,
   name: row.name,
   contactName: row.contactName,
@@ -436,6 +439,17 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
                 />
               </label>
             ))}
+            {partner.type === "guide" && (
+              <label>
+                ID tài khoản hướng dẫn viên
+                <input
+                  value={partner.accountId}
+                  onChange={(event) =>
+                    setPartner({ ...partner, accountId: event.target.value })
+                  }
+                />
+              </label>
+            )}
             <label>
               Trạng thái
               <select

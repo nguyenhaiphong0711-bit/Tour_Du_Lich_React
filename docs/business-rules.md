@@ -14,3 +14,26 @@
 - Phân hội thoại đang mở cho nhân viên có quyền chat đang kết nối trang
   quản trị. Khi nhân viên ngắt hết kết nối, chuyển hội thoại mở về hàng
   chờ. Hội thoại đã kết thúc chỉ mở lại khi khách gửi tin mới.
+
+## Yêu cầu du lịch và vé
+
+- Khách đăng nhập chỉ gửi yêu cầu hủy hoặc đổi lịch của đơn mình. Đơn phải ở
+  trạng thái mới và còn ít nhất 24 giờ trước lịch khởi hành sớm nhất.
+- Hủy trước ít nhất 48 giờ ghi nhận hoàn 100% số tiền đã thu. Từ 24 đến dưới
+  48 giờ ghi nhận 50%. Điều hành đối soát khoản hoàn riêng.
+- Đổi lịch chỉ áp dụng cho tour quản lý lịch. Giữ chỗ lịch mới và trả chỗ lịch
+  cũ trong cùng giao dịch. Đơn đã thu tiền chỉ đổi lịch cùng tổng giá trị.
+- Báo giá áp dụng cho tour hiện có, theo số khách người lớn. Giá theo người
+  và lịch trình riêng do điều hành nhập. Khi khách nhận báo giá, hệ thống
+  kiểm tra lại chỗ và lưu lịch trình vào đơn.
+- Chỉ cấp vé PDF có QR khi đã thanh toán đủ. Hướng dẫn viên chỉ check-in
+  đoàn được phân công và mỗi vé chỉ check-in một lần.
+
+## Đặt cọc và thông báo
+
+- Cọc 30% áp dụng khi mọi tour khởi hành sau ít nhất 7 ngày. Phần còn lại
+  đến hạn trước lịch đi sớm nhất 3 ngày. Đơn đã thu cọc không tự hết hạn giữ chỗ.
+- Khoản thu tiền mặt và chuyển khoản được điều hành ghi theo mã chứng từ duy nhất.
+  Thanh toán trực tuyến được xác nhận qua cổng thanh toán.
+- Thông báo chỉ hiển thị cho chủ tài khoản. Hệ thống kiểm tra hạn thanh toán
+  theo chu kỳ một phút khi backend hoạt động.

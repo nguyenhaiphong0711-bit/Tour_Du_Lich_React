@@ -242,6 +242,7 @@ export default function CartPage() {
           reminderOptIn: form.get("reminderOptIn") === "on",
           note: form.get("note"),
           paymentMethod: form.get("paymentMethod"),
+          paymentPlan: form.get("paymentPlan") || "full",
           couponCode,
           items: selected.map(cartPayload)
         })
@@ -613,6 +614,22 @@ export default function CartPage() {
                         ))}
                     </div>
                   </div>
+                  <label>
+                    Kế hoạch thanh toán
+                    <select
+                      name="paymentPlan"
+                      defaultValue="full"
+                    >
+                      <option value="full">Thanh toán toàn bộ</option>
+                      <option value="deposit">
+                        Đặt cọc 30%, trả phần còn lại trước 3 ngày
+                      </option>
+                    </select>
+                  </label>
+                  <p>
+                    Đặt cọc áp dụng khi tất cả tour khởi hành sau ít nhất 7
+                    ngày.
+                  </p>
                   {!selected.length && <p>Vui lòng chọn ít nhất một tour.</p>}
                   {selected.length > 20 && (
                     <p className="error">

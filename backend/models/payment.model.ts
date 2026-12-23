@@ -13,7 +13,7 @@ const schema = new mongoose.Schema({
   },
   provider: {
     type: String,
-    enum: ["vnpay", "zalopay"],
+    enum: ["vnpay", "zalopay", "manual"],
     required: true
   },
   amount: {

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api-client";
 import { money } from "./tours";
+import TravelCenter from "./travel-center";
 
 type Profile = { email: string; fullName: string; phone: string };
 type Order = {
@@ -11,7 +12,7 @@ type Order = {
   total: number;
   status: string;
   paymentStatus: string;
-  items: { name: string; departureDate?: string }[];
+  items: { name: string; departureDate?: string; departureId?: string }[];
 };
 type Voucher = {
   id: string;
@@ -219,6 +220,7 @@ export default function CustomerAccount() {
               </p>
             ))}
           </section>
+          <TravelCenter orders={account.orders} />
           <section className="panel">
             <h2>Lịch sử đặt tour</h2>
             {!account.orders.length && <p>Chưa có đơn hàng.</p>}

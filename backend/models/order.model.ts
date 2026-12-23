@@ -63,6 +63,7 @@ const schema = new mongoose.Schema({
     required: true
   },
   note: String,
+  customItinerary: { type: String, default: "" },
   customerId: { type: String, index: true },
   email: String,
   reminderOptIn: { type: Boolean, default: false },
@@ -84,6 +85,9 @@ const schema = new mongoose.Schema({
     min: 0
   },
   couponCode: String,
+  paymentPlan: { type: String, enum: ["full", "deposit"], default: "full" },
+  paidAmount: { type: Number, min: 0, default: 0 },
+  balanceDueAt: Date,
   paymentMethod: {
     type: String,
     enum: ["money", "bank", "vnpay", "zalopay", "momo"]

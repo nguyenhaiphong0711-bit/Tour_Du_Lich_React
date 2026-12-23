@@ -68,6 +68,25 @@ export default async function OrderSuccess({
             <p>Ngày đặt: {order.createdAtFormat}</p>
             {order.note && <p>Ghi chú: {order.note}</p>}
             <p className="price">{money(order.total || 0)}</p>
+            {order.customItinerary && (
+              <div className="panel">
+                <h2>Lịch trình theo yêu cầu</h2>
+                <p style={{ whiteSpace: "pre-wrap" }}>
+                  {order.customItinerary}
+                </p>
+              </div>
+            )}
+            {order.paymentPlan === "deposit" && (
+              <p>
+                Đã thu {money(order.paidAmount || 0)} · Còn{" "}
+                {money((order.total || 0) - (order.paidAmount || 0))}
+                {order.balanceDueAt &&
+                  " · Hạn " +
+                    new Date(order.balanceDueAt).toLocaleDateString("vi-VN", {
+                      timeZone: "Asia/Ho_Chi_Minh"
+                    })}
+              </p>
+            )}
             {order.paymentMethod === "bank" &&
               result.data?.settingWebsiteInfo && (
                 <div className="panel">

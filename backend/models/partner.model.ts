@@ -2,6 +2,7 @@ export {};
 const mongoose = require("mongoose");
 
 const schema = new mongoose.Schema({
+  accountId: { type: String, default: "" },
   type: { type: String, enum: ["supplier", "hotel", "vehicle", "guide"], required: true },
   name: { type: String, required: true, trim: true },
   contactName: { type: String, default: "" },

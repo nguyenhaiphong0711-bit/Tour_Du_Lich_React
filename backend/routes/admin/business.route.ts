@@ -26,6 +26,7 @@ const text = (max, required = false) => {
 };
 const partnerSchema = Joi.object({
   type: Joi.string().valid("supplier", "hotel", "vehicle", "guide").required(),
+  accountId: Joi.string().hex().length(24).allow("").default(""),
   name: text(150, true),
   contactName: text(100),
   phone: text(30),

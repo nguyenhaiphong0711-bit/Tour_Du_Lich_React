@@ -23,6 +23,7 @@ module.exports.schema = Joi.object({
     .max(2000)
     .allow("")
     .default(""),
+  paymentPlan: Joi.string().valid("full", "deposit").optional(),
   paymentMethod: Joi.string()
     .valid("money", "bank", "vnpay", "zalopay")
     .required(),

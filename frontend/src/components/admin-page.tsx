@@ -7,6 +7,8 @@ import { listConfig, menu } from "@/lib/admin-config";
 import type { PageData, AdminOrder, PaymentRecord } from "@/types/api";
 import AdminChrome from "./admin-chrome";
 import ChatAdmin from "./chat-admin";
+import TravelAdmin from "./travel-admin";
+import GuidePortal from "./guide-portal";
 import BusinessManagement from "./business-management";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
@@ -113,6 +115,11 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "travel/list": [
+      "Yêu cầu và báo giá",
+      "Xử lý đổi lịch, hủy và tour theo yêu cầu."
+    ],
+    "guide/list": ["Đoàn hướng dẫn viên", "Danh sách khách và check-in vé."],
     "business/list": [
       "Đối tác và tài chính",
       "Quản lý dịch vụ, chi phí và lợi nhuận tour."
@@ -360,6 +367,8 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
+            {path === "travel/list" && <TravelAdmin />}
+            {path === "guide/list" && <GuidePortal />}
             {path === "chat/list" && <ChatAdmin initial={data.conversations} />}
             {path === "dashboard" && <AdminDashboard data={data} />}
             {path === "review/list" && (

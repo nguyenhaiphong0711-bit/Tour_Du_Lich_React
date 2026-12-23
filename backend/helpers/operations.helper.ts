@@ -11,11 +11,16 @@ module.exports.audit = async (action, actor, entityId, detail = "", session?) =>
 };
 
 module.exports.notify = async (order, kind, session?) => {
-  if(!order.email || (kind === "reminder" && !order.reminderOptIn)) return;
   const titles = {
     created: "Xác nhận đặt tour", paid: "Xác nhận thanh toán",
     cancelled: "Thông báo hủy đơn", reminder: "Nhắc lịch khởi hành"
   };
+  if(titles[kind]) {
+    await require("./travel-notice.helper").create(
+      order.customerId, order.id + ":" + kind, titles[kind], "Đơn " + order.code, session
+    );
+  }
+  if(!order.email || (kind === "reminder" && !order.reminderOptIn)) return;
   const title = titles[kind];
   if(!title) return;
   const content = `<p>Xin chào ${escape(order.fullName)},</p><p>${title} cho đơn ${escape(order.code)}.</p>` +
@@ -26,8 +31,16 @@ module.exports.notify = async (order, kind, session?) => {
 };
 
 module.exports.processMail = async () => {
-  if(!process.env.GMAIL_USER || !process.env.GMAIL_PASS) return;
   const now = new Date();
+  const due = await Order.find({
+    paymentPlan: "deposit", paidAmount: { $gt: 0 }, paymentStatus: "unpaid",
+    status: "initial", balanceDueAt: { $lte: now }
+  }).limit(100);
+  for(const order of due) {
+    await require("./travel-notice.helper").create(order.customerId, order.id + ":balance-due",
+      "Đến hạn thanh toán", "Vui lòng thanh toán phần còn lại của đơn " + order.code + ".");
+  }
+  if(!process.env.GMAIL_USER || !process.env.GMAIL_PASS) return;
   const reminders = await Order.find({
     paymentStatus: "paid", status: { $ne: "cancel" }, reminderOptIn: true,
     email: { $type: "string", $ne: "" },

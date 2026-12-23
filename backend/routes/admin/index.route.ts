@@ -22,6 +22,8 @@ router.use('/review', authMiddleware.verifyToken, require('./review.route'))
 router.use('/blog', authMiddleware.verifyToken, require('./article.route'))
 router.use('/banner', authMiddleware.verifyToken, require('./banner.route'))
 router.use('/category', authMiddleware.verifyToken, categoryRoutes)
+router.use('/travel', authMiddleware.verifyToken, require('./travel.route'))
+router.use('/guide', authMiddleware.verifyToken, require('./guide.route'))
 router.use('/business', authMiddleware.verifyToken, require('./business.route'))
 router.use('/operations', authMiddleware.verifyToken, require('./operations.route'))
 router.use('/departure', authMiddleware.verifyToken, require('./departure.route'))
@@ -43,6 +45,8 @@ router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse
     ["phone-order-manage", "phone-order/list"],
     ["order-view", "order/list"],
     ["chat-serve", "chat/list"],
+    ["guide-serve", "guide/list"],
+    ["operations-manage", "travel/list"],
     ["setting-manage", "setting/list"]
   ];
   const page = pages.find(item => req.permissions.includes(item[0]));

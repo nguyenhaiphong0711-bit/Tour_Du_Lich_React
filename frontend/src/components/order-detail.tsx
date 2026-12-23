@@ -69,6 +69,12 @@ export default function OrderDetail({
           </div>
         </dl>
       </section>
+      {order.customItinerary && (
+        <section className="panel">
+          <h2>Lịch trình theo yêu cầu</h2>
+          <p style={{ whiteSpace: "pre-wrap" }}>{order.customItinerary}</p>
+        </section>
+      )}
       <OrderItems order={order} />
       <section className="panel">
         <h2>Lịch sử giao dịch trực tuyến</h2>

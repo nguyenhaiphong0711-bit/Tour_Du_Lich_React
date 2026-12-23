@@ -32,6 +32,8 @@
     "mongoose-slug-updater": "^3.3.0",
     "multer": "^2.0.2",
     "nodemailer": "^10.6.1",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
     "pug": "^3.0.3",
     "qs": "^6.14.0",
     "sanitize-html": "^2.17.0",

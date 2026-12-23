@@ -198,7 +198,11 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
         order.paymentReview = true;
       }
       const newlyPaid = order.paymentStatus !== "paid" && data.paymentStatus === "paid";
+      if(newlyPaid && order.paymentPlan === "deposit") {
+        throw new Error("Ghi nhận từng khoản cọc tại trang yêu cầu và báo giá.");
+      }
       if(newlyPaid) {
+        order.paidAmount = order.total;
         order.paidAt = new Date();
       }
       Object.assign(order, data, {

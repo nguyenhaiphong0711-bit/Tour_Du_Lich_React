@@ -101,7 +101,9 @@ const preparePayment = async (req: TourRequest, provider) => {
     reference,
     orderId: order.id,
     provider,
-    amount: order.total
+    amount: order.paymentPlan === "deposit" && !order.paidAmount
+      ? Math.ceil(order.total * 0.3)
+      : order.total - (order.paidAmount || 0)
   });
   return {
     order,
@@ -125,7 +127,7 @@ module.exports.paymentZaloPay = async (req: TourRequest, res: TourResponse) => {
       app_user: order.code,
       app_time: Date.now(),
       item: JSON.stringify(order.items),
-      amount: order.total,
+      amount: payment.amount,
       description: `Thanh toán ${order.code}`,
       bank_code: "",
       embed_data: JSON.stringify({
@@ -209,13 +211,13 @@ module.exports.paymentVNPay = async (req: TourRequest, res: TourResponse) => {
       vnp_TxnRef: payment.reference,
       vnp_OrderInfo: `Thanh toan ${order.code}`,
       vnp_OrderType: "other",
-      vnp_Amount: order.total * 100,
+      vnp_Amount: payment.amount * 100,
       vnp_ReturnUrl: `${process.env.BACKEND_URL || process.env.WEBSITE_DOMAIN}/api/v1/order/payment-vnpay-result`,
       vnp_IpAddr: req.ip,
       vnp_CreateDate: moment()
         .utcOffset(7)
         .format("YYYYMMDDHHmmss"),
-      vnp_ExpireDate: moment(order.reservationExpiresAt)
+      vnp_ExpireDate: moment(order.paidAmount ? new Date(Date.now() + 30 * 60000) : order.reservationExpiresAt)
         .utcOffset(7)
         .format("YYYYMMDDHHmmss")
     };

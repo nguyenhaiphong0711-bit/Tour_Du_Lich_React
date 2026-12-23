@@ -683,6 +683,14 @@ try {
   await phonePage.getByLabel("Họ tên", { exact: true }).fill("Khách kiểm thử");
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu hồ sơ" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Yêu cầu và báo giá" }).waitFor();
+  await phonePage.getByLabel("Nội dung", { exact: true }).fill("Tôi muốn đặt tour riêng cho gia đình");
+  await phonePage.getByRole("button", { name: "Gửi yêu cầu" }).click();
+  await phonePage.getByText("Đã gửi yêu cầu.", { exact: true }).waitFor();
+  await phonePage.getByText("Tôi muốn đặt tour riêng cho gia đình", { exact: true }).waitFor();
+  await phonePage.getByRole("heading", { name: "Vé điện tử" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Thông báo" }).waitFor();
+  console.log("PASS: Khách gửi yêu cầu báo giá, xem vé và thông báo.");
   await phonePage.getByRole("button", { name: "Đăng xuất" }).click();
   await phonePage.getByRole("button", { name: "Gửi mã đăng nhập" }).waitFor();
   console.log("PASS: Tài khoản khách, sửa đối tác, chi phí và báo cáo tài chính.");

@@ -70,7 +70,7 @@ module.exports.settle = async (provider, reference, amount, success, transaction
         message: "Không tìm thấy đơn hàng"
       };
     }
-    if(!Number.isSafeInteger(amount) || amount !== payment.amount || amount !== order.total) {
+    if(!Number.isSafeInteger(amount) || amount !== payment.amount || amount <= 0) {
       return {
         code: "04",
         message: "Số tiền không hợp lệ"
@@ -87,23 +87,31 @@ module.exports.settle = async (provider, reference, amount, success, transaction
     if(success) {
       payment.status = "paid";
       payment.paidAt = new Date();
-      const late = order.reservationExpiresAt && order.reservationExpiresAt <= new Date() &&
-        order.paymentStatus !== "paid";
+      const alreadyPaid = order.paymentStatus === "paid" ? order.total : (order.paidAmount || 0);
+      const late = order.reservationExpiresAt && order.reservationExpiresAt <= new Date() && !alreadyPaid;
       if(late && order.status === "initial") {
         await bookingHelper.release(order, session);
         order.status = "cancel";
       }
-      if(order.status === "cancel" || order.stockReleased || order.paymentStatus === "paid") {
+      if(order.status === "cancel" || order.stockReleased || amount > order.total - alreadyPaid) {
         order.paymentReview = true;
       }
-      order.paymentStatus = "paid";
-      order.paidAttempt = order.paidAttempt || payment.reference;
-      order.paidAt = order.paidAt || payment.paidAt;
+      if(amount <= order.total - alreadyPaid) {
+        order.paidAmount = alreadyPaid + amount;
+        if(order.paidAmount >= order.total) {
+          order.paymentStatus = "paid";
+          order.paidAt = order.paidAt || payment.paidAt;
+        }
+        order.paidAttempt = order.paidAttempt || payment.reference;
+      }
       await order.save({ session });
       const operations = require("./operations.helper");
       await operations.audit("payment.settled", provider, order.id, payment.reference, session);
-      if(order.status !== "cancel") {
+      if(order.status !== "cancel" && order.paymentStatus === "paid") {
         await operations.notify(order, "paid", session);
+      } else if(order.status !== "cancel") {
+        await require("./travel-notice.helper").create(order.customerId, order.id + ":" + payment.reference,
+          "Đã nhận tiền cọc", "Đơn " + order.code + " · Đã thu " + order.paidAmount.toLocaleString("vi-VN") + " đồng.", session);
       }
     } else {
       payment.status = "failed";
