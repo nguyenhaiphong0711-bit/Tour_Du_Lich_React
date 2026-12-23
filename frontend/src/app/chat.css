@@ -262,14 +262,6 @@
     max-height: 480px;
   }
 }
-/* Giữ nút liên hệ và nút chat không che nhau. */
-.original-client:has(.tour-chat-widget) .box-contact {
-  bottom: 96px;
-}
-.original-client:has(.tour-chat-panel) .box-contact {
-  display: none;
-}
-
 .tour-contact-links {
   display: flex;
   flex-direction: column;
@@ -280,7 +272,8 @@
 .tour-contact-links:empty {
   display: none;
 }
-.tour-contact-links a {
+.tour-contact-links a,
+.tour-contact-links button {
   width: 44px;
   height: 44px;
   display: grid;
@@ -290,6 +283,24 @@
   box-shadow: 0 3px 12px #25105b30;
   text-decoration: none;
   font-size: 22px;
+  border: 0;
+}
+.tour-contact-links button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.tour-contact-links svg {
+  width: 24px;
+  height: 24px;
+}
+.tour-contact-links .contact-zalo svg {
+  width: 32px;
+}
+.tour-chat-toggle svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: auto;
 }
 .tour-contact-links .contact-facebook {
   background: #1877f2;

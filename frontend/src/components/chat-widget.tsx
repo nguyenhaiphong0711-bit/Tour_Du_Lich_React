@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
+import { ChatIcon, FacebookIcon, PhoneIcon, ZaloIcon } from "./contact-icons";
 import {
   chatTime,
   createClientId,
@@ -150,7 +151,7 @@ export default function ChatWidget({
           className="tour-contact-links"
           aria-label="Liên hệ nhanh"
         >
-          {facebookUrl?.startsWith("https://") && (
+          {facebookUrl?.startsWith("https://") ? (
             <a
               className="contact-facebook"
               href={facebookUrl}
@@ -159,13 +160,20 @@ export default function ChatWidget({
               aria-label="Liên hệ Facebook"
               title="Facebook"
             >
-              <i
-                className="fa-brands fa-facebook-f"
-                aria-hidden="true"
-              />
+              <FacebookIcon />
             </a>
+          ) : (
+            <button
+              className="contact-facebook"
+              type="button"
+              disabled
+              aria-label="Facebook chưa cấu hình"
+              title="Facebook chưa được cấu hình"
+            >
+              <FacebookIcon />
+            </button>
           )}
-          {zaloUrl?.startsWith("https://") && (
+          {zaloUrl?.startsWith("https://") ? (
             <a
               className="contact-zalo"
               href={zaloUrl}
@@ -174,21 +182,38 @@ export default function ChatWidget({
               aria-label="Liên hệ Zalo"
               title="Zalo"
             >
-              <span aria-hidden="true">Zalo</span>
+              <ZaloIcon />
             </a>
+          ) : (
+            <button
+              className="contact-zalo"
+              type="button"
+              disabled
+              aria-label="Zalo chưa cấu hình"
+              title="Zalo chưa được cấu hình"
+            >
+              <ZaloIcon />
+            </button>
           )}
-          {phone && /^\+?[0-9][0-9 ()-]{7,24}$/.test(phone) && (
+          {phone && /^\+?[0-9][0-9 ()-]{7,24}$/.test(phone) ? (
             <a
               className="contact-phone"
               href={`tel:${phone.replace(/[ ()-]/g, "")}`}
               aria-label={`Gọi tư vấn ${phone}`}
               title={`Gọi ${phone}`}
             >
-              <i
-                className="fa-solid fa-phone"
-                aria-hidden="true"
-              />
+              <PhoneIcon />
             </a>
+          ) : (
+            <button
+              className="contact-phone"
+              type="button"
+              disabled
+              aria-label="Điện thoại chưa cấu hình"
+              title="Số điện thoại chưa được cấu hình"
+            >
+              <PhoneIcon />
+            </button>
           )}
         </nav>
       )}
@@ -268,7 +293,7 @@ export default function ChatWidget({
           setUnread(false);
         }}
       >
-        <i className={open ? "fa-solid fa-xmark" : "fa-solid fa-comments"} />
+        <ChatIcon open={open} />
         {!open && unread && <span className="tour-chat-dot" />}
       </button>
     </aside>

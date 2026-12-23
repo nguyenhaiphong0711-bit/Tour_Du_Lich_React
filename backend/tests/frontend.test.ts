@@ -696,6 +696,36 @@ try {
   console.log("PASS: Tài khoản khách, sửa đối tác, chi phí và báo cáo tài chính.");
   await phoneContext.close();
   console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");
+  const linksContext = await browser.newContext();
+  const linksLogin = await linksContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
+    data: { email: "browser@example.com", password: "Password@123", rememberPassword: false }
+  });
+  assert.equal(linksLogin.status(), 200);
+  const linksAdmin = await linksContext.newPage();
+  await linksAdmin.goto("http://127.0.0.1:3000/admin/setting/contact-links");
+  await linksAdmin.getByLabel("Facebook hoặc Messenger").fill("https://m.me/travel-demo");
+  await linksAdmin.getByLabel("Zalo", { exact: true }).fill("https://zalo.me/0901234567");
+  await linksAdmin.getByLabel("Số điện thoại tư vấn").fill("0901234567");
+  await linksAdmin.getByRole("button", { name: "Lưu liên kết" }).click();
+  await linksAdmin.getByRole("status").filter({ hasText: "Đã lưu liên kết" }).waitFor();
+  const linksClient = await linksContext.newPage();
+  await linksClient.goto("http://127.0.0.1:3000/");
+  const facebook = linksClient.getByRole("link", { name: "Liên hệ Facebook" });
+  const zalo = linksClient.getByRole("link", { name: "Liên hệ Zalo" });
+  const phone = linksClient.getByRole("link", { name: /Gọi tư vấn 0901234567/ });
+  await facebook.waitFor();
+  assert.equal(await facebook.getAttribute("href"), "https://m.me/travel-demo");
+  assert.equal(await zalo.getAttribute("href"), "https://zalo.me/0901234567");
+  assert.equal(await phone.getAttribute("href"), "tel:0901234567");
+  assert.equal(await facebook.locator("svg").count(), 1);
+  assert.equal(await zalo.locator("svg").count(), 1);
+  assert.equal(await phone.locator("svg").count(), 1);
+  await linksClient.getByRole("button", { name: "Mở chat tư vấn" }).click();
+  await linksClient.getByRole("button", { name: "Đóng chat" }).click();
+  await linksClient.setViewportSize({ width: 375, height: 760 });
+  assert.equal(await phone.isVisible(), true);
+  await linksContext.close();
+  console.log("PASS: Admin lưu Facebook, Zalo, điện thoại; SVG và liên kết hiển thị trên desktop/mobile.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
   assert.equal(callback.status(), 303);
   await new Promise<void>(resolve => chatIo!.close(() => resolve()));
