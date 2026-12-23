@@ -28,22 +28,25 @@ export default function StorefrontShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [failedLogo, setFailedLogo] = useState("");
   const site = data.settingWebsiteInfo;
   const name = site?.websiteName || "Tour Du Lịch";
+  const showLogo = !!site?.logo && site.logo !== failedLogo;
   const logo = (
     <Link href="/">
-      {site?.logo && (
+      {showLogo && (
         <img
           className="site-logo-image"
           alt={name}
-          src={site.logo}
+          src={site?.logo}
+          onError={() => setFailedLogo(site?.logo || "")}
           width="180"
           height="60"
         />
       )}
       <span
         className="site-logo-name"
-        hidden={!!site?.logo}
+        hidden={showLogo}
       >
         {name}
       </span>

@@ -208,6 +208,9 @@ export default function AdminForm({
       }
       setMessage(result.message || "Đã lưu thay đổi.");
       refresh(result.message || "Đã lưu thay đổi.");
+      if (path === "setting/branding" || path === "setting/website-info") {
+        router.refresh();
+      }
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Không thể lưu dữ liệu."

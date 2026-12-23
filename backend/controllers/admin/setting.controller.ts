@@ -602,10 +602,9 @@ module.exports.brandingPatch = async (req: TourRequest, res: TourResponse) => {
   } else if(req.body.clearLogo === "true") {
     logo = "";
   } else {
-    return res.json({
-      code: "success",
-      message: "Logo chưa thay đổi.",
-      logo: logo
+    return res.status(400).json({
+      code: "error",
+      message: "Vui lòng chọn ảnh logo hoặc chọn gỡ logo hiện tại."
     });
   }
 

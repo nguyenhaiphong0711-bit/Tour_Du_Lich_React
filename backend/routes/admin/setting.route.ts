@@ -16,7 +16,21 @@ router.get('/branding', settingController.branding)
 
 router.patch(
   '/branding',
-  upload.single('logo'),
+  (req, res, next) => {
+    upload.single('logo')(req, res, (error) => {
+      if (!error) {
+        return next();
+      }
+      const invalidFile = error instanceof multer.MulterError ||
+        error.message === "Chỉ chấp nhận ảnh JPG, PNG, WebP hoặc GIF.";
+      return res.status(invalidFile ? 400 : 502).json({
+        code: "error",
+        message: invalidFile
+          ? "Logo phải là JPG, PNG, WebP hoặc GIF, tối đa 5 MB."
+          : "Không tải được logo lên Cloudinary. Vui lòng kiểm tra cấu hình Cloudinary của backend."
+      });
+    });
+  },
   settingController.brandingPatch
 )
 

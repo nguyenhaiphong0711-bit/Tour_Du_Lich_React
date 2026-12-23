@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function ImageField({
   name,
@@ -18,6 +18,7 @@ export default function ImageField({
   const [file, setFile] = useState<File>();
   const [clear, setClear] = useState(false);
   const [error, setError] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!file) {
       setPreview(clear ? "" : value);
@@ -37,6 +38,7 @@ export default function ImageField({
       </label>
       <div className="inner-upload-image">
         <input
+          ref={inputRef}
           id={`upload-${name}`}
           name={name}
           type="file"
@@ -86,7 +88,14 @@ export default function ImageField({
             name={`clear${name[0].toUpperCase()}${name.slice(1)}`}
             value="true"
             checked={clear}
-            onChange={(event) => setClear(event.target.checked)}
+            onChange={(event) => {
+              const checked = event.target.checked;
+              setClear(checked);
+              if (checked && inputRef.current) {
+                inputRef.current.value = "";
+                setFile(undefined);
+              }
+            }}
           />
           Gỡ ảnh hiện tại
         </label>
