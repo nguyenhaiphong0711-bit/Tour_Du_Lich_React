@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { chromium, request } from "playwright";
+import { chromium } from "playwright";
 import { createApp } from "../src/app";
 
 const Tour = require("../models/tour.model");
@@ -31,7 +31,6 @@ let legacyServer: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
 const hydrationWarnings: string[] = [];
-let cloudRequest: Awaited<ReturnType<typeof request.newContext>> | undefined;
 
 try {
   mongo = await MongoMemoryReplSet.create({ instanceOpts: [{ dbPath }], replSet: { count: 1, args: ["--nounixsocket"] }, binary: { version: "7.0.24" } });
@@ -67,7 +66,7 @@ try {
   legacyServer = require("../app").listen(5001, "0.0.0.0");
   await once(legacyServer!, "listening");
   console.log("API và bản Pug đối chiếu sẵn sàng");
-  frontend = spawn(process.execPath, [path.resolve("../node_modules/next/dist/bin/next"), process.env.FRONTEND_TEST_MODE === "development" ? "dev" : "start", "-p", "3000", "-H", "127.0.0.1"], { cwd: path.resolve("../frontend"), env: { ...process.env, API_INTERNAL_URL: "http://localhost:5000/api/v1" }, stdio: ["ignore", "pipe", "pipe"] });
+  frontend = spawn(process.execPath, [path.resolve("../node_modules/next/dist/bin/next"), process.env.FRONTEND_TEST_MODE === "production" ? "start" : "dev", "-p", "3000", "-H", "127.0.0.1"], { cwd: path.resolve("../frontend"), env: { ...process.env, API_INTERNAL_URL: "http://localhost:5000/api/v1", NEXT_PUBLIC_TINYMCE_LICENSE_KEY: "gpl" }, stdio: ["ignore", "pipe", "pipe"] });
   let frontendLog = "";
   let ready = false;
   frontend.stdout?.on("data", chunk => { frontendLog += String(chunk); });
@@ -90,13 +89,27 @@ try {
   }
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined, headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage();
-  if(process.env.HTTPS_PROXY) {
-    cloudRequest = await request.newContext({ proxy: { server: process.env.HTTPS_PROXY }, ignoreHTTPSErrors: true });
-    await page.context().route("https://cdn.tiny.cloud/**", async route => {
-      const response = await cloudRequest!.fetch(route.request());
-      await route.fulfill({ response });
-    });
-  }
+  // Dùng tài nguyên TinyMCE đã cài để kiểm thử không phụ thuộc Tiny Cloud.
+  const tinyRoot = path.dirname(require.resolve("tinymce/package.json"));
+  await page.context().route("https://cdn.tiny.cloud/**", async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const asset = pathname.match(/\/tinymce\/[^/]+\/(.+)$/)?.[1];
+    const target = asset ? path.resolve(tinyRoot, decodeURIComponent(asset)) : "";
+    if(!target || !target.startsWith(tinyRoot + path.sep)) {
+      await route.fulfill({ status: 404 });
+      return;
+    }
+    try {
+      const body = await readFile(target);
+      const extension = path.extname(target);
+      const contentType = extension === ".js" ? "application/javascript" :
+        extension === ".css" ? "text/css" : extension === ".woff2" ? "font/woff2" :
+        extension === ".svg" ? "image/svg+xml" : "application/octet-stream";
+      await route.fulfill({ body, contentType, headers: { "access-control-allow-origin": "*" } });
+    } catch {
+      await route.fulfill({ status: 404 });
+    }
+  });
   page.setDefaultTimeout(45000);
   page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -502,7 +515,7 @@ try {
   assert.equal(unavailable.status(), 502);
   assert.match((await unavailable.json()).message, /Không kết nối được backend/);
   assert.deepEqual(hydrationWarnings, [], "Không được có cảnh báo hydration trong trình duyệt sạch");
-  console.log(`PASS: Không có cảnh báo hydration trong trình duyệt sạch (${process.env.FRONTEND_TEST_MODE || "production"}).`);
+  console.log(`PASS: Không có cảnh báo hydration trong trình duyệt sạch (${process.env.FRONTEND_TEST_MODE || "development"}).`);
   assert.deepEqual(errors, []);
   console.log("PASS: Trang tìm kiếm mobile không tràn ngang, không có lỗi JavaScript.");
 } catch(error) {
@@ -518,7 +531,6 @@ try {
     await context.unrouteAll({ behavior: "ignoreErrors" });
   }
   await browser?.close();
-  await cloudRequest?.dispose();
   if(frontend && frontend.exitCode === null && frontend.signalCode === null) {
     const exited = once(frontend, "exit");
     frontend.kill("SIGTERM");

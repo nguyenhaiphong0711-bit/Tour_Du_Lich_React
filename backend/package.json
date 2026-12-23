@@ -13,7 +13,8 @@
     "check": "yarn typecheck",
     "permissions": "node --import tsx scripts/grant-permissions.js",
     "data:check": "node --import tsx scripts/check-data.js",
-    "test:frontend": "node --import tsx tests/frontend.test.ts"
+    "test:frontend": "node --import tsx tests/frontend.test.ts",
+    "test:browser:install": "playwright install chromium"
   },
   "dependencies": {
     "axios": "^1.12.2",

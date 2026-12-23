@@ -16,13 +16,16 @@
 | Unit/integration backend | 53/53 PASS | 53/53 PASS |
 | API | 13/14 PASS, 1 FAIL; ca audit bổ sung A03 FAIL | 15/15 PASS |
 | Typecheck backend và frontend | PASS | PASS |
-| Trình duyệt Next.js | BLOCKED | BLOCKED |
+| Trình duyệt Next.js | BLOCKED do thiếu Chromium và kết nối Tiny Cloud | PASS với Chromium và TinyMCE cục bộ |
 
 Lệnh chạy từ thư mục gốc `npm run test --workspace @tour/backend`, `npm run test:api --workspace @tour/backend`, `npm run typecheck --workspace @tour/backend`, `npm run typecheck --workspace @tour/frontend` và `npm run test:frontend --workspace @tour/backend`.
+
+## Cập nhật xác minh trình duyệt
+
+Đã chạy bộ kiểm thử Playwright thành công với Chromium 148. Các luồng đặt tour, CRUD, TinyMCE, quyền, đăng nhập, OTP, hydration và mobile đều PASS. Test sử dụng TinyMCE từ dependency cục bộ, giấy phép GPL trong môi trường kiểm thử và dịch vụ mail giả lập. Hướng dẫn chạy tại `docs/browser-testing.md`.
 
 ## Còn tồn đọng
 
 - Chưa có `docs/business-rules.md`. Cần bổ sung tài liệu chuẩn để đối chiếu các quy tắc còn thiếu và xác nhận kỳ vọng nghiệp vụ.
-- Playwright thiếu Chromium. Thử launcher hệ thống nhưng thiếu binary, tải Chromium từ CDN cũng thất bại trong môi trường này. Chưa xác minh tương tác và hydration trên trình duyệt.
 - SMTP, Cloudinary, VNPay và ZaloPay thực tế chưa được kiểm tra bằng tài khoản dịch vụ thật. Các ca hiện có dùng mô phỏng hoặc kiểm tra chữ ký cục bộ.
 - Các kết quả chỉ xác nhận các ca đã chạy. Chưa thể kết luận mọi nghiệp vụ và mọi dữ liệu đều đạt chuẩn.

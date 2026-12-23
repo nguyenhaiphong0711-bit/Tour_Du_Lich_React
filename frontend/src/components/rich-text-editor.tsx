@@ -83,6 +83,7 @@ export default function RichTextEditor({
       ) : (
         <Editor
           tinymceScriptSrc={scriptUrl}
+          licenseKey={process.env.NEXT_PUBLIC_TINYMCE_LICENSE_KEY || undefined}
           value={value}
           disabled={disabled}
           onInit={(_event, editor) => {
