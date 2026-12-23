@@ -1,4 +1,7 @@
 "use client";
+import Receivables from "./receivables";
+import OperationCalendar from "./operation-calendar";
+import PartnerPayables from "./partner-payables";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 import { money } from "./tours";
@@ -370,7 +373,10 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         {[
           ["partners", "Đối tác"],
           ["assignments", "Phân công dịch vụ"],
+          ["calendar", "Lịch điều hành"],
           ["expenses", "Chi phí tour"],
+          ["receivables", "Công nợ khách hàng"],
+          ["payables", "Công nợ đối tác"],
           ["report", "Báo cáo lợi nhuận"]
         ].map(([key, label]) => (
           <button
@@ -393,7 +399,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
       )}
       {notice && <p role="status">{notice}</p>}
       {tab === "partners" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Nhà cung cấp và dịch vụ</h2>
           <form
             className="business-form"
@@ -486,8 +492,11 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
           ))}
         </section>
       )}
+      {tab === "calendar" && (
+        <OperationCalendar assignments={data.assignments} tours={data.tours} partners={data.partners} />
+      )}
       {tab === "assignments" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Phân công dịch vụ theo tour</h2>
           <form
             className="business-form"
@@ -568,7 +577,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "expenses" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Chi phí từng tour</h2>
           <form
             className="business-form"
@@ -654,8 +663,10 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
           ))}
         </section>
       )}
+      {tab === "receivables" && <Receivables />}
+      {tab === "payables" && <PartnerPayables partners={data.partners} tours={data.tours} />}
       {tab === "report" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Báo cáo kinh doanh</h2>
           <div className="business-form">
             <label>

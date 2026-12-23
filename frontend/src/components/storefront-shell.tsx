@@ -5,6 +5,7 @@ import type { Entity, PageData } from "@/types/api";
 import Newsletter from "./newsletter";
 import CartLink from "./cart-link";
 import ChatWidget from "./chat-widget";
+import StorefrontIndex from "./storefront-index";
 function Categories({ items }: { items: Entity[] }) {
   return (
     <>
@@ -111,7 +112,12 @@ export default function StorefrontShell({
           </div>
         </div>
       </header>
-      {children}
+      <div className="storefront-body">
+        <StorefrontIndex categories={data.categoryList || []} />
+        <div className="storefront-content">
+          {children}
+        </div>
+      </div>
       <footer
         className="footer"
         id="lien-he"

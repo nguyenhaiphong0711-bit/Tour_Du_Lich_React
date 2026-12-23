@@ -22,7 +22,11 @@ module.exports.pdf = async (res, order, index) => {
   const PDFDocument = await loadPdfKit();
   const doc = new PDFDocument({ size: "A5", margin: 36 });
   const sourceFont = path.join(__dirname, "../assets/DejaVuSans.ttf");
-  const font = fs.existsSync(sourceFont) ? sourceFont : path.join(__dirname, "../../assets/DejaVuSans.ttf");
+  const font = [
+    sourceFont,
+    path.join(__dirname, "assets/DejaVuSans.ttf"),
+    path.join(__dirname, "../../assets/DejaVuSans.ttf")
+  ].find(file => fs.existsSync(file));
   doc.font(font);
   res.type("application/pdf");
   res.set("Content-Disposition", 'attachment; filename="ticket-' + order.code + "-" + index + '.pdf"');

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { api, ApiError } from "@/lib/api-client";
 import { money } from "./tours";
 import TravelCenter from "./travel-center";
+import { CustomerComplaints } from "./complaint-center";
+import ReviewPreference from "./review-preference";
 
-type Profile = { email: string; fullName: string; phone: string };
+type Profile = { email: string; fullName: string; phone: string; reviewOptIn?: boolean };
 type Order = {
   id: string;
   code: string;
@@ -220,7 +222,9 @@ export default function CustomerAccount() {
               </p>
             ))}
           </section>
+          <ReviewPreference initial={!!account.profile.reviewOptIn} />
           <TravelCenter orders={account.orders} />
+          <CustomerComplaints orders={account.orders} />
           <section className="panel">
             <h2>Lịch sử đặt tour</h2>
             {!account.orders.length && <p>Chưa có đơn hàng.</p>}

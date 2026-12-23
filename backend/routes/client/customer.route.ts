@@ -16,7 +16,8 @@ const hashCode = (email, code) => crypto.createHmac("sha256", process.env.JWT_SE
   .update(email + ":" + code).digest("hex");
 const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const profile = customer => ({
-  id: customer.id, email: customer.email, fullName: customer.fullName, phone: customer.phone
+  id: customer.id, email: customer.email, fullName: customer.fullName, phone: customer.phone,
+  reviewOptIn: customer.reviewOptIn || false
 });
 
 router.post("/code", limits.otp, async (req, res) => {
@@ -113,6 +114,16 @@ router.get("/orders", async (req, res) => {
     Order.countDocuments(filter)
   ]);
   res.json({ code: "success", data: { orders, orderCount, page } });
+});
+
+router.patch("/review-preference", async (req, res) => {
+  const customer = await auth.fromRequest(req);
+  if(!customer) return fail(res, "Vui lòng đăng nhập.", 401);
+  const { error, value } = Joi.object({ enabled: Joi.boolean().required() }).validate(req.body);
+  if(error) return fail(res, "Tùy chọn không hợp lệ.");
+  customer.reviewOptIn = value.enabled;
+  await customer.save();
+  res.json({ code: "success", data: { reviewOptIn: customer.reviewOptIn } });
 });
 
 router.patch("/profile", async (req, res) => {

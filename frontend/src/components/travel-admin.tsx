@@ -96,7 +96,7 @@ export default function TravelAdmin() {
   return (
     <div className="business-page">
       {message && <p role="status">{message}</p>}
-      <section className="panel">
+      <section className="panel workflow-panel">
         <h2>Yêu cầu của khách</h2>
         {!data?.requests.length && <p>Chưa có yêu cầu.</p>}
         {data?.requests.map((row) => (
@@ -221,7 +221,7 @@ export default function TravelAdmin() {
           </div>
         )}
       </section>
-      <section className="panel">
+      <section className="panel workflow-panel">
         <h2>Ghi nhận khoản thu tiền mặt / chuyển khoản</h2>
         <form
           className="business-form"

@@ -1,0 +1,233 @@
+/* Các màn hình vận hành dùng chung kích thước và khoảng cách của quản trị. */
+.original-admin .workflow-panel {
+  min-width: 0;
+  padding: 24px;
+  overflow: visible;
+}
+
+.original-admin .workflow-panel h2 {
+  margin: 0 0 18px;
+  color: #101828;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.original-admin .workflow-panel h3 {
+  margin: 16px 0 10px;
+  font-size: 15px;
+  color: #344054;
+}
+
+.original-admin .workflow-panel p {
+  overflow-wrap: anywhere;
+}
+
+.original-admin .workflow-panel label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #475467;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.original-admin .workflow-panel :is(input:not([type=checkbox]):not([type=radio]), select, textarea),
+.original-admin .phone-order-form .phone-order-grid :is(input:not([type=checkbox]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font: inherit;
+  font-size: 13px;
+}
+
+.original-admin .workflow-panel textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.original-admin .workflow-panel :is(input[type=checkbox], input[type=radio]) {
+  accent-color: #4f46e5;
+}
+
+.original-admin .workflow-panel .business-form,
+.original-admin .workflow-panel .phone-order-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin: 16px 0 22px;
+}
+
+.original-admin .workflow-panel .phone-order-grid label:has(textarea),
+.original-admin .workflow-panel .business-form label:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.original-admin .workflow-panel button,
+.original-admin .ops-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #d8dee8;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.original-admin .workflow-panel button:hover:not(:disabled),
+.original-admin .ops-tabs button:hover:not(.active) {
+  border-color: #a5b4fc;
+  background: #f5f6ff;
+  color: #4338ca;
+}
+
+.original-admin .workflow-panel button.btn-primary,
+.original-admin .workflow-panel form > button:first-of-type,
+.original-admin .ops-tabs button.active {
+  border-color: #4f46e5;
+  background: #4f46e5;
+  color: #fff;
+}
+
+.original-admin .workflow-panel button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.original-admin .workflow-panel .business-row {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid #e7eaf0;
+}
+
+.original-admin .workflow-panel .business-row:last-child {
+  border-bottom: 0;
+}
+
+.original-admin .workflow-panel .business-row p {
+  margin: 6px 0;
+  color: #667085;
+}
+
+.original-admin .workflow-panel .business-row button,
+.original-admin .workflow-panel .business-row a {
+  margin: 6px 8px 0 0;
+}
+
+.original-admin .ops-tabs {
+  padding: 0 0 14px;
+  gap: 8px;
+}
+
+.original-admin .ops-panel .workflow-panel,
+.original-admin .business-page .workflow-panel {
+  margin: 0 0 20px;
+}
+
+.original-admin .table-toolbar {
+  flex-wrap: wrap;
+}
+
+.original-admin .table-toolbar .inner-search {
+  flex: 0 1 300px;
+}
+
+.original-admin .toolbar-filters {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.original-admin .bulk-toolbar {
+  flex-wrap: wrap;
+}
+
+.original-admin .bulk-toolbar .inner-change-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.original-admin .bulk-toolbar .inner-change-status button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid #d8dee8;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+}
+
+.original-admin .section-7 {
+  flex-wrap: wrap;
+}
+
+.original-admin .legacy-admin-list {
+  min-width: 0;
+}
+
+.original-admin .legacy-admin-list .table-2 {
+  margin-top: 16px;
+}
+
+.original-admin .table-2 {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.original-admin .filter-more:not([open]) .filter-popover {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .original-admin .sider.active {
+    box-shadow: 8px 0 28px #10182826;
+  }
+
+  .original-admin .sider.active .brand-copy {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .original-admin .workflow-panel {
+    padding: 16px;
+  }
+
+  .original-admin .workflow-panel .business-form,
+  .original-admin .workflow-panel .phone-order-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .original-admin .table-toolbar .inner-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .original-admin .toolbar-filters {
+    width: 100%;
+  }
+
+  .original-admin .filter-popover {
+    left: 0;
+    right: auto;
+    min-width: min(250px, calc(100vw - 64px));
+  }
+
+  .original-admin .panel > .section-7,
+  .original-admin .bulk-toolbar,
+  .original-admin .table-toolbar {
+    padding: 14px;
+  }
+}

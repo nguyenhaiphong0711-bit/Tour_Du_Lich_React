@@ -46,6 +46,8 @@ const expenseSchema = Joi.object({
   notes: text(2000)
 });
 
+router.use("/payables", require("./payable.route"));
+
 router.get("/list", async (req, res) => {
   const [partners, expenses, tours, departures, assignments] = await Promise.all([
     Partner.find({ deleted: false }).sort({ name: 1 }),
@@ -84,6 +86,10 @@ router.delete("/partners/:id", async (req, res) => {
   if(!validId(req.params.id)) {
     return fail(res, "ID không hợp lệ.");
   }
+  const outstanding = await require("../../models/partner-payable.model").exists({
+    partnerId: req.params.id, $expr: { $lt: ["$paid", "$amount"] }
+  });
+  if(outstanding) return fail(res, "Đối tác còn công nợ chưa thanh toán.", 409);
   if(await Assignment.exists({ partnerId: req.params.id, deleted: false, status: { $ne: "cancelled" } })) {
     return fail(res, "Đối tác còn phân công dịch vụ. Hãy hủy phân công trước.", 409);
   }
@@ -212,6 +218,43 @@ router.delete("/assignments/:id", async (req, res) => {
   }
   await operations.audit("assignment.deleted", req.account.id, assignment.id);
   ok(res);
+});
+
+// Công nợ khách hàng chỉ tính trên đơn còn hiệu lực.
+router.get("/receivables", async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const filter = String(req.query.filter || "all");
+  if(!Number.isSafeInteger(page) || page < 1 || page > 10000 ||
+    !["all", "overdue"].includes(filter)) {
+    return fail(res, "Bộ lọc công nợ không hợp lệ.");
+  }
+  const Order = require("../../models/order.model");
+  const query: Record<string, unknown>[] = [
+    { $match: { deleted: false, status: { $ne: "cancel" }, paymentStatus: "unpaid" } },
+    { $addFields: {
+      balance: { $max: [0, { $subtract: [{ $ifNull: ["$total", 0] }, { $ifNull: ["$paidAmount", 0] }] }] }
+    } },
+    { $match: { balance: { $gt: 0 } } }
+  ];
+  if(filter === "overdue") {
+    query.push({ $match: { balanceDueAt: { $lt: new Date() } } });
+  }
+  const [result] = await Order.aggregate([
+    ...query,
+    { $facet: {
+      items: [
+        { $sort: { balanceDueAt: 1, createdAt: -1 } },
+        { $skip: (page - 1) * 30 }, { $limit: 30 },
+        { $project: { code: 1, fullName: 1, phone: 1, total: 1, paidAmount: 1, balance: 1, balanceDueAt: 1 } }
+      ],
+      summary: [{ $group: { _id: null, count: { $sum: 1 }, balance: { $sum: "$balance" } } }]
+    } }
+  ]);
+  const summary = result?.summary?.[0] || { count: 0, balance: 0 };
+  ok(res, {
+    items: (result?.items || []).map(item => ({ ...item, id: String(item._id) })),
+    count: summary.count, balance: summary.balance, page
+  });
 });
 
 router.get("/report", async (req, res) => {

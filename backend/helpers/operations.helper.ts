@@ -47,6 +47,34 @@ module.exports.processMail = async () => {
     "items.departureDate": { $gt: now, $lte: new Date(+now + 86400000) }
   }).limit(100);
   for(const order of reminders) await module.exports.notify(order, "reminder");
+  // Chỉ mời đánh giá khi khách đã đồng ý và đơn đã hoàn thành.
+  const Customer = require("../models/customer-account.model");
+  const customers = await Customer.find({ reviewOptIn: true }).select("email");
+  const byId = new Map<string, any>(customers.map(customer => [customer.id, customer]));
+  const completed = await Order.aggregate([
+    { $match: {
+      deleted: false, status: "done", paymentStatus: "paid",
+      customerId: { $in: Array.from(byId.keys()) }
+    } },
+    { $addFields: { followupKey: { $concat: ["review-followup:", { $toString: "$_id" }] } } },
+    { $lookup: {
+      from: Mail.collection.name, localField: "followupKey", foreignField: "key", as: "existing"
+    } },
+    { $match: { existing: { $size: 0 } } },
+    { $sort: { updatedAt: -1 } },
+    { $limit: 200 }
+  ]);
+  for(const order of completed) {
+    const customer = byId.get(order.customerId);
+    if(!customer) continue;
+    await Mail.updateOne({ key: "review-followup:" + String(order._id) }, {
+      $setOnInsert: {
+        email: customer.email,
+        subject: "Mời đánh giá chuyến đi · " + order.code,
+        content: "<p>Cảm ơn bạn đã đồng hành. Bạn có thể đánh giá tour trên trang chi tiết tour đã đặt.</p>"
+      }
+    }, { upsert: true });
+  }
   for(let count = 0; count < 20; count++) {
     const job = await Mail.findOneAndUpdate({
       $or: [
@@ -57,6 +85,15 @@ module.exports.processMail = async () => {
     }, { $set: { status: "sending", leaseUntil: new Date(Date.now() + 120000) }, $inc: { attempts: 1 } }, { new: true });
     if(!job) break;
     try {
+      if(job.key.startsWith("review-followup:")) {
+        const allowed = await Customer.exists({ email: job.email, reviewOptIn: true });
+        if(!allowed) {
+          await Mail.updateOne({ _id: job.id }, {
+            $set: { status: "failed" }, $unset: { leaseUntil: 1 }
+          });
+          continue;
+        }
+      }
       await mail.sendMail(job.email, job.subject, job.content);
       await Mail.updateOne({ _id: job.id }, { $set: { status: "sent", sentAt: new Date() }, $unset: { leaseUntil: 1 } });
     } catch {

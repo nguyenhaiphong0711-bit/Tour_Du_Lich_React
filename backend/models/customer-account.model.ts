@@ -5,6 +5,7 @@ const schema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   fullName: { type: String, default: "" },
   phone: { type: String, default: "" },
+  reviewOptIn: { type: Boolean, default: false },
   pointsSpent: { type: Number, default: 0, min: 0 },
   tokenVersion: { type: Number, default: 0 }
 }, { timestamps: true });

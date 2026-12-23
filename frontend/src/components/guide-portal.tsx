@@ -51,7 +51,7 @@ export default function GuidePortal() {
     })();
   };
   return (
-    <section className="panel business-page">
+    <section className="panel workflow-panel business-page">
       <h2>Đoàn được giao</h2>
       {message && <p role="status">{message}</p>}
       <QrScanner onScan={onScan} />

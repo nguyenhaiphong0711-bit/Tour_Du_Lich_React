@@ -17,6 +17,23 @@ const fail = (res, message, status = 400) => res.status(status).json({ code: "er
 const validId = id => mongoose.isValidObjectId(id);
 const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
 
+// Quyền vận hành được kiểm tra trước khi truy cập khiếu nại.
+router.use("/complaints", require("./complaint.route"));
+router.use("/contracts", require("./contract.route"));
+
+router.get("/customer/:phone", async (req, res) => {
+  const phone = req.params.phone;
+  if(!/^0[0-9]{9}$/.test(phone)) return fail(res, "Số điện thoại không hợp lệ.");
+  const [profile, orders, total] = await Promise.all([
+    Customer.findOne({ phone }),
+    Order.find({ phone, deleted: false })
+      .select("code fullName total status paymentStatus paidAmount createdAt items")
+      .sort({ createdAt: -1 }).limit(50),
+    Order.countDocuments({ phone, deleted: false })
+  ]);
+  reply(res, { profile, orders, orderCount: total });
+});
+
 router.get("/notices", async (req, res) => {
   const since = new Date(String(req.query.since || ""));
   if(!Number.isFinite(+since)) return fail(res, "Thời điểm không hợp lệ.");

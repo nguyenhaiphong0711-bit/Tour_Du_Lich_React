@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
+import { AdminComplaints } from "./complaint-center";
+import CustomerHistory from "./customer-history";
+import ContractManager from "./contract-manager";
 
 type Customer = {
   phone: string;
@@ -184,6 +187,8 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       >
         {[
           ["customers", "CRM khách hàng"],
+          ["complaints", "Khiếu nại"],
+          ["contracts", "Hợp đồng"],
           ["manifest", "Đoàn khách"],
           ["refunds", "Hoàn tiền"],
           ["metrics", "Báo cáo"],
@@ -222,9 +227,12 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
           {notice}
         </p>
       )}
+      {tab === "complaints" && <AdminComplaints />}
+      {tab === "contracts" && <ContractManager orders={data.orders} />}
       {tab === "customers" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Hồ sơ và lịch gọi lại</h2>
+          {customer.phone && <CustomerHistory key={customer.phone} phone={customer.phone} />}
           <select
             aria-label="Chọn khách"
             value={customer.phone}
@@ -348,7 +356,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "manifest" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Danh sách đoàn</h2>
           {orderSelect}
           {order && (
@@ -491,7 +499,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "refunds" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Hồ sơ hoàn tiền</h2>
           <p>
             Thực hiện hoàn tại ngân hàng hoặc cổng thanh toán, sau đó nhập mã
@@ -587,7 +595,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "metrics" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Hiệu quả kinh doanh</h2>
           {metrics && (
             <>
@@ -638,7 +646,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "audit" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Nhật ký gần nhất</h2>
           {data.audits.map((a) => (
             <p key={a.id}>
@@ -649,7 +657,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "mail" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Hàng đợi email</h2>
           <p>Kiểm tra cấu hình SMTP nếu thư còn chờ.</p>
           {data.jobs.map((j) => (
@@ -660,7 +668,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "map" && (
-        <section className="panel">
+        <section className="panel workflow-panel">
           <h2>Điểm tham quan trên bản đồ</h2>
           <select
             value={tourId}

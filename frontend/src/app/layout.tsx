@@ -5,6 +5,8 @@ import "./original-admin.css";
 import "./original-client.css";
 import "./globals.css";
 import "./chat.css";
+import "./admin-workflows.css";
+import "./storefront-index.css";
 export const metadata: Metadata = {
   title: { default: "Tour Du Lịch", template: "%s | Tour Du Lịch" }
 };

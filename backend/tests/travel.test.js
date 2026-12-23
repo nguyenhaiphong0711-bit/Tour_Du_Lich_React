@@ -258,3 +258,115 @@ test("Đổi lịch trả tồn cũ, trừ tồn mới và vô hiệu mã vé c�
   assert.equal((await Order.findById(order.id)).items[0].departureId, next.id);
   assert.equal(await Ticket.countDocuments({ orderId: order.id }), 0);
 });
+
+test("Khiếu nại chỉ thuộc khách sở hữu đơn và được xử lý đúng trạng thái", async () => {
+  const first = await makeCustomer();
+  const order = await makeOrder(first.customer);
+  const other = await Customer.create({ email: "complaint-other@example.com" });
+  const otherCookie = "customer_token=" + auth.sign(other);
+  const body = { orderId: order.id, subject: "Phản ánh lịch trình", content: "Lịch trình cần được kiểm tra lại." };
+  const send = (cookie) => request(app).post("/api/v1/complaints").set("Cookie", cookie);
+  await request(app).get("/api/v1/complaints").expect(401);
+  await send(otherCookie).send(body).expect(404);
+  await send(first.cookie).send({ ...body, subject: "a" }).expect(400);
+  const result = await send(first.cookie).send(body).expect(201);
+  const id = result.body.data.id;
+  const update = (data) => request(app).patch("/api/v1/admin/operations/complaints/" + id)
+    .set("Cookie", cookie).send(data);
+  await update({ status: "resolved", response: "Đã xử lý", version: 0 }).expect(409);
+  await update({ status: "processing", response: "", version: 0 }).expect(200);
+  await update({ status: "resolved", response: "", version: 1 }).expect(400);
+  await update({ status: "resolved", response: "Đã kiểm tra lịch trình.", version: 0 }).expect(409);
+  await update({ status: "resolved", response: "Đã kiểm tra lịch trình.", version: 1 }).expect(200);
+  const list = await request(app).get("/api/v1/complaints").set("Cookie", first.cookie).expect(200);
+  assert.equal(list.body.data[0].status, "resolved");
+  const otherList = await request(app).get("/api/v1/complaints").set("Cookie", otherCookie).expect(200);
+  assert.equal(otherList.body.data.length, 0);
+  await request(app).get("/api/v1/admin/operations/complaints").set("Cookie", first.cookie).expect(401);
+});
+
+test("Công nợ chỉ tính phần còn thu của đơn chưa hủy", async () => {
+  const first = await makeCustomer();
+  const order = await makeOrder(first.customer);
+  await Order.updateOne({ _id: order.id }, {
+    $set: { paidAmount: 300000, balanceDueAt: new Date(Date.now() - 86400000), paymentStatus: "unpaid" }
+  });
+  const endpoint = (filter) => request(app).get("/api/v1/admin/business/receivables?filter=" + filter)
+    .set("Cookie", cookie);
+  await endpoint("invalid").expect(400);
+  const result = await endpoint("overdue").expect(200);
+  assert.equal(result.body.data.count, 1);
+  assert.equal(result.body.data.balance, order.total - 300000);
+  await Order.updateOne({ _id: order.id }, { $set: { status: "cancel" } });
+  const cancelled = await endpoint("all").expect(200);
+  assert.equal(cancelled.body.data.count, 0);
+});
+
+test("Hợp đồng lưu dự thảo, chốt và tải PDF", async () => {
+  const first = await makeCustomer();
+  const order = await makeOrder(first.customer);
+  const base = "/api/v1/admin/operations/contracts";
+  const create = () => request(app).post(base).set("Cookie", cookie);
+  const terms = "Điều khoản chuyến đi theo thỏa thuận của hai bên.";
+  await create().send({ orderId: order.id, terms: "ngắn" }).expect(400);
+  const result = await create().send({ orderId: order.id, terms }).expect(201);
+  await create().send({ orderId: order.id, terms }).expect(409);
+  const id = result.body.data.id;
+  await request(app).patch(base + "/" + id).set("Cookie", cookie)
+    .send({ terms, finalize: true }).expect(200);
+  await request(app).patch(base + "/" + id).set("Cookie", cookie)
+    .send({ terms, finalize: false }).expect(409);
+  const pdf = await request(app).get(base + "/" + id + "/pdf")
+    .set("Cookie", cookie).expect(200).expect("Content-Type", /application\/pdf/);
+  assert.equal(pdf.body.subarray(0, 4).toString(), "%PDF");
+});
+
+test("Mời đánh giá cần đồng ý và chỉ gửi một lần cho đơn hoàn thành", async () => {
+  const first = await makeCustomer();
+  const order = await makeOrder(first.customer);
+  await Order.updateOne({ _id: order.id }, {
+    $set: { status: "done", paymentStatus: "paid", paidAmount: order.total }
+  });
+  const operations = require("../helpers/operations.helper");
+  const mail = require("../helpers/mail.helper");
+  const { Mail } = require("../models/operations.model");
+  const original = mail.sendMail;
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_PASS;
+  const sent = [];
+  process.env.GMAIL_USER = "test@example.com";
+  process.env.GMAIL_PASS = "test";
+  mail.sendMail = async (...args) => { sent.push(args); };
+  try {
+    await operations.processMail();
+    assert.equal(await Mail.countDocuments({ key: "review-followup:" + order.id }), 0);
+    await request(app).patch("/api/v1/customer/review-preference").set("Cookie", first.cookie)
+      .send({ enabled: true }).expect(200);
+    await operations.processMail();
+    await operations.processMail();
+    assert.equal(await Mail.countDocuments({ key: "review-followup:" + order.id }), 1);
+    assert.equal(sent.filter(args => String(args[1]).includes("Mời đánh giá")).length, 1);
+  } finally {
+    mail.sendMail = original;
+    if(user === undefined) delete process.env.GMAIL_USER; else process.env.GMAIL_USER = user;
+    if(pass === undefined) delete process.env.GMAIL_PASS; else process.env.GMAIL_PASS = pass;
+  }
+});
+
+test("Công nợ đối tác chặn chi trùng và chi vượt", async () => {
+  const partner = await Partner.create({ type: "hotel", name: "Khách sạn thử" });
+  const base = "/api/v1/admin/business/payables";
+  const result = await request(app).post(base).set("Cookie", cookie).send({
+    partnerId: partner.id, tourId: tour.id, reference: "HD-TEST-001",
+    amount: 1000000, dueAt: "2027-01-01"
+  }).expect(201);
+  const path = base + "/" + result.body.data.id + "/payments";
+  const pay = (body) => request(app).post(path).set("Cookie", cookie).send(body);
+  await pay({ reference: "CHI-001", amount: 600000 }).expect(200);
+  await pay({ reference: "CHI-001", amount: 100000 }).expect(409);
+  await pay({ reference: "CHI-002", amount: 500000 }).expect(409);
+  await request(app).delete("/api/v1/admin/business/partners/" + partner.id)
+    .set("Cookie", cookie).expect(409);
+  const paid = await pay({ reference: "CHI-002", amount: 400000 }).expect(200);
+  assert.equal(paid.body.data.paid, 1000000);
+});

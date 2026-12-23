@@ -63,7 +63,7 @@ export default function DepartureManager({ initial }: { initial: Data }) {
   return (
     <div className="phone-order-form">
       <form
-        className="panel"
+        className="panel workflow-panel"
         onSubmit={submit}
       >
         <h2>{editing ? "Sửa lịch" : "Thêm lịch khởi hành"}</h2>
@@ -162,7 +162,7 @@ export default function DepartureManager({ initial }: { initial: Data }) {
           </p>
         )}
       </form>
-      <section className="panel">
+      <section className="panel workflow-panel">
         <h2>Danh sách lịch</h2>
         {data.departures.map((row) => (
           <div
