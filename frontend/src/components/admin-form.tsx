@@ -67,14 +67,18 @@ export default function AdminForm({
   const [busy, setBusy] = useState(false);
   const isTour = path.startsWith("tour/");
   const isRole = path.includes("role/");
-  const isOrder = path.startsWith("order/");
+  const isOrder = path.startsWith("order/") || path.startsWith("phone-order/");
   const onlinePayment = ["vnpay", "zalopay"].includes(
     String(record.paymentMethod)
   );
   const lockedPaymentStatus =
     isOrder && (onlinePayment || record.paymentStatus === "paid");
   const readOnly =
-    path.startsWith("order/") && !data.permissions?.includes("order-edit");
+    (path.startsWith("order/") && !data.permissions?.includes("order-edit")) ||
+    (path.startsWith("phone-order/") &&
+      !data.permissions?.some((permission) =>
+        ["phone-order-manage", "setting-manage"].includes(permission)
+      ));
   const optionsFor = (field: Field) => {
     const options =
       field.options ||
@@ -186,11 +190,7 @@ export default function AdminForm({
       }
     }
     let body: BodyInit = form;
-    if (
-      isRole ||
-      path.startsWith("order/") ||
-      path === "profile/change-password"
-    ) {
+    if (isRole || isOrder || path === "profile/change-password") {
       const value: RecordData = Object.fromEntries(form);
       if (isRole) {
         value.permissions = form.getAll("permissions");

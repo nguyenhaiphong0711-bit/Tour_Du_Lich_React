@@ -29,7 +29,8 @@ export default function AdminList({
   const config = listConfig[resource];
   const permissions = data.permissions || [];
   const trash = path.endsWith("trash");
-  const panel = !trash && ["tour", "category", "order"].includes(resource);
+  const panel =
+    !trash && ["tour", "category", "order", "phone-order"].includes(resource);
   const Container = panel ? "section" : "div";
   const showActions = !["user", "coupon"].includes(resource);
   const selectable = ["tour", "category"].includes(resource);
@@ -217,7 +218,9 @@ export default function AdminList({
               const canEdit =
                 config.edit &&
                 config.editPermission &&
-                permissions.includes(config.editPermission);
+                (permissions.includes(config.editPermission) ||
+                  (resource === "phone-order" &&
+                    permissions.includes("setting-manage")));
               const editHref = canEdit
                 ? `/admin/${config.edit}/edit/${id}`
                 : "";
@@ -294,13 +297,17 @@ export default function AdminList({
                             href={editHref}
                             aria-label="Mở"
                             title={
-                              resource === "order"
+                              ["order", "phone-order"].includes(resource)
                                 ? "Xem chi tiết"
                                 : "Chỉnh sửa"
                             }
                           >
                             <Icon
-                              name={resource === "order" ? "arrow" : "edit"}
+                              name={
+                                ["order", "phone-order"].includes(resource)
+                                  ? "arrow"
+                                  : "edit"
+                              }
                               size={17}
                             />
                           </Link>

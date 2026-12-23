@@ -23,6 +23,7 @@ router.use('/blog', authMiddleware.verifyToken, require('./article.route'))
 router.use('/banner', authMiddleware.verifyToken, require('./banner.route'))
 router.use('/category', authMiddleware.verifyToken, categoryRoutes)
 router.use('/tour', authMiddleware.verifyToken, tourRoutes)
+router.use('/phone-order', authMiddleware.verifyToken, require('./phone-order.route'))
 router.use('/order', authMiddleware.verifyToken, orderRoutes)
 router.use('/user', authMiddleware.verifyToken, userRoutes)
 router.use('/contact', authMiddleware.verifyToken, contactRoutes)
@@ -36,6 +37,7 @@ router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse
     ["dashboard-view", "dashboard"],
     ["tour-view", "tour/list"],
     ["category-view", "category/list"],
+    ["phone-order-manage", "phone-order/list"],
     ["order-view", "order/list"],
     ["chat-serve", "chat/list"],
     ["setting-manage", "setting/list"]

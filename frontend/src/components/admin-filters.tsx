@@ -30,10 +30,11 @@ export default function AdminFilters({
   const [end, setEnd] = useState(search.get("endDate") || "");
   const catalog =
     !path.endsWith("trash") && ["tour", "category"].includes(resource);
-  const orders = resource === "order";
+  const orders = ["order", "phone-order"].includes(resource);
   const accounts = resource === "setting/account-admin";
   const advanced =
-    !path.endsWith("trash") && ["tour", "order"].includes(resource);
+    !path.endsWith("trash") &&
+    ["tour", "order", "phone-order"].includes(resource);
   const authors = (data.accountAdminList || []) as {
     id: string;
     fullName: string;
@@ -117,7 +118,7 @@ export default function AdminFilters({
   if (resource === "coupon") {
     return null;
   }
-  if (!["tour", "category", "order"].includes(resource)) {
+  if (!["tour", "category", "order", "phone-order"].includes(resource)) {
     const canCreate =
       ["setting/account-admin", "setting/role"].includes(resource) &&
       data.permissions?.includes("setting-manage");

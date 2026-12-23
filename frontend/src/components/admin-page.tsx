@@ -16,6 +16,10 @@ import AdminList from "./admin-list";
 import PageState from "./page-state";
 
 import OrderDetail from "./order-detail";
+import PhoneOrderForm, {
+  type Options as PhoneOrderOptions
+} from "./phone-order-form";
+import PhoneOrderPaymentLink from "./phone-order-payment-link";
 import BannerManager from "./banner-manager";
 import ReviewAdmin from "./review-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
@@ -106,6 +110,14 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "phone-order/list": [
+      "Đặt tour tổng đài",
+      "Theo dõi các đơn đặt hộ qua điện thoại."
+    ],
+    "phone-order/create": [
+      "Đặt tour hộ khách",
+      "Nhập thông tin khách, chọn tour và phương thức thanh toán."
+    ],
     "chat/list": [
       "Chat khách hàng",
       "Trao đổi trực tiếp với khách trên website."
@@ -261,6 +273,14 @@ export default function AdminPage({ path }: { path: string }) {
                 )}
               </div>
               <div className="page-heading-actions">
+                {path === "phone-order/list" && (
+                  <Link
+                    className="btn btn-primary"
+                    href="/admin/phone-order/create"
+                  >
+                    Đặt tour hộ
+                  </Link>
+                )}
                 {resource === "tour" &&
                   !isTrash &&
                   permissions.includes("tour-trash") && (
@@ -372,6 +392,22 @@ export default function AdminPage({ path }: { path: string }) {
                 />
               </>
             )}
+            {path === "phone-order/create" && (
+              <PhoneOrderForm initial={data as PhoneOrderOptions} />
+            )}
+            {path.startsWith("phone-order/edit/") &&
+              data.orderDetail !== undefined && (
+                <>
+                  <PhoneOrderPaymentLink
+                    order={data.orderDetail as AdminOrder}
+                    onCancelled={() => void load("Đã hủy đơn.")}
+                  />
+                  <OrderDetail
+                    order={data.orderDetail as AdminOrder}
+                    payments={(data.payments || []) as PaymentRecord[]}
+                  />
+                </>
+              )}
             {path.startsWith("order/edit/") &&
               data.orderDetail !== undefined && (
                 <OrderDetail
@@ -379,7 +415,7 @@ export default function AdminPage({ path }: { path: string }) {
                   payments={(data.payments || []) as PaymentRecord[]}
                 />
               )}
-            {isForm && (
+            {isForm && path !== "phone-order/create" && (
               <AdminForm
                 key={path + String((data.tourDetail || {}).updatedAt || "")}
                 path={path}

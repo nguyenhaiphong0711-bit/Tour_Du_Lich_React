@@ -386,3 +386,63 @@ test("Banner trang tin có hai vị trí riêng, liên kết bài viết và kh�
   const hidden = await request(app).get("/api/v1/news-banners").expect(200);
   assert.ok(hidden.body.data.banners.every(item => item.href !== `/blog/${article.slug}`));
 });
+
+test("Đặt hộ tổng đài dùng chung giữ chỗ, phân quyền và thanh toán", async () => {
+  const Order = require("../models/order.model");
+  const jwt = require("jsonwebtoken");
+  const role = await Role.create({ name: "Tổng đài", permissions: ["phone-order-manage"] });
+  const agent = await Account.create({
+    fullName: "Nhân viên tổng đài", email: "phone@example.com", password: "hash", status: "active", role: role.id
+  });
+  const agentCookie = "token=" + jwt.sign({
+    id: agent.id, email: agent.email, purpose: "login", tokenVersion: agent.tokenVersion || 0
+  }, process.env.JWT_SECRET);
+  const category = await Category.findOne({ name: "Trong nước" });
+  const phoneTour = await Tour.create({
+    name: "Tour dành cho tổng đài", category: category.id, status: "active", locations: [cityId],
+    departureDate: new Date(Date.now() + 86400000 * 10),
+    priceNewAdult: 1000000, priceNewChildren: 500000, priceNewBaby: 0,
+    stockAdult: 3, stockChildren: 2, stockBaby: 2
+  });
+  await request(app).get("/api/v1/admin/phone-order/list").expect(401);
+  await request(app).get("/api/v1/admin/phone-order/list").set("Cookie", cookie).expect(403);
+  const options = await request(app).get("/api/v1/admin/phone-order/options?keyword=cho%20t%E1%BB%95ng%20%C4%91%C3%A0i")
+    .set("Cookie", agentCookie).expect(200);
+  assert.ok(options.body.data.tours.some(item => item.id === phoneTour.id));
+  const body = {
+    requestId: "1234567890abcdef1234567890abcdef", fullName: "Khách gọi điện", phone: "0901234567",
+    note: "Gọi xác nhận", paymentMethod: "vnpay",
+    items: [{ tourId: phoneTour.id, locationFrom: cityId, quantityAdult: 1, quantityChildren: 1, quantityBaby: 0 }]
+  };
+  const created = await request(app).post("/api/v1/admin/phone-order/create").set("Cookie", agentCookie).send(body).expect(200);
+  const repeated = await request(app).post("/api/v1/admin/phone-order/create").set("Cookie", agentCookie).send(body).expect(200);
+  assert.equal(created.body.orderCode, repeated.body.orderCode);
+  const order = await Order.findById(created.body.data.id);
+  assert.equal(order.source, "phone");
+  assert.equal(order.createdBy, agent.id);
+  assert.equal(order.total, 1500000);
+  assert.equal(order.paymentStatus, "unpaid");
+  assert.equal((await Tour.findById(phoneTour.id)).stockAdult, 2);
+  const list = await request(app).get("/api/v1/admin/phone-order/list").set("Cookie", agentCookie).expect(200);
+  assert.ok(list.body.data.orderList.every(item => item.source === "phone"));
+  await request(app).get("/api/v1/admin/phone-order/edit/" + tourId).set("Cookie", agentCookie).expect(404);
+  await request(app).get("/api/v1/admin/phone-order/edit/" + order.id).set("Cookie", agentCookie).expect(200);
+  const oldConfig = { VNPAY_SECRET: process.env.VNPAY_SECRET, VNPAY_TMNCODE: process.env.VNPAY_TMNCODE,
+    VNPAY_URL: process.env.VNPAY_URL, BACKEND_URL: process.env.BACKEND_URL, WEBSITE_DOMAIN: process.env.WEBSITE_DOMAIN };
+  Object.assign(process.env, { VNPAY_SECRET: "test-secret", VNPAY_TMNCODE: "TEST",
+    VNPAY_URL: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html", BACKEND_URL: "http://localhost:5000", WEBSITE_DOMAIN: "http://localhost:3000" });
+  try {
+    const payment = await request(app).get("/api/v1/order/payment-vnpay")
+      .query({ orderCode: order.code, phone: order.phone }).expect(200);
+    assert.match(payment.body.redirect, /^https:\/\/sandbox\.vnpayment\.vn\//);
+  } finally {
+    for(const [key, value] of Object.entries(oldConfig)) {
+      if(value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  await request(app).patch("/api/v1/admin/phone-order/edit/" + order.id).set("Cookie", agentCookie)
+    .send({ fullName: order.fullName, phone: order.phone, note: order.note,
+      paymentMethod: "vnpay", paymentStatus: "unpaid", status: "cancel" }).expect(200);
+  assert.equal((await Tour.findById(phoneTour.id)).stockAdult, 3);
+});

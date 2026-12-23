@@ -17,10 +17,13 @@ const {
 } = require("../../config/variable.config");
 const moment = require("moment");
 
-module.exports.list = async (req: TourRequest, res: TourResponse) => {
+module.exports.list = async (req: TourRequest, res: TourResponse, phoneOnly = false) => {
   const find: Record<string, any> = {
     deleted: false
   };
+  if(phoneOnly === true) {
+    find.source = "phone";
+  }
   if(["initial", "done", "cancel"].includes(req.query.status)) {
     find.status = req.query.status;
   }
@@ -78,7 +81,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   }
 
   responseHelper.page(req, res, "admin/pages/order-list", {
-    pageTitle: "Quản lý đơn hàng",
+    pageTitle: phoneOnly === true ? "Đặt tour qua tổng đài" : "Quản lý đơn hàng",
     pagination: pageInfo,
     listCount: orderList.length,
     orderList: orderList

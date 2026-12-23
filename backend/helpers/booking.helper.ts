@@ -12,7 +12,7 @@ const {
   schema
 } = require("../validates/client/order.validate");
 
-module.exports.create = async (body) => {
+module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string } = {}) => {
   const {
     error,
     value
@@ -98,6 +98,11 @@ module.exports.create = async (body) => {
       throw new Error("Đơn miễn phí vui lòng chọn thanh toán tiền mặt.");
     }
     const orders = await Order.create([{
+      ...(metadata.source === "phone" ? {
+        source: "phone",
+        createdBy: metadata.createdBy,
+        bookingRequestKey: metadata.bookingRequestKey
+      } : {}),
       fullName: value.fullName,
       phone: value.phone,
       note: value.note,

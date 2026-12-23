@@ -597,6 +597,34 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   console.log("PASS: Banner hai bên trang tin và bài viết có liên kết, không tràn trên mobile.");
+  const phoneTour = await Tour.create({
+    name: "Tour kiểm thử tổng đài", category: category.id, status: "active", locations: [city.id],
+    departureDate: new Date(Date.now() + 86400000 * 10),
+    priceNewAdult: 1000000, priceNewChildren: 500000, priceNewBaby: 0,
+    stockAdult: 5, stockChildren: 2, stockBaby: 2
+  });
+  const phoneContext = await browser.newContext();
+  await phoneContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
+    data: { email: "browser@example.com", password: "Password@123", rememberPassword: false }
+  });
+  const phonePage = await phoneContext.newPage();
+  await phonePage.goto("http://127.0.0.1:3000/admin/phone-order/create");
+  await phonePage.getByLabel("Họ tên", { exact: true }).fill("Khách tổng đài");
+  await phonePage.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
+  await phonePage.locator(".phone-order-line select").nth(0).selectOption(phoneTour.id);
+  await phonePage.locator(".phone-order-line select").nth(1).selectOption(city.id);
+  await phonePage.getByRole("button", { name: "Xác nhận đặt tour" }).click();
+  try {
+    await phonePage.getByRole("status").filter({ hasText: "Đã tạo đơn" }).waitFor({ timeout: 10000 });
+  } catch(error) {
+    console.error("Trang tổng đài:", await phonePage.locator("body").innerText());
+    throw error;
+  }
+  await phonePage.getByRole("link", { name: "Xem và cập nhật đơn" }).click();
+  await phonePage.getByRole("heading", { name: /Thông tin đơn/ }).waitFor();
+  await phonePage.getByRole("button", { name: "Sao chép liên kết" }).waitFor();
+  await phoneContext.close();
+  console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
   assert.equal(callback.status(), 303);
   await new Promise<void>(resolve => chatIo!.close(() => resolve()));

@@ -62,6 +62,9 @@ const schema = new mongoose.Schema({
     required: true
   },
   note: String,
+  source: { type: String, enum: ["website", "phone"], default: "website", index: true },
+  createdBy: String,
+  bookingRequestKey: { type: String, select: false },
   items: [itemSchema],
   subTotal: {
     type: Number,
@@ -121,4 +124,5 @@ schema.index({
   status: 1,
   reservationExpiresAt: 1
 });
+schema.index({ bookingRequestKey: 1 }, { unique: true, sparse: true });
 module.exports = mongoose.model("Order", schema, "orders");

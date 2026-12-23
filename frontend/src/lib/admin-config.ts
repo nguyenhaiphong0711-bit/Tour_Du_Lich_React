@@ -41,7 +41,7 @@ export const fieldsFor = (path: string): Field[] => {
   if(path.startsWith("category/")) {
     return [name, { name: "parent", label: "Danh mục cha", type: "select", source: "categoryList" }, status, { name: "position", label: "Thứ tự", type: "number" }, avatar, { name: "description", label: "Mô tả", type: "textarea" }];
   }
-  if(path.startsWith("order/")) {
+  if(path.startsWith("order/") || path.startsWith("phone-order/")) {
     return [{ name: "fullName", label: "Họ tên", required: true }, { name: "phone", label: "Điện thoại", required: true }, { name: "note", label: "Ghi chú", type: "textarea" },
       { name: "paymentMethod", label: "Phương thức thanh toán", type: "select", source: "paymentMethodList" }, { name: "paymentStatus", label: "Thanh toán", type: "select", source: "paymentStatusList" }, { name: "status", label: "Trạng thái đơn", type: "select", source: "statusList" }];
   }
@@ -67,6 +67,7 @@ export const fieldsFor = (path: string): Field[] => {
 export const listConfig: Record<string, { key: string; columns: [string, string][]; edit?: string; createPermission?: string; editPermission?: string }> = {
   tour: { key: "tourList", columns: [["name", "Thông tin tour"], ["priceNewAdult", "Giá người lớn"], ["stock", "Số chỗ còn"], ["status", "Trạng thái"], ["audit", "Cập nhật"]], edit: "tour", createPermission: "tour-create", editPermission: "tour-edit" },
   category: { key: "categoryList", columns: [["name", "Danh mục"], ["position", "Thứ tự"], ["status", "Trạng thái"], ["createdByFullName", "Người tạo"], ["updatedByFullName", "Cập nhật gần nhất"]], edit: "category", createPermission: "category-create", editPermission: "category-edit" },
+  "phone-order": { key: "orderList", columns: [["orderIdentity", "Mã đơn / khách hàng"], ["orderTours", "Hành trình"], ["orderPayment", "Thanh toán"], ["status", "Trạng thái"], ["orderDate", "Ngày đặt"]], edit: "phone-order", editPermission: "phone-order-manage" },
   order: { key: "orderList", columns: [["orderIdentity", "Mã đơn / khách hàng"], ["orderTours", "Hành trình"], ["orderPayment", "Thanh toán"], ["status", "Trạng thái"], ["orderDate", "Ngày đặt"]], edit: "order", editPermission: "order-view" },
   user: { key: "customerList", columns: [["fullName", "Khách hàng"], ["_id", "Điện thoại"], ["orderCount", "Số đơn đặt"], ["paidTotal", "Giá trị đã thanh toán"], ["lastOrder", "Đơn gần nhất"]] },
   contact: { key: "contactList", columns: [["email", "Email"], ["createdAtFormat", "Ngày tạo"]] },
