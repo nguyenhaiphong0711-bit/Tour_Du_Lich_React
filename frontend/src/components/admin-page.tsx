@@ -7,6 +7,7 @@ import { listConfig, menu } from "@/lib/admin-config";
 import type { PageData, AdminOrder, PaymentRecord } from "@/types/api";
 import AdminChrome from "./admin-chrome";
 import ChatAdmin from "./chat-admin";
+import BusinessManagement from "./business-management";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
 import Icon from "./icon";
@@ -112,6 +113,10 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "business/list": [
+      "Đối tác và tài chính",
+      "Quản lý dịch vụ, chi phí và lợi nhuận tour."
+    ],
     "operations/list": [
       "Vận hành và CRM",
       "Khách hàng, đoàn tour, hoàn tiền và báo cáo."
@@ -328,6 +333,15 @@ export default function AdminPage({ path }: { path: string }) {
                   )}
               </div>
             </div>
+            {path === "business/list" && (
+              <BusinessManagement
+                initial={
+                  data as unknown as React.ComponentProps<
+                    typeof BusinessManagement
+                  >["initial"]
+                }
+              />
+            )}
             {path === "operations/list" && (
               <OperationsPanel
                 initial={

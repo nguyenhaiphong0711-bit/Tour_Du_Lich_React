@@ -20,7 +20,8 @@ const qs = require("qs");
 
 module.exports.createPost = async (req: TourRequest, res: TourResponse) => {
   try {
-    const order = await bookingHelper.create(req.body);
+    const customer = await require("../../helpers/customer-auth.helper").fromRequest(req);
+    const order = await bookingHelper.create(req.body, customer ? { customerId: customer.id, customerEmail: customer.email } : {});
     require("../../helpers/operations.helper").publish(req.app, "created", order);
     res.json({
       code: "success",

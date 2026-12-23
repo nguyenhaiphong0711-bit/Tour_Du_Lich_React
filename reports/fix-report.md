@@ -68,3 +68,40 @@ Nguồn đối chiếu gồm `docs/business-rules.md`, các route, model, helper
   dịch vụ OpenStreetMap khi mở.
 - Xuất CSV dùng được với Excel, PDF dùng chức năng in của trình duyệt.
   Dữ liệu xuất trên màn hình vận hành giới hạn ở các đơn gần đây.
+
+## Mục 4–8 — kết quả sửa và xác minh
+
+| Thay đổi | File chính | Kết quả |
+|---|---|---|
+| Tài khoản email, lịch sử phân trang | `customer.route.ts`, `customer-auth.helper.ts`, `customer-account.tsx` | Xác minh mã một lần, giới hạn thử, chỉ đọc đơn của chủ tài khoản. |
+| Voucher và điểm | `loyalty.helper.ts`, `booking.helper.ts`, `cart.controller.ts` | Kiểm tra chủ sở hữu và dùng một lần trong giao dịch. |
+| Đối tác và phân công | `business.route.ts`, các model đối tác, phân công | Kiểm tra tour, lịch, trạng thái và chặn xóa đối tác còn phân công. |
+| Chi phí, lợi nhuận | `tour-expense.model.ts`, `finance.helper.ts` | Tổng hợp dự toán, thực chi và doanh thu đã thanh toán. |
+| Dashboard | `business-management.tsx` | Báo cáo theo kỳ, biểu đồ tháng, xuất CSV. |
+| Lỗi kiểu Date và metadata | `business.route.ts`, `business-management.tsx` | Ép kiểu thời gian khi tính và gửi đúng trường khi sửa. |
+| Thiếu quyền trong dữ liệu trang | `business.route.ts` | Bổ sung contextDto cho menu quản trị. |
+| Tiền tố voucher công khai | `coupon.controller.ts` | Chặn tiền tố LOY- dành riêng cho voucher cá nhân. |
+
+### Trước và sau
+
+- Trước sửa: typecheck backend FAIL; frontend PASS. Test nghiệp vụ mở rộng
+  5/7 PASS, 2 FAIL gồm một kỳ vọng HTTP sai và một lỗi tiền tố voucher.
+- Sau sửa: backend 74/74 PASS, API 19/19 PASS.
+- Typecheck và build production FE/BE PASS. Định dạng TSX theo cấu hình dự án PASS.
+- Chromium development PASS gồm đăng nhập khách, sửa đối tác, nhập chi phí,
+  mở báo cáo và toàn bộ luồng hồi quy trình duyệt đã có.
+
+### Giới hạn
+
+- SMTP và cổng thanh toán thật chưa được kiểm tra trong lần này.
+- Báo cáo lợi nhuận là báo cáo vận hành, chưa tính thuế, chi phí chung hoặc
+  hoàn tiền một phần theo chứng từ. Xem `docs/business-management.md`.
+- Chưa kiểm thử tải và kiểm toán bảo mật độc lập.
+
+### Xác minh production bổ sung
+
+Bản build đầu chạy kiểm thử Chromium production gặp TinyMCE ở chế độ chỉ đọc
+khi script TinyMCE được thay bằng bản cục bộ mà khóa GPL chưa được cấu hình
+lúc build. Build lại với `NEXT_PUBLIC_TINYMCE_LICENSE_KEY=gpl` dành cho bộ
+gá cục bộ, sau đó toàn bộ kiểm thử Chromium production PASS. Khi triển khai
+thật, cấu hình giấy phép TinyMCE phù hợp với cách sử dụng.

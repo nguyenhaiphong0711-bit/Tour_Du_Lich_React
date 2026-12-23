@@ -1,0 +1,268 @@
+const {
+  test,
+  before,
+  after,
+  beforeEach
+} = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  MongoMemoryReplSet
+} = require("mongodb-memory-server");
+const mongoose = require("mongoose");
+const request = require("supertest");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+process.env.JWT_SECRET = "local-test-secret-with-more-than-32-characters";
+process.env.VNPAY_SECRET = "local-vnpay-test";
+process.env.VNPAY_TMNCODE = "TEST";
+process.env.ZALOPAY_KEY2 = "local-zalopay-test";
+process.env.ZALOPAY_APPID = "1234";
+const app = require("../src/app").createApp();
+const Tour = require("../models/tour.model");
+const Category = require("../models/category.model");
+const City = require("../models/city.model");
+const Order = require("../models/order.model");
+const Payment = require("../models/payment.model");
+const Account = require("../models/account-admin.model");
+const Role = require("../models/role.model");
+const ForgotPassword = require("../models/forgot-password.model");
+const Coupon = require("../models/coupon.model");
+const booking = require("../helpers/booking.helper");
+const payment = require("../helpers/payment.helper");
+const categories = require("../helpers/category.helper");
+const {
+  permissionList
+} = require("../config/variable.config");
+let mongo, dbPath, city, root, child, leaf, tour, account, cookie;
+const payload = (overrides = {}) => ({
+  fullName: "Khách kiểm thử",
+  phone: "0901234567",
+  note: "",
+  paymentMethod: "vnpay",
+  items: [{
+    tourId: tour.id,
+    locationFrom: city.id,
+    quantityAdult: 1,
+    quantityChildren: 0,
+    quantityBaby: 0,
+  }, ],
+  ...overrides,
+});
+const token = (user) =>
+  `token=${jwt.sign({ id: user.id, email: user.email, tokenVersion: user.tokenVersion || 0, purpose: "login" }, process.env.JWT_SECRET)}`;
+
+before(async () => {
+  dbPath = require("node:fs")
+    .mkdtempSync(
+      require("node:path")
+      .join(process.cwd(), ".test-db-"),
+    );
+  mongo = await MongoMemoryReplSet.create({
+    instanceOpts: [{
+      dbPath
+    }],
+    replSet: {
+      count: 1,
+      args: ["--nounixsocket"]
+    },
+    binary: {
+      version: "7.0.24"
+    },
+  });
+  await mongoose.connect(mongo.getUri());
+  await Promise.all(
+    Object.values(mongoose.models)
+    .map((model) => model.init()),
+  );
+});
+after(async () => {
+  await mongoose.disconnect();
+  if(mongo) {
+    await mongo.stop();
+  }
+  if(dbPath) {
+    require("node:fs")
+      .rmSync(dbPath, {
+        recursive: true,
+        force: true
+      });
+  }
+});
+beforeEach(async () => {
+  await Promise.all(
+    Object.values(mongoose.models)
+    .map((model) => model.deleteMany({})),
+  );
+  city = await City.create({
+    name: "Hà Nội"
+  });
+  root = await Category.create({
+    name: "Hành trình Việt",
+    parent: "",
+    status: "active",
+    position: 2,
+  });
+  child = await Category.create({
+    name: "Miền Bắc",
+    parent: root.id,
+    status: "active",
+  });
+  leaf = await Category.create({
+    name: "Hà Giang",
+    parent: child.id,
+    status: "active",
+  });
+  tour = await Tour.create({
+    name: "Khám phá Hà Giang",
+    category: leaf.id,
+    status: "active",
+    departureDate: new Date(Date.now() + 10 * 86400000),
+    locations: [city.id],
+    stockAdult: 2,
+    stockChildren: 2,
+    stockBaby: 2,
+    priceAdult: 1200000,
+    priceNewAdult: 1000000,
+    priceChildren: 600000,
+    priceNewChildren: 500000,
+    priceBaby: 0,
+    priceNewBaby: 0,
+    images: ["https://example.com/old.jpg"],
+    schedules: [],
+    position: 1,
+  });
+  const role = await Role.create({
+    name: "Quản trị",
+    permissions: permissionList.map((item) => item.value),
+  });
+  account = await Account.create({
+    fullName: "Nguyễn Hải Phong",
+    email: "admin@example.com",
+    password: await bcrypt.hash("Admin123!", 4),
+    status: "active",
+    role: role.id,
+  });
+  cookie = token(account);
+});
+
+const Customer = require("../models/customer-account.model");
+const Voucher = require("../models/customer-voucher.model");
+const Partner = require("../models/partner.model");
+const Expense = require("../models/tour-expense.model");
+const mail = require("../helpers/mail.helper");
+const admin = (method, path) => request(app)[method]("/api/v1/admin/business/" + path).set("Cookie", cookie);
+let sentCode;
+const originalSend = mail.sendMail;
+const originalUser = process.env.GMAIL_USER;
+const originalPass = process.env.GMAIL_PASS;
+before(() => {
+  process.env.GMAIL_USER = "test@example.com";
+  process.env.GMAIL_PASS = "test";
+  mail.sendMail = async (email, subject, content) => { sentCode = content.match(/<strong>(\d{6})<\/strong>/)[1]; };
+});
+after(() => {
+  mail.sendMail = originalSend;
+  if(originalUser === undefined) delete process.env.GMAIL_USER; else process.env.GMAIL_USER = originalUser;
+  if(originalPass === undefined) delete process.env.GMAIL_PASS; else process.env.GMAIL_PASS = originalPass;
+});
+const login = async email => {
+  await request(app).post("/api/v1/customer/code").send({ email }).expect(200);
+  const result = await request(app).post("/api/v1/customer/verify").send({ email, code: sentCode }).expect(200);
+  return result.headers["set-cookie"][0].split(";")[0];
+};
+
+test("Tài khoản chỉ xem đơn của email đã xác minh và mã chỉ dùng một lần", async () => {
+  await request(app).get("/api/v1/customer/me").expect(401);
+  await request(app).post("/api/v1/customer/code").send({ email: "bad" }).expect(400);
+  const customerCookie = await login("guest@example.com");
+  await request(app).post("/api/v1/customer/verify").send({ email: "guest@example.com", code: sentCode }).expect(400);
+  await request(app).patch("/api/v1/customer/profile").set("Cookie", customerCookie)
+    .send({ fullName: "Nguyễn An", phone: "0901234567" }).expect(200);
+  await request(app).post("/api/v1/order/create").set("Cookie", customerCookie).send(payload()).expect(200);
+  const account = (await request(app).get("/api/v1/customer/me").set("Cookie", customerCookie).expect(200)).body.data;
+  assert.equal(account.orders.length, 1);
+  assert.equal(account.profile.fullName, "Nguyễn An");
+  const other = await login("other@example.com");
+  assert.equal((await request(app).get("/api/v1/customer/me").set("Cookie", other)).body.data.orders.length, 0);
+});
+test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
+  const owner = await login("owner@example.com");
+  await request(app).post("/api/v1/order/create").set("Cookie", owner).send(payload()).expect(200);
+  await Order.updateOne({}, { paymentStatus: "paid" });
+  const me = (await request(app).get("/api/v1/customer/me").set("Cookie", owner)).body.data;
+  assert.equal(me.balance.available, 100);
+  const voucher = (await request(app).post("/api/v1/customer/voucher").set("Cookie", owner).expect(200)).body.data;
+  const body = payload({ couponCode: voucher.code });
+  await request(app).post("/api/v1/order/create").send(body).expect(400);
+  await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(200);
+  await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(400);
+  assert.ok((await Voucher.findById(voucher.id)).usedOrderId);
+  await request(app).post("/api/v1/customer/voucher").set("Cookie", owner).expect(400);
+});
+test("Đối tác, phân công và chi phí được kiểm tra theo tour", async () => {
+  await request(app).get("/api/v1/admin/business/list").expect(401);
+  const partner = (await admin("post", "partners").send({ type: "hotel", name: "Khách sạn Hà Nội", status: "active" }).expect(200)).body.data;
+  assert.ok(await Partner.findById(partner.id));
+  const assignment = { tourId: tour.id, partnerId: partner.id, departureId: "", service: "Phòng nghỉ", serviceDate: "2027-01-15", status: "confirmed", notes: "" };
+  await admin("post", "assignments").send(assignment).expect(200);
+  await admin("post", "assignments").send({ ...assignment, partnerId: "000000000000000000000000" }).expect(400);
+  const expense = { tourId: tour.id, partnerId: partner.id, departureId: "", title: "Khách sạn", planned: 300000, actual: 250000, incurredAt: "2027-01-15", notes: "" };
+  await admin("post", "expenses").send(expense).expect(200);
+  await admin("post", "expenses").send({ ...expense, actual: -1 }).expect(400);
+  assert.equal(await Expense.countDocuments(), 1);
+});
+test("Báo cáo tính doanh thu sau giảm và trừ chi phí", async () => {
+  await request(app).post("/api/v1/order/create").send(payload()).expect(200);
+  await Order.updateOne({}, { paymentStatus: "paid", paidAt: new Date("2027-01-15T05:00:00Z") });
+  await admin("post", "expenses").send({ tourId: tour.id, title: "Xe", planned: 300000, actual: 250000, incurredAt: "2027-01-15" }).expect(200);
+  const report = (await admin("get", "report?from=2027-01-01&to=2028-01-01").expect(200)).body.data;
+  assert.equal(report.totals.revenue, 1000000);
+  assert.equal(report.totals.profit, 750000);
+  assert.equal(report.months.length, 1);
+  await admin("get", "report?from=2028-01-01&to=2027-01-01").expect(400);
+});
+
+test("Sửa, xóa đối tác và chi phí giữ lịch sử, chặn đối tác đang phân công", async () => {
+  const partner = (await admin("post", "partners").send({ type: "guide", name: "Hướng dẫn An", status: "active" })).body.data;
+  await admin("patch", "partners/" + partner.id).send({ type: "guide", name: "Hướng dẫn Bình", status: "active" }).expect(200);
+  const body = { tourId: tour.id, partnerId: partner.id, departureId: "", service: "Dẫn đoàn", serviceDate: "2027-01-15", status: "pending", notes: "" };
+  const assignment = (await admin("post", "assignments").send(body)).body.data;
+  await admin("delete", "partners/" + partner.id).expect(409);
+  await admin("patch", "assignments/" + assignment.id).send({ ...body, status: "cancelled" }).expect(200);
+  await admin("delete", "partners/" + partner.id).expect(200);
+  await admin("delete", "partners/" + partner.id).expect(404);
+  const expenseBody = { tourId: tour.id, departureId: "", partnerId: "", title: "Xe", planned: 100, actual: 80, incurredAt: "2027-01-15", notes: "" };
+  const expense = (await admin("post", "expenses").send(expenseBody)).body.data;
+  await admin("patch", "expenses/" + expense.id).send({ ...expenseBody, actual: 90 }).expect(200);
+  await admin("delete", "expenses/" + expense.id).expect(200);
+});
+test("Tài khoản chỉ xem đơn không truy cập tài chính; danh sách trả quyền quản trị", async () => {
+  const role = await Role.create({ name: "Chỉ xem", permissions: ["order-view"] });
+  const viewer = await Account.create({ fullName: "Người xem", email: "viewer@example.com", password: "hash", status: "active", role: role.id });
+  await request(app).get("/api/v1/admin/business/list").set("Cookie", token(viewer)).expect(403);
+  const data = (await admin("get", "list").expect(200)).body.data;
+  assert.ok(data.permissions.includes("business-manage"));
+});
+test("Mã voucher cá nhân không được tạo trong danh sách mã công khai", async () => {
+  await request(app).post("/api/v1/admin/coupon/save").set("Cookie", cookie).send({
+    code: "LOY-TEST", percent: 5, minTotal: 0, maxDiscount: 0,
+    expiresAt: new Date(Date.now() + 86400000), status: "active"
+  }).expect(400);
+});
+
+test("Lịch sử phân trang chỉ trả đơn của khách đang đăng nhập", async () => {
+  const owner = await login("pages@example.com");
+  const customer = await Customer.findOne({ email: "pages@example.com" });
+  await Order.insertMany(Array.from({ length: 21 }, (_, index) => ({
+    code: "PAGE-" + index, customerId: customer.id, fullName: "Khách", phone: "0901234567",
+    items: [], total: 100, paymentMethod: "money"
+  })));
+  await Order.create({ code: "OTHER", customerId: "000000000000000000000000", fullName: "Khác", phone: "0901234568", items: [] });
+  const first = (await request(app).get("/api/v1/customer/me").set("Cookie", owner)).body.data;
+  assert.equal(first.orders.length, 20);
+  assert.equal(first.orderCount, 21);
+  const second = (await request(app).get("/api/v1/customer/orders?page=2").set("Cookie", owner).expect(200)).body.data;
+  assert.equal(second.orders.length, 1);
+  await request(app).get("/api/v1/customer/orders?page=-1").set("Cookie", owner).expect(400);
+});

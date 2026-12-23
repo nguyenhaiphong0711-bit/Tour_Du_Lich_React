@@ -1,0 +1,16 @@
+export {};
+const mongoose = require("mongoose");
+
+const schema = new mongoose.Schema({
+  type: { type: String, enum: ["supplier", "hotel", "vehicle", "guide"], required: true },
+  name: { type: String, required: true, trim: true },
+  contactName: { type: String, default: "" },
+  phone: { type: String, default: "" },
+  email: { type: String, default: "" },
+  address: { type: String, default: "" },
+  notes: { type: String, default: "" },
+  status: { type: String, enum: ["active", "inactive"], default: "active" },
+  deleted: { type: Boolean, default: false }
+}, { timestamps: true });
+
+module.exports = mongoose.model("Partner", schema);

@@ -15,6 +15,7 @@ router.use(settingMiddleware.websiteInfo);
 router.use(categoryMiddleware.list);
 router.use(cityMiddleware.list);
 
+router.use('/customer', require('./customer.route'))
 router.use('/blog', require('./article.route'))
 router.use('/', homeRoutes)
 router.use('/tour', tourRoutes)

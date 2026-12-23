@@ -1,0 +1,44 @@
+# Tài khoản khách và quản lý kinh doanh
+
+## Tài khoản và lịch sử
+
+Khách mở trang /account, nhập email và mã 6 số nhận qua email. Mã có hiệu lực
+10 phút, dùng một lần và tối đa 5 lần thử. Có thể cập nhật tên, điện thoại và
+xem các đơn đã liên kết với email được xác minh. Đơn đặt khi đăng nhập được
+gắn với tài khoản trên máy chủ. Khi xác minh, hệ thống liên kết đơn cũ có email
+trùng khớp. Đơn không có email không tự liên kết.
+
+Cần cấu hình GMAIL_USER và GMAIL_PASS để gửi mã. Khi gửi lỗi, mã bị xóa và
+khách có thể thử lại. Không dùng thông tin đăng nhập quản trị để truy cập
+tài khoản khách.
+
+## Điểm và voucher
+
+Mỗi đơn đã thanh toán, chưa hủy được 1 điểm cho mỗi 10.000 đồng, làm tròn
+xuống theo đơn. Khách đổi 100 điểm lấy voucher giảm 5%, tối đa 500.000 đồng,
+hiệu lực 30 ngày. Voucher chỉ chủ tài khoản sử dụng được một lần. Điểm được
+trừ khi cấp voucher. Voucher đã cấp hoặc đã dùng không tự hoàn điểm khi hết
+hạn hoặc hủy đơn. Đơn bị hủy không còn đóng góp vào điểm khả dụng.
+
+## Đối tác và dịch vụ
+
+Quản trị cần quyền business-manage hoặc setting-manage. Mục Đối tác và tài
+chính quản lý nhà cung cấp, khách sạn, xe và hướng dẫn viên. Phân công ghi
+tour, lịch, đối tác, dịch vụ, ngày và trạng thái. Hủy phân công trước khi
+xóa đối tác còn được sử dụng. Xóa dữ liệu là xóa mềm.
+
+## Chi phí và báo cáo
+
+Mỗi khoản chi gắn tour, tùy chọn lịch và đối tác, gồm dự toán, thực chi và
+ngày ghi nhận. Báo cáo chọn từ ngày đến trước ngày kết thúc theo giờ Việt Nam.
+Doanh thu lấy đơn đã thanh toán, chưa hủy theo ngày thanh toán, dùng ngày tạo
+cho đơn cũ thiếu ngày thanh toán. Giảm giá được phân bổ theo tỷ trọng giá
+trị từng dòng tour. Lợi nhuận quản trị bằng doanh thu trừ thực chi trong kỳ.
+Đây là báo cáo vận hành, chưa bao gồm thuế, chi phí chung hoặc hoàn tiền
+một phần theo chứng từ kế toán. Có thể xuất CSV để mở bằng Excel.
+
+## Kiểm thử
+
+Chạy typecheck và các bộ test theo README. Kiểm thử tự động sử dụng MongoDB
+replica set tạm và email giả lập. Cần xác minh SMTP, quy trình thanh toán
+và dữ liệu kế toán trên môi trường thử nghiệm trước khi vận hành thật.

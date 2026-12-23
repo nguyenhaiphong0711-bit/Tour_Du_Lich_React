@@ -1,0 +1,15 @@
+export {};
+const mongoose = require("mongoose");
+
+const schema = new mongoose.Schema({
+  tourId: { type: String, required: true, index: true },
+  departureId: { type: String, default: "" },
+  partnerId: { type: String, required: true, index: true },
+  service: { type: String, required: true, trim: true },
+  serviceDate: { type: Date, required: true },
+  status: { type: String, enum: ["pending", "confirmed", "cancelled"], default: "pending" },
+  notes: { type: String, default: "" },
+  deleted: { type: Boolean, default: false }
+}, { timestamps: true });
+
+module.exports = mongoose.model("PartnerAssignment", schema);

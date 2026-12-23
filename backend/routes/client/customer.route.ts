@@ -1,0 +1,153 @@
+export {};
+const router = require("express").Router();
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const Joi = require("joi");
+const Customer = require("../../models/customer-account.model");
+const LoginCode = require("../../models/customer-login-code.model");
+const Order = require("../../models/order.model");
+const Voucher = require("../../models/customer-voucher.model");
+const auth = require("../../helpers/customer-auth.helper");
+const loyalty = require("../../helpers/loyalty.helper");
+const mail = require("../../helpers/mail.helper");
+const limits = require("../../middlewares/admin/rate-limit.middleware");
+
+const hashCode = (email, code) => crypto.createHmac("sha256", process.env.JWT_SECRET)
+  .update(email + ":" + code).digest("hex");
+const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
+const profile = customer => ({
+  id: customer.id, email: customer.email, fullName: customer.fullName, phone: customer.phone
+});
+
+router.post("/code", limits.otp, async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if(Joi.string().email().max(254).validate(email).error) {
+    return fail(res, "Email không hợp lệ.");
+  }
+  if(!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+    return fail(res, "Chưa cấu hình gửi email. Vui lòng liên hệ hỗ trợ.", 503);
+  }
+  const recent = await LoginCode.exists({ email, expiresAt: { $gt: new Date(Date.now() + 9 * 60000) } });
+  if(recent) {
+    return fail(res, "Vui lòng chờ một phút trước khi gửi mã mới.", 429);
+  }
+  const code = String(crypto.randomInt(100000, 1000000));
+  const hash = hashCode(email, code);
+  await LoginCode.updateOne({ email }, {
+    $set: { hash, expiresAt: new Date(Date.now() + 10 * 60000), attempts: 0 }
+  }, { upsert: true });
+  try {
+    await mail.sendMail(email, "Mã đăng nhập Tour Du Lịch", "<p>Mã đăng nhập của bạn là <strong>" + code + "</strong>. Mã hết hạn sau 10 phút.</p>");
+  } catch {
+    await LoginCode.deleteOne({ email, hash });
+    return fail(res, "Không gửi được mã. Vui lòng thử lại.", 503);
+  }
+  res.json({ code: "success" });
+});
+
+router.post("/verify", limits.login, async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const code = String(req.body?.code || "");
+  if(Joi.string().email().max(254).validate(email).error || !/^\d{6}$/.test(code)) {
+    return fail(res, "Email hoặc mã không hợp lệ.");
+  }
+  const attempt = await LoginCode.findOneAndUpdate({
+    email, expiresAt: { $gt: new Date() }, attempts: { $lt: 5 }
+  }, { $inc: { attempts: 1 } }, { new: true });
+  if(!attempt || attempt.hash !== hashCode(email, code)) {
+    return fail(res, "Mã sai hoặc đã hết hạn.");
+  }
+  const consumed = await LoginCode.deleteOne({ _id: attempt.id, hash: attempt.hash });
+  if(consumed.deletedCount !== 1) {
+    return fail(res, "Mã đã được sử dụng.");
+  }
+  const customer = await Customer.findOneAndUpdate({ email }, { $setOnInsert: { email } }, {
+    upsert: true, new: true
+  });
+  // Chỉ liên kết đơn có email đã được xác minh.
+  const { escapeRegex } = require("../../helpers/data.helper");
+  await Order.updateMany({
+    email: new RegExp("^" + escapeRegex(email) + "$", "i"),
+    customerId: { $in: [null, ""] }
+  }, { $set: { customerId: customer.id } });
+  res.cookie("customer_token", auth.sign(customer), auth.cookieOptions());
+  res.json({ code: "success", data: profile(customer) });
+});
+
+router.post("/logout", (req, res) => {
+  res.clearCookie("customer_token", { path: "/" });
+  res.json({ code: "success" });
+});
+
+router.use(async (req, res, next) => {
+  const customer = await auth.fromRequest(req);
+  if(!customer) {
+    return fail(res, "Vui lòng đăng nhập bằng email.", 401);
+  }
+  res.locals.customer = customer;
+  next();
+});
+
+router.get("/me", async (req, res) => {
+  const customer = res.locals.customer;
+  const filter = { customerId: customer.id, deleted: false };
+  const [balance, orders, orderCount, vouchers] = await Promise.all([
+    loyalty.balance(customer),
+    Order.find(filter).sort({ createdAt: -1, _id: -1 }).limit(20)
+      .select("code items total status paymentStatus createdAt"),
+    Order.countDocuments(filter),
+    Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100)
+  ]);
+  res.json({ code: "success", data: { profile: profile(customer), balance, orders, orderCount, vouchers } });
+});
+
+router.get("/orders", async (req, res) => {
+  const page = Number(req.query.page || 1);
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return fail(res, "Trang không hợp lệ.");
+  }
+  const filter = { customerId: res.locals.customer.id, deleted: false };
+  const [orders, orderCount] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20)
+      .select("code items total status paymentStatus createdAt"),
+    Order.countDocuments(filter)
+  ]);
+  res.json({ code: "success", data: { orders, orderCount, page } });
+});
+
+router.patch("/profile", async (req, res) => {
+  const { error, value } = Joi.object({
+    fullName: Joi.string().trim().min(2).max(80).required(),
+    phone: Joi.string().pattern(/^0[0-9]{9}$/).allow("").required()
+  }).validate(req.body);
+  if(error) {
+    return fail(res, "Thông tin hồ sơ không hợp lệ.");
+  }
+  const customer = await Customer.findByIdAndUpdate(res.locals.customer.id, value, { new: true });
+  res.json({ code: "success", data: profile(customer) });
+});
+
+router.post("/voucher", async (req, res) => {
+  try {
+    const voucher = await mongoose.connection.transaction(async session => {
+      // Ghi vào hồ sơ để các yêu cầu đổi điểm đồng thời không cùng thành công.
+      const customer = await Customer.findByIdAndUpdate(res.locals.customer.id,
+        { $inc: { pointsSpent: 100 } }, { new: true, session });
+      const balance = await loyalty.balance(customer, session);
+      if(balance.earned < balance.spent) {
+        throw new Error("Bạn cần ít nhất 100 điểm khả dụng.");
+      }
+      const rows = await Voucher.create([{
+        code: "LOY-" + crypto.randomBytes(8).toString("hex").toUpperCase(),
+        customerId: customer.id, percent: 5, maxDiscount: 500000,
+        expiresAt: new Date(Date.now() + 30 * 86400000)
+      }], { session });
+      return rows[0];
+    });
+    res.json({ code: "success", data: voucher });
+  } catch(error) {
+    return fail(res, error.message);
+  }
+});
+
+module.exports = router;

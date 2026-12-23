@@ -109,3 +109,46 @@ Nguồn đối chiếu `docs/business-rules.md`, route, model và helper liên q
 - `node --import tsx --test backend/tests/operations.test.js`: 7/7 PASS sau khi dùng đúng app API và payload đầy đủ.
 - Bộ test cũ chạy trước khi điều chỉnh bộ gá API: 56 PASS, 7 FAIL do bộ gá trỏ vào ứng dụng Pug cũ. Cần chạy lại toàn bộ sau sửa.
 - Không gửi email thật hoặc chuyển tiền thật trong môi trường kiểm thử.
+
+## Audit mục 4–8 — tài khoản và kinh doanh
+
+Đối chiếu `docs/business-rules.md`, quy ước `AGENTS.md` và các module mới.
+Quy tắc điểm, voucher và ghi nhận tài chính được mô tả trong tài liệu nghiệp vụ bổ sung.
+
+| Nghiệp vụ | Trạng thái | Severity |
+|---|---|---|
+| Xác minh email, xem đơn riêng | PASS | Cao |
+| Điểm, voucher cá nhân một lần | PASS | Cao |
+| Đối tác, phân công, chi phí | PASS | Cao |
+| Doanh thu và lợi nhuận theo kỳ | PASS | Cao |
+| Biên dịch backend | FAIL | Cao |
+| Sửa dữ liệu từ giao diện | FAIL | Cao |
+| Kiểm tra quyền tài chính bằng tài khoản chỉ xem | MISSING_TEST | Cao |
+| SMTP thực và kiểm thử tải | MISSING_TEST | Trung bình |
+
+### Chi tiết
+
+- `backend/routes/admin/business.route.ts:216` dùng phép trừ hai Date.
+  Mong đợi biên dịch thành công, thực tế TypeScript TS2362 và TS2363.
+- `frontend/src/components/business-management.tsx` dùng đối tượng đọc từ
+  MongoDB khi sửa, còn trường metadata như `_id`, `createdAt`. API Joi từ chối
+  trường lạ. Kiểm tra mã cho thấy payload sửa chứa metadata, cần chọn trường rõ ràng.
+- `backend/routes/admin/business.route.ts` trả danh sách thiếu context quyền,
+  khiến menu quản trị có thể mất sau tải trang. Cần trả contextDto.
+- `backend/models/partner.model.ts` và voucher cần kiểm tra thêm tình huống
+  sửa/xóa, quyền hạn và mã trùng tiền tố cá nhân.
+
+### Bằng chứng
+
+- `npm run typecheck --workspace @tour/backend` FAIL, TS2362/TS2363.
+- Typecheck frontend PASS.
+- `node --import tsx --test backend/tests/business.test.js` PASS 4/4,
+  dùng MongoDB replica set tạm và thay SMTP bằng hàm giả lập.
+
+### Kiểm thử hồi quy mở rộng trước lần sửa cuối
+
+Bộ 7 test có 5 PASS, 2 FAIL. `backend/controllers/admin/coupon.controller.ts:25`
+chấp nhận mã `LOY-TEST` dù cần dành riêng tiền tố. Bằng chứng
+`backend/tests/business.test.js:247` mong HTTP 400, nhận 200.
+Tại dòng 234 cùng file, xóa lại bản ghi đã xóa trả 404 đúng quy ước,
+bộ test mong 409. Điều chỉnh kỳ vọng test theo trạng thái không còn bản ghi.

@@ -1,0 +1,13 @@
+export {};
+const mongoose = require("mongoose");
+
+const schema = new mongoose.Schema({
+  code: { type: String, required: true, unique: true },
+  customerId: { type: String, required: true, index: true },
+  percent: { type: Number, required: true },
+  maxDiscount: { type: Number, required: true },
+  expiresAt: { type: Date, required: true },
+  usedOrderId: { type: String, default: "" }
+}, { timestamps: true });
+
+module.exports = mongoose.model("CustomerVoucher", schema);

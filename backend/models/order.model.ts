@@ -63,6 +63,7 @@ const schema = new mongoose.Schema({
     required: true
   },
   note: String,
+  customerId: { type: String, index: true },
   email: String,
   reminderOptIn: { type: Boolean, default: false },
   source: { type: String, enum: ["website", "phone"], default: "website", index: true },

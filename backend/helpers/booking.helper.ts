@@ -14,7 +14,7 @@ const {
   schema
 } = require("../validates/client/order.validate");
 
-module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string } = {}) => {
+module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string; customerId?: string; customerEmail?: string } = {}) => {
   const {
     error,
     value
@@ -66,7 +66,14 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     if(!Number.isSafeInteger(subTotal) || subTotal <= 0) {
       throw new Error("Tổng giá trị đơn hàng không hợp lệ.");
     }
-    const discount = await couponHelper.discount(value.couponCode, subTotal, session);
+    const customer = metadata.customerId ? { id: metadata.customerId } : null;
+    const loyalty = require("./loyalty.helper");
+    const personal = value.couponCode?.toUpperCase().startsWith("LOY-");
+    const voucher = personal ? await loyalty.discount(value.couponCode, customer, subTotal, session) : null;
+    if(personal && !voucher) {
+      throw new Error("Không tìm thấy voucher cá nhân.");
+    }
+    const discount = voucher ? voucher.amount : await couponHelper.discount(value.couponCode, subTotal, session);
     if(discount >= subTotal && ["vnpay", "zalopay"].includes(value.paymentMethod)) {
       throw new Error("Đơn miễn phí vui lòng chọn thanh toán tiền mặt.");
     }
@@ -76,7 +83,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
         createdBy: metadata.createdBy,
         bookingRequestKey: metadata.bookingRequestKey
       } : {}),
-      email: value.email,
+      customerId: metadata.customerId,
+      email: metadata.customerEmail || value.email,
       reminderOptIn: !!value.email && !!value.reminderOptIn,
       fullName: value.fullName,
       phone: value.phone,
@@ -93,6 +101,9 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     }], {
       session
     });
+    if(voucher) {
+      await loyalty.use(voucher.voucher, orders[0].id, session);
+    }
     await operations.audit("order.created", metadata.createdBy || "website", orders[0].id, "", session);
     await operations.notify(orders[0], "created", session);
     return orders[0];

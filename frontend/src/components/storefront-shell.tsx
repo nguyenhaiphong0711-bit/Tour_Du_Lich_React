@@ -100,6 +100,12 @@ export default function StorefrontShell({
               </ul>
             </nav>
             <div className="inner-cart">
+              <Link
+                href="/account"
+                className="customer-account-link"
+              >
+                Tài khoản
+              </Link>
               <CartLink />
             </div>
           </div>

@@ -112,8 +112,17 @@ module.exports.couponPost = async (req: TourRequest, res: TourResponse) => {
     if(!Number.isSafeInteger(total) || total <= 0) {
       throw new Error("Tổng giá trị giỏ hàng không hợp lệ.");
     }
-    const discount = await require("../../helpers/coupon.helper")
-      .discount(value.couponCode, total);
+    let discount;
+    if(value.couponCode.toUpperCase().startsWith("LOY-")) {
+      const customer = await require("../../helpers/customer-auth.helper").fromRequest(req);
+      const result = await require("../../helpers/loyalty.helper").discount(value.couponCode, customer, total);
+      if(!result) {
+        throw new Error("Không tìm thấy voucher cá nhân.");
+      }
+      discount = result.amount;
+    } else {
+      discount = await require("../../helpers/coupon.helper").discount(value.couponCode, total);
+    }
     res.json({
       code: "success",
       couponCode: value.couponCode.toUpperCase(),

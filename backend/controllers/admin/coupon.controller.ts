@@ -22,7 +22,7 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
   } = Joi.object({
       code: Joi.string()
         .uppercase()
-        .pattern(/^[A-Z0-9_-]{3,40}$/)
+        .pattern(/^(?!LOY-)[A-Z0-9_-]{3,40}$/)
         .required(),
       percent: Joi.number()
         .integer()
