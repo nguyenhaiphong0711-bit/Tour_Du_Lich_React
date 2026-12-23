@@ -16,6 +16,7 @@ import PageState from "./page-state";
 
 import OrderDetail from "./order-detail";
 import BannerManager from "./banner-manager";
+import ReviewAdmin from "./review-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
 
 export default function AdminPage({ path }: { path: string }) {
@@ -104,6 +105,10 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "review/list": [
+      "Đánh giá và bình luận",
+      "Xem phản hồi của khách theo danh mục, tour và bài viết."
+    ],
     "blog/list": [
       "Quản lý tin tức",
       "Thêm và cập nhật bài viết hiển thị trên blog."
@@ -289,6 +294,13 @@ export default function AdminPage({ path }: { path: string }) {
               </div>
             </div>
             {path === "dashboard" && <AdminDashboard data={data} />}
+            {path === "review/list" && (
+              <ReviewAdmin
+                key={query}
+                data={data}
+                query={query}
+              />
+            )}
             {path === "blog/list" && (
               <ArticleAdminList
                 data={data}

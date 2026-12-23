@@ -1,7 +1,7 @@
 // Các thuộc tính trình bày được gán trực tiếp trên document cần được giữ lại.
 // Dữ liệu nhạy cảm được loại trước khi chuyển qua ranh giới API.
 const privateFields = new Set([
-  "password", "otp", "token", "resetToken", "tokenVersion", "__v"
+  "password", "otp", "token", "resetToken", "tokenVersion", "ownerHash", "__v"
 ]);
 
 type DocumentValue = {

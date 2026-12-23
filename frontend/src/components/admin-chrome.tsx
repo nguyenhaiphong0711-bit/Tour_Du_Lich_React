@@ -19,6 +19,7 @@ const groups = [
     label: "CÔNG CỤ",
     items: [
       ["blog/list", "Tin tức mới", "setting-manage", "layers"],
+      ["review/list", "Đánh giá và bình luận", "setting-manage", "mail"],
       ["banner/list", "Quản lý banner", "setting-manage", "layers"],
       ["coupon/list", "Mã giảm giá", "coupon-manage", "ticket"],
       ["contact/list", "Thông tin liên hệ", "contact-view", "mail"]

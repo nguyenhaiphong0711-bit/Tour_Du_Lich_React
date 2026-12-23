@@ -291,3 +291,64 @@ test("Thao tác hàng loạt không báo thành công cho ID không tồn tại"
   assert.equal((await Tour.findById(tour.id)).status, "inactive");
   assert.equal((await Category.findById(category.id)).status, "inactive");
 });
+
+test("Khách đánh giá tour, bình luận tin tức và chỉ sửa được phản hồi của trình duyệt mình", async () => {
+  const Article = require("../models/article.model");
+  const category = await Category.create({ name: "Danh mục đánh giá", status: "active", parent: "" });
+  const tour = await Tour.create({ name: "Tour đánh giá", category: category.id, status: "active" });
+  const article = await Article.create({
+    title: "Bài viết bình luận", slug: "bai-viet-binh-luan",
+    summary: "Tóm tắt", image: "/assets/images/blog-1.jpg", content: "<p>Nội dung</p>", status: "active"
+  });
+  const tourPath = `/api/v1/reviews/tour/${tour.slug}`;
+  const articlePath = `/api/v1/reviews/article/${article.slug}`;
+  const payload = { authorName: "Khách thử", content: "Hành trình rất tốt", rating: 4 };
+  await request(app).post(tourPath).send({ ...payload, rating: 6 }).expect(400);
+  await request(app).post(tourPath).send({ ...payload, ownerHash: "forged" }).expect(400);
+  await request(app).post("/api/v1/reviews/tour/khong-ton-tai").send(payload).expect(404);
+  const created = await request(app).post(tourPath).send(payload).expect(201);
+  const owner = (created.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const id = created.body.data.review.id;
+  assert.equal(created.body.data.review.canEdit, true);
+  assert.equal(created.body.data.review.ownerHash, undefined);
+  const publicList = await request(app).get(tourPath).expect(200);
+  assert.equal(publicList.body.data.average, 4);
+  assert.equal(publicList.body.data.reviews[0].canEdit, false);
+  assert.equal(publicList.body.data.reviews[0].ownerHash, undefined);
+  const ownList = await request(app).get(tourPath).set("Cookie", owner).expect(200);
+  assert.equal(ownList.body.data.reviews[0].canEdit, true);
+  await request(app).patch(`/api/v1/reviews/item/${id}`).send(payload).expect(403);
+  await request(app).delete(`/api/v1/reviews/item/${id}`).expect(403);
+  await request(app).patch(`/api/v1/reviews/item/${id}`).set("Cookie", owner)
+    .send({ ...payload, rating: 5 }).expect(200);
+  assert.equal((await request(app).get(tourPath)).body.data.average, 5);
+  await request(app).post(articlePath).set("Cookie", owner)
+    .send({ authorName: "Khách thử", content: "Bài viết hữu ích", rating: null }).expect(201);
+  const comments = await request(app).get(articlePath).expect(200);
+  assert.equal(comments.body.data.total, 1);
+  assert.equal(comments.body.data.rated, 0);
+  await request(app).delete(`/api/v1/reviews/item/${id}`).set("Cookie", owner).expect(200);
+  assert.equal((await request(app).get(tourPath)).body.data.total, 0);
+  await Article.updateOne({ _id: article.id }, { status: "inactive" });
+  await request(app).get(articlePath).expect(404);
+  await request(app).post(articlePath).send(payload).expect(404);
+});
+
+test("Quản trị chỉ đọc đánh giá và lọc theo danh mục, tour, bài viết", async () => {
+  const role = await Role.create({ name: "Xem đánh giá", permissions: ["setting-manage"] });
+  const account = await Account.create({
+    fullName: "Quản trị đánh giá", email: "review-admin@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const token = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  await request(app).get("/api/v1/admin/review/list").expect(401);
+  const list = await request(app).get("/api/v1/admin/review/list?type=tour").set("Cookie", token).expect(200);
+  assert.ok(list.body.data.categories.length);
+  assert.ok(list.body.data.tours.length);
+  assert.ok(list.body.data.reviews.every(item => item.targetType === "tour" && !item.ownerHash));
+  await request(app).get("/api/v1/admin/review/list?type=article&categoryId=invalid").set("Cookie", token).expect(400);
+  const mutation = await request(app).patch("/api/v1/admin/review/list").set("Cookie", token).send({});
+  assert.ok([404, 405].includes(mutation.status));
+});

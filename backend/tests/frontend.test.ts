@@ -506,6 +506,57 @@ try {
   assert.equal(await bcrypt.compare("Updated@123", (await Account.findOne({ email: "viewer@example.com" })).password), true);
   await authContext.close();
   console.log("PASS: Đăng ký, OTP bằng mail giả lập, xác nhận mật khẩu và đổi mật khẩu bắt đăng nhập lại.");
+  const Article = require("../models/article.model");
+  const reviewArticle = await Article.create({
+    title: "Tin thử bình luận", slug: "tin-thu-binh-luan", summary: "Tóm tắt",
+    image: "/assets/images/blog-1.jpg", content: "<p>Nội dung bài</p>", status: "active"
+  });
+  const currentTour = await Tour.findById(tour.id);
+  const reviewContext = await browser.newContext();
+  const reviewPage = await reviewContext.newPage();
+  await reviewPage.goto(`http://127.0.0.1:3000/tour/${currentTour.slug}`);
+  const reviewSection = reviewPage.locator(".customer-reviews");
+  await reviewSection.getByLabel("Tên hiển thị").fill("Khách kiểm thử");
+  await reviewSection.getByLabel("Nội dung", { exact: true }).fill("Tour rất thú vị");
+  await reviewSection.getByRole("button", { name: "Gửi nhận xét" }).click();
+  await reviewSection.getByText("Tour rất thú vị", { exact: true }).waitFor();
+  await reviewSection.getByRole("button", { name: "Sửa", exact: true }).click();
+  await reviewSection.getByLabel("Nội dung", { exact: true }).fill("Tour rất đáng đi");
+  await reviewSection.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await reviewSection.getByText("Tour rất đáng đi", { exact: true }).waitFor();
+  await reviewPage.goto(`http://127.0.0.1:3000/blog/${reviewArticle.slug}`);
+  await reviewSection.getByLabel("Tên hiển thị").fill("Khách kiểm thử");
+  await reviewSection.getByLabel("Nội dung", { exact: true }).fill("Bài viết hữu ích");
+  await reviewSection.getByRole("button", { name: "Gửi nhận xét" }).click();
+  await reviewSection.getByText("Bài viết hữu ích", { exact: true }).waitFor();
+  await reviewPage.goto("http://127.0.0.1:3000/admin/account/login");
+  await reviewPage.getByLabel("Email", { exact: true }).fill("browser@example.com");
+  await reviewPage.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
+  await reviewPage.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await reviewPage.waitForURL(url => url.pathname.startsWith("/admin/") && !url.pathname.includes("/account/login"));
+  await reviewPage.goto("http://127.0.0.1:3000/admin/review/list");
+  try {
+    await reviewPage.getByText("Bài viết hữu ích", { exact: true }).waitFor();
+  } catch (error) {
+    console.error("Trang phản hồi quản trị:", reviewPage.url(), await reviewPage.locator("body").innerText());
+    throw error;
+  }
+  await reviewPage.getByLabel("Loại phản hồi").selectOption("tour");
+  await reviewPage.getByLabel("Danh mục tour").selectOption(category.id);
+  await reviewPage.getByRole("button", { name: "Lọc phản hồi" }).click();
+  await reviewPage.getByText("Tour rất đáng đi", { exact: true }).waitFor();
+  assert.equal(await reviewPage.locator(".review-admin").getByRole("button", { name: "Sửa", exact: true }).count(), 0);
+  await reviewPage.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await reviewPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await reviewPage.goto(`http://127.0.0.1:3000/tour/${currentTour.slug}`);
+  await reviewSection.getByRole("heading", { name: "Đánh giá của khách hàng" }).waitFor();
+  assert.equal(await reviewPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await reviewSection.getByRole("button", { name: "Xóa", exact: true }).click({ trial: true });
+  reviewPage.once("dialog", dialog => dialog.accept());
+  await reviewSection.getByRole("button", { name: "Xóa", exact: true }).click();
+  await reviewSection.getByText("Chưa có nhận xét.", { exact: false }).waitFor();
+  await reviewContext.close();
+  console.log("PASS: Khách gửi, sửa, xóa đánh giá và bình luận; quản trị lọc và chỉ đọc.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
   assert.equal(callback.status(), 303);
   server.closeAllConnections();

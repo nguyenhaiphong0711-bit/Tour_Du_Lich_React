@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serverApi, ServerApiError } from "@/lib/api-server";
+import CustomerReviews from "@/components/customer-reviews";
 import { articleDate } from "@/components/home-news";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,10 @@ export default async function ArticleDetail({
         <div
           className="html blog-body"
           dangerouslySetInnerHTML={{ __html: article.content || "" }}
+        />
+        <CustomerReviews
+          type="article"
+          slug={slug}
         />
         <Link href="/blog">Xem thêm tin tức</Link>
       </article>

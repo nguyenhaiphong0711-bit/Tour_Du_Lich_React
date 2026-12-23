@@ -57,6 +57,7 @@ export const createApp = () => {
   app.get("/api/v1/site", setting.websiteInfo, categories.list, cities.list, (req, res) => {
     res.json({ code: "success", data: contextDto(res.locals) });
   });
+  app.use("/api/v1/reviews", require("../routes/client/review.route"));
   app.use("/api/v1", clientRoutes);
   app.use((req, res) => {
     res.status(404).json({ code: "error", message: "Không tìm thấy API." });

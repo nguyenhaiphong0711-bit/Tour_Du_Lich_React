@@ -5,6 +5,7 @@ import Breadcrumbs from "@/components/breadcrumbs";
 import TourGallery from "@/components/tour-gallery";
 import TourInformation from "@/components/tour-information";
 import BookingForm from "@/components/booking-form";
+import CustomerReviews from "@/components/customer-reviews";
 
 export default async function TourDetail({
   params
@@ -51,6 +52,10 @@ export default async function TourDetail({
                   ))}
                 </div>
               </div>
+              <CustomerReviews
+                type="tour"
+                slug={slug}
+              />
             </section>
             <aside className="inner-right">
               <BookingForm tour={tour} />
