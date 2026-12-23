@@ -7,14 +7,40 @@ const wrapper = express();
 let application: ReturnType<typeof express> | undefined;
 let initializing: Promise<void> | undefined;
 
+class StartupFailure extends Error {
+  constructor(public reason: string) {
+    super(reason);
+  }
+}
+
+const databaseFailure = (error: unknown) => {
+  const details = error as { name?: string; code?: number; message?: string };
+  if(details.code === 18 || details.name === "MongoServerError" && /authentication/i.test(details.message || "")) {
+    return new StartupFailure("DATABASE_AUTH");
+  }
+  return new StartupFailure("DATABASE_CONNECTION");
+};
+
 async function ready() {
   if(application) return;
   if(!initializing) {
     initializing = (async () => {
-      readEnvironment();
-      await require("../config/database.config").connect();
-      const { createApp } = await import("./app");
-      application = createApp();
+      try {
+        readEnvironment();
+      } catch {
+        throw new StartupFailure("CONFIGURATION");
+      }
+      try {
+        await require("../config/database.config").connect();
+      } catch(error) {
+        throw databaseFailure(error);
+      }
+      try {
+        const { createApp } = await import("./app");
+        application = createApp();
+      } catch {
+        throw new StartupFailure("APPLICATION_INIT");
+      }
     })().catch(error => {
       initializing = undefined;
       throw error;
@@ -23,12 +49,24 @@ async function ready() {
   await initializing;
 }
 
+wrapper.get("/health", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    await ready();
+    res.json({ status: "ok", service: "tour-api" });
+  } catch(error) {
+    const reason = error instanceof StartupFailure ? error.reason : "APPLICATION_INIT";
+    console.error("Backend startup:", reason);
+    res.status(503).json({ status: "unavailable", reason });
+  }
+});
+
 wrapper.use(async (req, res, next) => {
   try {
     await ready();
     next();
   } catch(error) {
-    console.error("Không kết nối được backend:", error instanceof Error ? error.message : "Lỗi kết nối");
+    console.error("Backend startup:", error instanceof StartupFailure ? error.reason : "APPLICATION_INIT");
     res.status(503).json({ code: "error", message: "Dịch vụ tạm thời chưa sẵn sàng." });
   }
 });

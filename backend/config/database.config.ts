@@ -21,7 +21,7 @@ module.exports.connect = async () => {
   }
 
   try {
-    await mongoose.connect(process.env.DATABASE);
+    await mongoose.connect(process.env.DATABASE, process.env.VERCEL ? { serverSelectionTimeoutMS: 8000 } : {});
   } catch (error) {
     if(error.syscall === "querySrv" || error.syscall === "queryTxt") {
       throw new Error("Không phân giải được DNS MongoDB Atlas. Kiểm tra mạng/DNS; có thể đặt MONGODB_DNS_SERVERS=1.1.1.1,8.8.8.8 trong môi trường chạy hoặc dùng chuỗi mongodb:// do Atlas cung cấp. " + error.message);
