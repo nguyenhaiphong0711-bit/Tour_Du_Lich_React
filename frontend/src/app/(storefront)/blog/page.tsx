@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { serverApi } from "@/lib/api-server";
-import { ArticleCard } from "@/components/home-news";
+import { articleDate } from "@/components/home-news";
 
 export const dynamic = "force-dynamic";
 
@@ -14,19 +14,72 @@ export default async function Blog({
   const data = (await serverApi(`/blog?page=${page}`)).data || {};
   const current = data.pagination?.page || 1;
   const total = data.pagination?.totalPage || 1;
+  const articles = data.articles || [];
+  const lead = current === 1 ? articles[0] : undefined;
+  const remaining = lead ? articles.slice(1) : articles;
   return (
-    <main className="section-8 blog-page">
+    <main className="travel-news">
       <div className="container">
-        <h1 className="box-title">Tin tức du lịch</h1>
-        <div className="inner-wrap">
-          {data.articles?.map((article) => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-            />
-          ))}
-        </div>
-        {!data.articles?.length && <p>Chưa có bài viết được xuất bản.</p>}
+        <header className="travel-news-header">
+          <h1>Tin tức du lịch</h1>
+          <p>Điểm đến, kinh nghiệm và những gợi ý cho hành trình của bạn.</p>
+        </header>
+        {lead && (
+          <section
+            className="travel-news-top"
+            aria-label="Tin nổi bật"
+          >
+            <article className="travel-news-lead">
+              <Link href={`/blog/${lead.slug}`}>
+                <img
+                  src={lead.image}
+                  alt={lead.title}
+                />
+                <h2>{lead.title}</h2>
+              </Link>
+              <p>{lead.summary}</p>
+              <time dateTime={lead.createdAt}>
+                {articleDate(lead.createdAt)}
+              </time>
+            </article>
+            <aside className="travel-news-latest">
+              <h2>Mới cập nhật</h2>
+              {articles.slice(1, 6).map((article) => (
+                <article key={article.id}>
+                  <Link href={`/blog/${article.slug}`}>{article.title}</Link>
+                  <time dateTime={article.createdAt}>
+                    {articleDate(article.createdAt)}
+                  </time>
+                </article>
+              ))}
+            </aside>
+          </section>
+        )}
+        {!!remaining.length && (
+          <section className="travel-news-list">
+            <h2>Bài viết du lịch</h2>
+            {remaining.map((article) => (
+              <article key={article.id}>
+                <Link href={`/blog/${article.slug}`}>
+                  <img
+                    src={article.image}
+                    alt={article.title}
+                  />
+                </Link>
+                <div>
+                  <h3>
+                    <Link href={`/blog/${article.slug}`}>{article.title}</Link>
+                  </h3>
+                  <p>{article.summary}</p>
+                  <time dateTime={article.createdAt}>
+                    {articleDate(article.createdAt)}
+                  </time>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+        {!articles.length && <p>Chưa có bài viết được xuất bản.</p>}
         {total > 1 && (
           <nav
             className="blog-pagination"

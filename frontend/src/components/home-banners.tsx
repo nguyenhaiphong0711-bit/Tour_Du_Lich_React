@@ -35,14 +35,23 @@ export function HomeBannerRail({ banners }: { banners: BannerSlide[] }) {
       <Swiper
         modules={[Autoplay, Pagination]}
         direction="vertical"
-        slidesPerView={1}
+        slidesPerView={Math.min(3, vertical.length)}
+        spaceBetween={12}
+        breakpoints={{
+          0: { direction: "horizontal", slidesPerView: 1.5 },
+          768: {
+            direction: "vertical",
+            slidesPerView: Math.min(3, vertical.length)
+          }
+        }}
         autoplay={
-          vertical.length > 1
+          vertical.length > 3
             ? { delay: 4000, disableOnInteraction: false }
             : false
         }
-        pagination={vertical.length > 1 ? { clickable: true } : false}
-        loop={vertical.length > 1}
+        pagination={vertical.length > 3 ? { clickable: true } : false}
+        loop={false}
+        rewind={vertical.length > 3}
       >
         {vertical.map((item) => (
           <SwiperSlide key={item.id}>
