@@ -177,3 +177,32 @@ test("Quản lý banner kiểm tra quyền, liên kết và trạng thái hiển
   assert.equal(hidden.body.data.banners.length, 0);
   await request(app).patch(`/api/v1/admin/banner/delete/${id}`).set("Cookie", bannerCookie).send({}).expect(200);
 });
+
+test("Tin tức chỉ xuất bản bài hoạt động và bảo vệ CRUD", async () => {
+  const role = await Role.create({ name: "Quản lý tin", permissions: ["setting-manage"] });
+  const account = await Account.create({
+    fullName: "Quản trị tin", email: "article@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const articleCookie = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const payload = {
+    title: "Khám phá Đà Lạt", summary: "Gợi ý lịch trình cuối tuần",
+    image: "/assets/images/blog-1.jpg", content: "<p>Nội dung</p><script>alert(1)</script>", status: "inactive"
+  };
+  await request(app).post("/api/v1/admin/blog/create").send(payload).expect(401);
+  await request(app).post("/api/v1/admin/blog/create").set("Cookie", cookie).send(payload).expect(403);
+  await request(app).post("/api/v1/admin/blog/create").set("Cookie", articleCookie).send(payload).expect(200);
+  const list = await request(app).get("/api/v1/admin/blog/list").set("Cookie", articleCookie).expect(200);
+  const article = list.body.data.articles[0];
+  await request(app).get(`/api/v1/blog/${article.slug}`).expect(404);
+  await request(app).patch(`/api/v1/admin/blog/edit/${article.id}`).set("Cookie", articleCookie)
+    .send({ ...payload, status: "active" }).expect(200);
+  const detail = await request(app).get(`/api/v1/blog/${article.slug}`).expect(200);
+  assert.equal(detail.body.data.article.content, "<p>Nội dung</p>");
+  const home = await request(app).get("/api/v1/").expect(200);
+  assert.equal(home.body.data.articleList[0].slug, article.slug);
+  await request(app).patch(`/api/v1/admin/blog/delete/${article.id}`).set("Cookie", articleCookie).send({}).expect(200);
+  await request(app).get(`/api/v1/blog/${article.slug}`).expect(404);
+});

@@ -6,6 +6,11 @@ const categoryHelper = require("../../helpers/category.helper");
 const tourHelper = require("../../helpers/tour.helper");
 
 module.exports.home = async (req: TourRequest, res: TourResponse) => {
+  const Article = require("../../models/article.model");
+  const articleList = await Article.find({ deleted: false, status: "active" })
+    .select("title slug summary image createdAt")
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(5);
   const banners = await require("../../helpers/banner.helper").homeBanners();
   const find = await tourHelper.visibleFilter();
 
@@ -81,6 +86,7 @@ module.exports.home = async (req: TourRequest, res: TourResponse) => {
   responseHelper.page(req, res, "client/pages/home", {
     pageTitle: "Trang chủ",
     banners,
+    articleList,
     tourListSection2: tourListSection2,
     categorySections: categorySections
   });

@@ -73,7 +73,22 @@ export interface BannerSlide {
   placement: "horizontal" | "vertical";
   href: string;
 }
+export interface Article {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  image: string;
+  content?: string;
+  status: "active" | "inactive";
+  createdAt: string;
+  updatedAt?: string;
+}
 export interface PageData {
+  article?: Article | null;
+  articles?: Article[];
+  articleList?: Article[];
+
   banners?: BannerSlide[];
   bannerList?: Banner[];
   bannerTours?: (Entity & { images?: string[] })[];

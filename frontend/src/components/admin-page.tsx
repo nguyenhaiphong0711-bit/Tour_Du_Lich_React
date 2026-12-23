@@ -16,6 +16,7 @@ import PageState from "./page-state";
 
 import OrderDetail from "./order-detail";
 import BannerManager from "./banner-manager";
+import { ArticleAdminList, ArticleForm } from "./article-admin";
 
 export default function AdminPage({ path }: { path: string }) {
   const router = useRouter();
@@ -103,6 +104,11 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "blog/list": [
+      "Quản lý tin tức",
+      "Thêm và cập nhật bài viết hiển thị trên blog."
+    ],
+    "blog/create": ["Thêm bài viết", "Soạn nội dung và chọn ảnh đại diện."],
     "banner/list": [
       "Quản lý banner",
       "Sắp xếp banner trang chủ và liên kết đến tour, danh mục hoặc ưu đãi."
@@ -169,13 +175,14 @@ export default function AdminPage({ path }: { path: string }) {
   const config = listConfig[resource];
   const isList = path.endsWith("list") || path.endsWith("trash");
   const isForm =
-    path.includes("/create") ||
-    path.includes("/edit") ||
-    [
-      "setting/website-info",
-      "setting/branding",
-      "profile/change-password"
-    ].includes(path);
+    !path.startsWith("blog/") &&
+    (path.includes("/create") ||
+      path.includes("/edit") ||
+      [
+        "setting/website-info",
+        "setting/branding",
+        "profile/change-password"
+      ].includes(path));
   const mutate = async (url: string, body = {}, method = "PATCH") => {
     try {
       const result = await api(url, { method, body: JSON.stringify(body) });
@@ -282,6 +289,18 @@ export default function AdminPage({ path }: { path: string }) {
               </div>
             </div>
             {path === "dashboard" && <AdminDashboard data={data} />}
+            {path === "blog/list" && (
+              <ArticleAdminList
+                data={data}
+                remove={(id) => mutate(`/admin/blog/delete/${id}`)}
+              />
+            )}
+            {(path === "blog/create" || path.startsWith("blog/edit/")) && (
+              <ArticleForm
+                key={path}
+                article={data.article || null}
+              />
+            )}
             {path === "banner/list" && (
               <BannerManager
                 data={data}

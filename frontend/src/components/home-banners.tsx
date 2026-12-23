@@ -7,13 +7,8 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-export default function HomeBanners({ banners }: { banners: BannerSlide[] }) {
-  const horizontal = banners.filter((item) => item.placement === "horizontal");
-  const vertical = banners.filter((item) => item.placement === "vertical");
-  if (!banners.length) {
-    return null;
-  }
-  const slide = (item: BannerSlide) => (
+function BannerImage({ item }: { item: BannerSlide }) {
+  return (
     <Link
       className="home-banner-link"
       href={item.href}
@@ -25,56 +20,68 @@ export default function HomeBanners({ banners }: { banners: BannerSlide[] }) {
       <span>{item.title}</span>
     </Link>
   );
+}
+
+export function HomeBannerRail({ banners }: { banners: BannerSlide[] }) {
+  const vertical = banners.filter((item) => item.placement === "vertical");
+  if (!vertical.length) {
+    return null;
+  }
+  return (
+    <aside
+      className="home-banner-rail"
+      aria-label="Banner dọc"
+    >
+      <Swiper
+        modules={[Autoplay, Pagination]}
+        direction="vertical"
+        slidesPerView={1}
+        autoplay={
+          vertical.length > 1
+            ? { delay: 4000, disableOnInteraction: false }
+            : false
+        }
+        pagination={vertical.length > 1 ? { clickable: true } : false}
+        loop={vertical.length > 1}
+      >
+        {vertical.map((item) => (
+          <SwiperSlide key={item.id}>
+            <BannerImage item={item} />
+          </SwiperSlide>
+        ))}
+      </Swiper>
+    </aside>
+  );
+}
+
+export function HomeBannerHorizontal({ banners }: { banners: BannerSlide[] }) {
+  const horizontal = banners.filter((item) => item.placement === "horizontal");
+  if (!horizontal.length) {
+    return null;
+  }
   return (
     <section
-      className="home-banners"
+      className="home-banner-horizontal"
       aria-label="Banner quảng cáo"
     >
-      <div
-        className={`container home-banner-layout${vertical.length ? "" : " no-vertical"}`}
+      <Swiper
+        modules={[Autoplay, Navigation, Pagination]}
+        slidesPerView={1}
+        autoplay={
+          horizontal.length > 1
+            ? { delay: 5000, disableOnInteraction: false }
+            : false
+        }
+        navigation={horizontal.length > 1}
+        pagination={horizontal.length > 1 ? { clickable: true } : false}
+        loop={horizontal.length > 1}
       >
-        {!!vertical.length && (
-          <div className="home-banner-vertical">
-            <Swiper
-              modules={[Autoplay, Pagination]}
-              direction="vertical"
-              slidesPerView={Math.min(2, vertical.length)}
-              spaceBetween={10}
-              autoplay={
-                vertical.length > 2
-                  ? { delay: 4000, disableOnInteraction: false }
-                  : false
-              }
-              pagination={vertical.length > 2 ? { clickable: true } : false}
-              loop={vertical.length > 2}
-            >
-              {vertical.map((item) => (
-                <SwiperSlide key={item.id}>{slide(item)}</SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        )}
-        {!!horizontal.length && (
-          <div className="home-banner-horizontal">
-            <Swiper
-              modules={[Autoplay, Navigation, Pagination]}
-              slidesPerView={1}
-              autoplay={
-                horizontal.length > 1
-                  ? { delay: 5000, disableOnInteraction: false }
-                  : false
-              }
-              navigation={horizontal.length > 1}
-              pagination={horizontal.length > 1 ? { clickable: true } : false}
-              loop={horizontal.length > 1}
-            >
-              {horizontal.map((item) => (
-                <SwiperSlide key={item.id}>{slide(item)}</SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        )}
-      </div>
+        {horizontal.map((item) => (
+          <SwiperSlide key={item.id}>
+            <BannerImage item={item} />
+          </SwiperSlide>
+        ))}
+      </Swiper>
     </section>
   );
 }
