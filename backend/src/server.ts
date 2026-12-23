@@ -1,6 +1,7 @@
 import { readEnvironment } from "./config/env";
 import mongoose from "mongoose";
 import { createApp } from "./app";
+import { attachChat } from "./chat-socket";
 
 const database = require("../config/database.config");
 const booking = require("../helpers/booking.helper");
@@ -15,6 +16,7 @@ export const start = async () => {
   const server = app.listen(env.PORT, () => {
     console.log(`API đang chạy ở cổng ${env.PORT}`);
   });
+  const chatIo = attachChat(server, app);
   let running = false;
   const timer = setInterval(async () => {
     if(running) {
@@ -32,7 +34,7 @@ export const start = async () => {
   timer.unref();
   const stop = () => {
     clearInterval(timer);
-    server.close(() => {
+    chatIo.close(() => {
       void mongoose.disconnect().then(() => process.exit(0));
     });
   };

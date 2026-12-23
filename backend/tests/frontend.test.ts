@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { chromium } from "playwright";
 import { createApp } from "../src/app";
+import { attachChat } from "../src/chat-socket";
 
 const Tour = require("../models/tour.model");
 const Category = require("../models/category.model");
@@ -27,6 +28,7 @@ const dbPath = await mkdtemp(path.join(process.cwd(), ".test-db-fe-"));
 let mongo: MongoMemoryReplSet | undefined;
 let frontend: ChildProcess | undefined;
 let server: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
+let chatIo: ReturnType<typeof attachChat> | undefined;
 let legacyServer: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
@@ -61,7 +63,9 @@ try {
   require("../helpers/mail.helper").sendMail = async (_email: string, _title: string, content: string) => {
     latestOtp = content.match(/>([0-9]{6})<\//)?.[1] || "";
   };
-  server = createApp().listen(5000, "0.0.0.0");
+  const apiApp = createApp();
+  server = apiApp.listen(5000, "0.0.0.0");
+  chatIo = attachChat(server, apiApp);
   await once(server, "listening");
   legacyServer = require("../app").listen(5001, "0.0.0.0");
   await once(legacyServer!, "listening");
@@ -115,7 +119,7 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.context().route("https://fonts.googleapis.com/**", route => route.abort());
   await page.context().route("https://sp.tinymce.com/**", route => route.fulfill({ status: 204 }));
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack || String(error)));
   page.on("console", message => {
     if(message.type() === "error" && /hydrat|didn.t match|server.rendered HTML/i.test(message.text())) {
       hydrationWarnings.push(message.text());
@@ -124,6 +128,25 @@ try {
   console.log("Kiểm tra trang chủ");
   await page.goto("http://127.0.0.1:3000/");
   await page.getByRole("heading", { name: /Một hành trình mới đang chờ bạn/ }).waitFor();
+  await page.getByRole("button", { name: "Mở chat tư vấn" }).click();
+  await page.getByRole("textbox", { name: "Tin nhắn" }).fill("Tư vấn Hà Giang giúp tôi");
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page.getByText("Tư vấn Hà Giang giúp tôi").waitFor();
+  const chatContext = await browser.newContext();
+  const staffLogin = await chatContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
+    data: { email: "browser@example.com", password: "Password@123", rememberPassword: false }
+  });
+  assert.equal(staffLogin.status(), 200);
+  const chatPage = await chatContext.newPage();
+  await chatPage.goto("http://127.0.0.1:3000/admin/chat/list");
+  await chatPage.getByRole("button", { name: /Tư vấn Hà Giang giúp tôi/ }).click();
+  await chatPage.getByRole("textbox", { name: "Trả lời khách hàng" }).fill("Em gửi lịch trình ngay ạ");
+  await chatPage.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page.getByText("Em gửi lịch trình ngay ạ").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Thu nhỏ chat" }).click();
+  await chatContext.close();
+  console.log("PASS: Khách và nhân viên trao đổi chat trên hai trình duyệt.");
+
   await page.evaluate(({ tourId, locationFrom }) => localStorage.setItem("tour-cart", JSON.stringify([{ tourId, locationFrom, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, checked: false }])), { tourId: otherTour.id, locationFrom: city.id });
   await page.getByRole("link", { name: /Hành trình Hà Giang/ }).first().click();
   await page.getByRole("heading", { name: "Hành trình Hà Giang", exact: true, level: 1 }).waitFor();
@@ -470,7 +493,7 @@ try {
   assert.equal(overflow, false);
   const authContext = await browser.newContext();
   const authPage = await authContext.newPage();
-  authPage.on("pageerror", error => errors.push(error.message));
+  authPage.on("pageerror", error => errors.push(error.stack || String(error)));
   await authPage.goto("http://127.0.0.1:3000/admin/account/register");
   await authPage.getByLabel("Họ tên", { exact: true }).fill("Khách đăng ký thử");
   await authPage.getByLabel("Email", { exact: true }).fill("register-ui@example.com");
@@ -576,8 +599,8 @@ try {
   console.log("PASS: Banner hai bên trang tin và bài viết có liên kết, không tràn trên mobile.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
   assert.equal(callback.status(), 303);
-  server.closeAllConnections();
-  await new Promise<void>(resolve => server!.close(() => resolve()));
+  await new Promise<void>(resolve => chatIo!.close(() => resolve()));
+  chatIo = undefined;
   server = undefined;
   const unavailable = await page.request.get("http://127.0.0.1:3000/api/v1/admin/dashboard");
   assert.equal(unavailable.status(), 502);
@@ -605,6 +628,10 @@ try {
     const timer = setTimeout(() => frontend?.kill("SIGKILL"), 10000);
     await exited;
     clearTimeout(timer);
+  }
+  if(chatIo) {
+    await new Promise<void>(resolve => chatIo!.close(() => resolve()));
+    server = undefined;
   }
   if(server) {
     server.closeAllConnections();

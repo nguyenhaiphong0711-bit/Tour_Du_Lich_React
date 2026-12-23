@@ -57,6 +57,7 @@ export const createApp = () => {
   app.get("/api/v1/site", setting.websiteInfo, categories.list, cities.list, (req, res) => {
     res.json({ code: "success", data: contextDto(res.locals) });
   });
+  app.use("/api/v1/chat", require("../routes/client/chat.route"));
   app.use("/api/v1/reviews", require("../routes/client/review.route"));
   app.get("/api/v1/news-banners", async (req, res) => {
     const banners = await require("../helpers/banner.helper").newsBanners();

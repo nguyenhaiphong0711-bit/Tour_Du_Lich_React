@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api-client";
 import { listConfig, menu } from "@/lib/admin-config";
 import type { PageData, AdminOrder, PaymentRecord } from "@/types/api";
 import AdminChrome from "./admin-chrome";
+import ChatAdmin from "./chat-admin";
 import Icon from "./icon";
 import AdminForm from "./admin-form";
 import AuthForm from "./auth-form";
@@ -105,6 +106,10 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "chat/list": [
+      "Chat khách hàng",
+      "Trao đổi trực tiếp với khách trên website."
+    ],
     "review/list": [
       "Đánh giá và bình luận",
       "Xem phản hồi của khách theo danh mục, tour và bài viết."
@@ -293,6 +298,7 @@ export default function AdminPage({ path }: { path: string }) {
                   )}
               </div>
             </div>
+            {path === "chat/list" && <ChatAdmin initial={data.conversations} />}
             {path === "dashboard" && <AdminDashboard data={data} />}
             {path === "review/list" && (
               <ReviewAdmin

@@ -18,6 +18,7 @@ const groups = [
   {
     label: "CÔNG CỤ",
     items: [
+      ["chat/list", "Chat khách hàng", "setting-manage", "mail"],
       ["blog/list", "Tin tức mới", "setting-manage", "layers"],
       ["review/list", "Đánh giá và bình luận", "setting-manage", "mail"],
       ["banner/list", "Quản lý banner", "setting-manage", "layers"],

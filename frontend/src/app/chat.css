@@ -1,0 +1,271 @@
+.tour-chat-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: Arial, sans-serif;
+  color: #202039;
+}
+.tour-chat-widget button,
+.tour-chat-inbox button {
+  cursor: pointer;
+  font: inherit;
+}
+.tour-chat-toggle {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: #4502c7;
+  color: white;
+  font-size: 23px !important;
+  box-shadow: 0 4px 18px #35127645;
+}
+.tour-chat-dot {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #ef4444;
+}
+.tour-chat-panel {
+  width: min(360px, calc(100vw - 32px));
+  height: min(470px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e5e0ef;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 8px 32px #25203b30;
+}
+.tour-chat-header,
+.tour-chat-thread > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+.tour-chat-header {
+  background: #4502c7;
+  color: white;
+}
+.tour-chat-header strong,
+.tour-chat-header span,
+.tour-chat-thread > header small {
+  display: block;
+}
+.tour-chat-header span,
+.tour-chat-thread > header small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.tour-chat-header button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 26px;
+}
+.tour-chat-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  background: #f8f7fb;
+}
+.tour-chat-welcome {
+  margin: 0;
+  color: #625b73;
+  font-size: 14px;
+}
+.tour-chat-bubble {
+  max-width: 82%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #ece8f5;
+  color: #272038;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.tour-chat-bubble small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: .75;
+}
+.tour-chat-widget .tour-chat-bubble.visitor,
+.tour-chat-inbox .tour-chat-bubble.staff {
+  align-self: flex-end;
+  background: #4502c7;
+  color: white;
+}
+.tour-chat-compose {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #e5e0ef;
+  background: white;
+}
+.tour-chat-compose input,
+.tour-chat-sidebar input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #d9d5e3;
+  border-radius: 9px;
+  background: white;
+  color: #202039;
+  font: inherit;
+}
+.tour-chat-compose button {
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 9px;
+  background: #4502c7;
+  color: white;
+}
+.tour-chat-compose button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.tour-chat-error {
+  margin: 0;
+  padding: 8px 12px;
+  color: #a42621;
+  background: #fff1f0;
+  font-size: 13px;
+}
+.tour-chat-inbox {
+  display: grid;
+  grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
+  min-height: 480px;
+  height: min(68vh, 740px);
+  overflow: hidden;
+  border: 1px solid #e0e3eb;
+  border-radius: 14px;
+  background: white;
+  color: #202039;
+}
+.tour-chat-sidebar,
+.tour-chat-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.tour-chat-sidebar {
+  border-right: 1px solid #e0e3eb;
+}
+.tour-chat-sidebar h2 {
+  margin: 16px 14px 10px;
+  font-size: 18px;
+}
+.tour-chat-sidebar input {
+  flex: none;
+  margin: 0 14px 12px;
+}
+.tour-chat-conversations {
+  overflow-y: auto;
+}
+.tour-chat-conversations > p {
+  padding: 12px;
+  color: #625b73;
+}
+.tour-chat-conversations > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-top: 1px solid #eeeef3;
+  background: white;
+  text-align: left;
+  color: inherit;
+}
+.tour-chat-conversations > button.active {
+  background: #eeeaff;
+}
+.tour-chat-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e9e2fc;
+  color: #4502c7;
+}
+.tour-chat-preview {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.tour-chat-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-chat-preview small {
+  color: #696477;
+}
+.tour-chat-count {
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: #4502c7;
+  color: white;
+  font-size: 12px;
+}
+.tour-chat-thread > header {
+  align-items: flex-start;
+  flex-direction: column;
+  border-bottom: 1px solid #e0e3eb;
+  overflow-wrap: anywhere;
+}
+.tour-chat-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 20px;
+  color: #696477;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .tour-chat-widget {
+    right: 16px;
+    bottom: 16px;
+  }
+  .tour-chat-inbox {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .tour-chat-sidebar {
+    max-height: 220px;
+    border-right: 0;
+    border-bottom: 1px solid #e0e3eb;
+  }
+  .tour-chat-thread {
+    min-height: 350px;
+    max-height: 480px;
+  }
+}
+/* Giữ nút liên hệ và nút chat không che nhau. */
+.original-client:has(.tour-chat-widget) .box-contact {
+  bottom: 96px;
+}
+.original-client:has(.tour-chat-panel) .box-contact {
+  display: none;
+}

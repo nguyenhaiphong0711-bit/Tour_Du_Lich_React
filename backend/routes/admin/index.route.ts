@@ -15,6 +15,7 @@ const uploadRoutes = require("./upload.route");
 
 const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
+router.use('/chat', authMiddleware.verifyToken, require('./chat.route'))
 router.use('/account', accountRoutes)
 router.use('/dashboard', authMiddleware.verifyToken, dashboardRoutes)
 router.use('/review', authMiddleware.verifyToken, require('./review.route'))

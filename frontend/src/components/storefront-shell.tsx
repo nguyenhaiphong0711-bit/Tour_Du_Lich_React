@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { Entity, PageData } from "@/types/api";
 import Newsletter from "./newsletter";
 import CartLink from "./cart-link";
+import ChatWidget from "./chat-widget";
 function Categories({ items }: { items: Entity[] }) {
   return (
     <>
@@ -167,6 +168,7 @@ export default function StorefrontShell({
           )}
         </div>
       )}
+      <ChatWidget />
     </div>
   );
 }

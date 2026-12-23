@@ -4,6 +4,7 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./original-admin.css";
 import "./original-client.css";
 import "./globals.css";
+import "./chat.css";
 export const metadata: Metadata = {
   title: { default: "Tour Du Lịch", template: "%s | Tour Du Lịch" }
 };
