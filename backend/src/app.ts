@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { publicData } from "./helpers/response";
 import { accountDto, contextDto } from "./helpers/dto";
+import { getBrandingImage } from "../helpers/branding-image.helper";
 
 const clientRoutes = require("../routes/client/index.route");
 const adminRoutes = require("../routes/admin/index.route");
@@ -49,6 +50,7 @@ export const createApp = () => {
     res.json({ code: "success", data: { account: accountDto(res.locals.account), permissions: res.locals.permissions } });
   });
   app.use("/api/v1/admin", adminRoutes);
+  app.get("/api/v1/branding/logo/:id", getBrandingImage);
   const setting = require("../middlewares/client/setting.middleware");
   const categories = require("../middlewares/client/category.middleware");
   const cities = require("../middlewares/client/city.middleware");

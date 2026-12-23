@@ -15,6 +15,7 @@ const bcrypt = require("bcryptjs");
 const AccountAdmin = require("../../models/account-admin.model");
 const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
+const { saveBrandingImage } = require("../../helpers/branding-image.helper");
 
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
   responseHelper.page(req, res, "admin/pages/setting-list", {
@@ -598,7 +599,12 @@ module.exports.brandingPatch = async (req: TourRequest, res: TourResponse) => {
   let logo = record?.logo || "";
 
   if(req.file) {
-    logo = req.file.path;
+    const file = req.file as unknown as { buffer: Buffer; mimetype: string };
+    const saved = await saveBrandingImage(file.buffer, file.mimetype);
+    if (!saved) {
+      return res.status(400).json({ code: "error", message: "Nội dung ảnh logo không hợp lệ." });
+    }
+    logo = saved;
   } else if(req.body.clearLogo === "true") {
     logo = "";
   } else {

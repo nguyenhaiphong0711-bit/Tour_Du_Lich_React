@@ -9,6 +9,11 @@ const settingController = require("../../controllers/admin/setting.controller");
 const multer = require('multer');
 const cloudinaryHelper = require("../../helpers/cloudinary.helper");
 const upload = multer(cloudinaryHelper.options);
+const logoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: cloudinaryHelper.options.fileFilter
+});
 
 router.get('/list', settingController.list)
 
@@ -17,31 +22,17 @@ router.get('/branding', settingController.branding)
 router.patch(
   '/branding',
   (req, res, next) => {
-    upload.single('logo')(req, res, (error) => {
+    logoUpload.single('logo')(req, res, (error) => {
       if (!error) {
         return next();
       }
       const invalidFile = error instanceof multer.MulterError ||
         error.message === "Chỉ chấp nhận ảnh JPG, PNG, WebP hoặc GIF.";
-      const detail = String(error.message || "");
-      const networkError = /timeout|timed out|ENOTFOUND|ECONN|EAI_AGAIN|proxy|socket|network/i.test(detail);
-      const authError = /invalid.*(key|signature|cloud)|must supply|unauthorized|authentication/i.test(detail) ||
-        error.http_code === 401 || error.http_code === 403;
-      if (!invalidFile) {
-        console.error("[logo upload]", {
-          category: networkError ? "network" : authError ? "credentials" : "cloudinary",
-          status: error.http_code || undefined
-        });
-      }
       return res.status(invalidFile ? 400 : 502).json({
         code: "error",
         message: invalidFile
           ? "Logo phải là JPG, PNG, WebP hoặc GIF, tối đa 5 MB."
-          : networkError
-            ? "Backend không kết nối được Cloudinary. Kiểm tra mạng, DNS hoặc proxy rồi thử lại."
-            : authError
-              ? "Cloudinary từ chối xác thực. Kiểm tra CLOUDINARY_NAME, CLOUDINARY_API_KEY và CLOUDINARY_API_SECRET trong backend/.env."
-              : "Cloudinary không tải được logo. Xem log [logo upload] của backend để kiểm tra."
+          : "Không thể nhận ảnh logo. Vui lòng thử lại."
       });
     });
   },

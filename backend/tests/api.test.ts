@@ -216,31 +216,20 @@ test("Logo trang chủ lưu ảnh tải lên và trả về cho storefront", asy
   const login = await request(app).post("/api/v1/admin/account/login")
     .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
   const logoCookie = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
-  const cloudinary = require("cloudinary").v2;
-  const originalUpload = cloudinary.uploader.upload_stream;
-  cloudinary.uploader.upload_stream = (_options, callback) => {
-    const { Writable } = require("node:stream");
-    return new Writable({
-      write(_chunk, _encoding, next) { next(); },
-      final(next) {
-        next();
-        callback(null, { secure_url: "https://example.com/logo.png", public_id: "test-logo", bytes: 8 });
-      }
-    });
-  };
-  try {
-    await request(app).patch("/api/v1/admin/setting/branding").set("Cookie", logoCookie)
-      .attach("logo", Buffer.from("testlogo"), { filename: "logo.png", contentType: "image/png" })
-      .expect(200);
-    const site = await request(app).get("/api/v1/site").expect(200);
-    assert.equal(site.body.data.settingWebsiteInfo.logo, "https://example.com/logo.png");
-    const branding = await request(app).get("/api/v1/admin/setting/branding").set("Cookie", logoCookie).expect(200);
-    assert.equal(branding.body.data.record.logo, "https://example.com/logo.png");
-    await request(app).patch("/api/v1/admin/setting/branding").set("Cookie", logoCookie)
-      .field("clearLogo", "true").expect(200);
-    const cleared = await request(app).get("/api/v1/site").expect(200);
-    assert.equal(cleared.body.data.settingWebsiteInfo.logo, "");
-  } finally {
-    cloudinary.uploader.upload_stream = originalUpload;
-  }
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+  await request(app).patch("/api/v1/admin/setting/branding").set("Cookie", logoCookie)
+    .attach("logo", png, { filename: "logo.png", contentType: "image/png" }).expect(200);
+  const site = await request(app).get("/api/v1/site").expect(200);
+  const logo = site.body.data.settingWebsiteInfo.logo;
+  assert.match(logo, /^\/api\/v1\/branding\/logo\/[a-f0-9]{24}$/);
+  const image = await request(app).get(logo).expect(200).expect("Content-Type", /image\/png/);
+  assert.deepEqual(image.body, png);
+  const branding = await request(app).get("/api/v1/admin/setting/branding").set("Cookie", logoCookie).expect(200);
+  assert.equal(branding.body.data.record.logo, logo);
+  await request(app).patch("/api/v1/admin/setting/branding").set("Cookie", logoCookie)
+    .attach("logo", Buffer.from("not an image"), { filename: "logo.png", contentType: "image/png" }).expect(400);
+  await request(app).patch("/api/v1/admin/setting/branding").set("Cookie", logoCookie)
+    .field("clearLogo", "true").expect(200);
+  const cleared = await request(app).get("/api/v1/site").expect(200);
+  assert.equal(cleared.body.data.settingWebsiteInfo.logo, "");
 });
