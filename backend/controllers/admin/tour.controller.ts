@@ -557,95 +557,62 @@ module.exports.destroyDelete = async (req: TourRequest, res: TourResponse) => {
 }
 
 module.exports.changeMultiPatch = async (req: TourRequest, res: TourResponse) => {
-  try {
-    const {
-      value,
-      ids
-    } = req.body;
-    const action = ["active", "inactive"].includes(value) ? "edit" : ["undo"].includes(value) ?
-      "trash" : "delete";
-    if(!req.permissions.includes("tour-" + action)) {
-      return res.status(403)
-        .json({
-          code: "error",
-          message: "Không có quyền!"
-        });
-    }
-    if(!Array.isArray(ids) || !ids.length || ids.length > 100 || ids.some(id => !
-        /^[a-f0-9]{24}$/i.test(id))) {
-      return res.status(400)
-        .json({
-          code: "error",
-          message: "Chọn từ 1 đến 100 bản ghi hợp lệ."
-        });
-    }
-
-    switch(value) {
-      case "active":
-      case "inactive":
-        await Tour.updateMany({
-          _id: {
-            $in: ids
-          }
-        }, {
-          status: value
-        })
-        res.json({
-          code: "success",
-          message: "Đổi trạng thái thành công!"
-        })
-        break;
-      case "delete":
-        await Tour.updateMany({
-          _id: {
-            $in: ids
-          }
-        }, {
-          deleted: true,
-          deletedAt: Date.now(),
-          deletedBy: req.account.id
-        })
-        res.json({
-          code: "success",
-          message: "Đã xóa thành công!"
-        })
-        break;
-      case "undo":
-        await Tour.updateMany({
-          _id: {
-            $in: ids
-          }
-        }, {
-          deleted: false
-        })
-        res.json({
-          code: "success",
-          message: "Đã khôi phục thành công!"
-        })
-        break;
-      case "destroy":
-        await Tour.deleteMany({
-          _id: {
-            $in: ids
-          },
-          deleted: true
-        })
-        res.json({
-          code: "success",
-          message: "Đã xóa vĩnh viễn!"
-        })
-        break;
-      default:
-        res.json({
-          code: "error",
-          message: "Dữ liệu không hợp lệ!"
-        })
-        break;
-    }
-  } catch (error) {
-    res.json({
+  const { value, ids } = req.body;
+  const actions: Record<string, string> = { active: "edit", inactive: "edit", delete: "delete", undo: "trash", destroy: "delete" };
+  if(typeof value !== "string" || !Object.hasOwn(actions, value)) {
+    return res.status(400).json({
       code: "error",
-      message: "Dữ liệu không hợp lệ!"
-    })
+      message: "Thao tác không hợp lệ."
+    });
   }
-}
+  if(!req.permissions.includes("tour-" + actions[value])) {
+    return res.status(403).json({
+      code: "error",
+      message: "Không có quyền!"
+    });
+  }
+  if(!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+    ids.some(id => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))) {
+    return res.status(400).json({
+      code: "error",
+      message: "Chọn từ 1 đến 100 bản ghi hợp lệ."
+    });
+  }
+  try {
+    const filter = {
+      _id: { $in: ids },
+      deleted: value === "undo" || value === "destroy" ? true : { $ne: true }
+    };
+    let result;
+    if(value === "active" || value === "inactive") {
+      result = await Tour.updateMany(filter, { status: value });
+    } else if(value === "delete") {
+      result = await Tour.updateMany(filter, {
+        deleted: true,
+        deletedAt: new Date(),
+        deletedBy: req.account.id
+      });
+    } else if(value === "undo") {
+      result = await Tour.updateMany(filter, { deleted: false });
+    } else if(value === "destroy") {
+      result = await Tour.deleteMany(filter);
+    }
+    const count = result?.matchedCount ?? result?.deletedCount ?? 0;
+    if(!count) {
+      return res.status(404).json({
+        code: "error",
+        message: "Không tìm thấy tour phù hợp."
+      });
+    }
+    return res.json({
+      code: "success",
+      message: "Đã thực hiện thao tác.",
+      count
+    });
+  } catch (error) {
+    return res.status(500).json({
+      code: "error",
+      message: "Không thể thực hiện thao tác."
+    });
+  }
+};

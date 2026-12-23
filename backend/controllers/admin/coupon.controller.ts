@@ -69,6 +69,13 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
   });
 };
 module.exports.statusPatch = async (req: TourRequest, res: TourResponse) => {
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id)) {
+    return res.status(400)
+      .json({
+        code: "error",
+        message: "Mã định danh không hợp lệ."
+      });
+  }
   if(!["active", "inactive"].includes(req.body.status)) {
     return res.status(400)
       .json({
@@ -76,11 +83,18 @@ module.exports.statusPatch = async (req: TourRequest, res: TourResponse) => {
         message: "Trạng thái không hợp lệ."
       });
   }
-  await Coupon.updateOne({
+  const result = await Coupon.updateOne({
     _id: req.params.id
   }, {
     $set: pick(req.body, ["status"])
   });
+  if(!result.matchedCount) {
+    return res.status(404)
+      .json({
+        code: "error",
+        message: "Không tìm thấy mã giảm giá."
+      });
+  }
   res.json({
     code: "success",
     message: "Đã cập nhật."

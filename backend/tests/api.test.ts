@@ -233,3 +233,61 @@ test("Logo trang chủ lưu ảnh tải lên và trả về cho storefront", asy
   const cleared = await request(app).get("/api/v1/site").expect(200);
   assert.equal(cleared.body.data.settingWebsiteInfo.logo, "");
 });
+
+test("Đổi trạng thái mã giảm giá không báo thành công khi mã không tồn tại", async () => {
+  const role = await Role.create({ name: "Quản lý mã kiểm thử", permissions: ["coupon-manage"] });
+  const account = await Account.create({
+    fullName: "Quản trị mã", email: "coupon-status@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const token = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const missingId = new mongoose.Types.ObjectId().toString();
+  const missing = await request(app).patch(`/api/v1/admin/coupon/${missingId}`).set("Cookie", token)
+    .send({ status: "inactive" });
+  const invalid = await request(app).patch("/api/v1/admin/coupon/invalid").set("Cookie", token)
+    .send({ status: "inactive" });
+  assert.deepEqual([missing.status, invalid.status], [404, 400]);
+});
+
+test("API ảnh logo từ chối mã ảnh sai và ảnh không tồn tại", async () => {
+  await request(app).get("/api/v1/branding/logo/invalid").expect(404);
+  await request(app).get(`/api/v1/branding/logo/${new mongoose.Types.ObjectId()}`).expect(404);
+});
+
+test("Thao tác hàng loạt không báo thành công cho ID không tồn tại", async () => {
+  const role = await Role.create({
+    name: "Quản lý hàng loạt",
+    permissions: ["tour-edit", "category-edit"]
+  });
+  const account = await Account.create({
+    fullName: "Quản trị hàng loạt", email: "bulk-audit@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const token = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const id = new mongoose.Types.ObjectId().toString();
+  const statuses = [];
+  for (const resource of ["tour", "category"]) {
+    const response = await request(app).patch(`/api/v1/admin/${resource}/change-multi`)
+      .set("Cookie", token).send({ value: "active", ids: [id] });
+    statuses.push(response.status);
+  }
+  assert.deepEqual(statuses, [404, 404]);
+  const category = await Category.create({ name: "Danh mục hàng loạt", status: "active" });
+  const tour = await Tour.create({ name: "Tour hàng loạt", category: category.id, status: "active" });
+  for (const [resource, record] of [["tour", tour], ["category", category]] as const) {
+    const endpoint = `/api/v1/admin/${resource}/change-multi`;
+    const result = await request(app).patch(endpoint).set("Cookie", token)
+      .send({ value: "inactive", ids: [record.id] }).expect(200);
+    assert.equal(result.body.count, 1);
+    await request(app).patch(endpoint).set("Cookie", token)
+      .send({ value: "inactive", ids: ["invalid"] }).expect(400);
+    await request(app).patch(endpoint).set("Cookie", token)
+      .send({ value: "unknown", ids: [record.id] }).expect(400);
+  }
+  assert.equal((await Tour.findById(tour.id)).status, "inactive");
+  assert.equal((await Category.findById(category.id)).status, "inactive");
+});
