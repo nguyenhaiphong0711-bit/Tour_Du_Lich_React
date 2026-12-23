@@ -20,6 +20,9 @@ export interface AccountDto {
 export interface SiteDto {
   websiteName?: string;
   phone?: string;
+  facebookUrl?: string;
+  zaloUrl?: string;
+  supportPhone?: string;
   email?: string;
   address?: string;
   logo?: string;

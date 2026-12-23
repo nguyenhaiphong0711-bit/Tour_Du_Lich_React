@@ -38,6 +38,7 @@ const groups = [
     label: "QUẢN TRỊ HỆ THỐNG",
     items: [
       ["setting/branding", "Logo trang chủ", "setting-manage", "plane"],
+      ["setting/contact-links", "Liên kết tư vấn", "setting-manage", "mail"],
       [
         "setting/account-admin/list",
         "Tài khoản quản trị",

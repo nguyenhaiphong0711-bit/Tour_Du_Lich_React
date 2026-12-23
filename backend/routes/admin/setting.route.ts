@@ -39,6 +39,9 @@ router.patch(
   settingController.brandingPatch
 )
 
+router.get('/contact-links', require('../../controllers/admin/contact-links.controller').get);
+router.patch('/contact-links', require('../../controllers/admin/contact-links.controller').patch);
+
 router.get('/website-info', settingController.websiteInfo)
 
 router.patch(

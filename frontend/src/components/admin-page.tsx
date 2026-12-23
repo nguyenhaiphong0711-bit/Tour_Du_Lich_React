@@ -9,6 +9,7 @@ import AdminChrome from "./admin-chrome";
 import ChatAdmin from "./chat-admin";
 import TravelAdmin from "./travel-admin";
 import GuidePortal from "./guide-portal";
+import ContactLinksForm from "./contact-links-form";
 import BusinessManagement from "./business-management";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
@@ -205,6 +206,10 @@ export default function AdminPage({ path }: { path: string }) {
       "Danh mục tour",
       "Sắp xếp hành trình theo hệ thống danh mục do bạn tạo."
     ],
+    "setting/contact-links": [
+      "Liên kết tư vấn",
+      "Quản lý Facebook, Zalo và số gọi nhanh trên website."
+    ],
     "setting/list": [
       "Cài đặt hệ thống",
       "Quản lý website, tài khoản và nhóm quyền."
@@ -340,6 +345,18 @@ export default function AdminPage({ path }: { path: string }) {
                   )}
               </div>
             </div>
+            {path === "setting/contact-links" && (
+              <ContactLinksForm
+                initial={
+                  data.contactLinks as {
+                    facebookUrl: string;
+                    zaloUrl: string;
+                    supportPhone: string;
+                  }
+                }
+                refresh={(message) => void load(message)}
+              />
+            )}
             {path === "business/list" && (
               <BusinessManagement
                 initial={

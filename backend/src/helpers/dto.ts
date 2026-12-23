@@ -24,7 +24,7 @@ export const accountDto = (value: unknown): AccountDto => {
 
 export const siteDto = (value: unknown): SiteDto => {
   return stringFields(value, [
-    "websiteName", "phone", "email", "address", "logo", "favicon", "categoryIdSection4",
+    "websiteName", "phone", "facebookUrl", "zaloUrl", "supportPhone", "email", "address", "logo", "favicon", "categoryIdSection4",
     "bankName", "bankAccountName", "bankAccountNumber"
   ] as const);
 };

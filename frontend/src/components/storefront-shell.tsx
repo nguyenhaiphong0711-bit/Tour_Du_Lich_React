@@ -154,27 +154,11 @@ export default function StorefrontShell({
           </div>
         </div>
       </footer>
-      {(site?.phone || site?.email) && (
-        <div className="box-contact">
-          {site.phone && (
-            <a
-              href={`tel:${site.phone}`}
-              aria-label="Gọi tư vấn"
-            >
-              <i className="fa-solid fa-phone" />
-            </a>
-          )}
-          {site.email && (
-            <a
-              href={`mailto:${site.email}`}
-              aria-label="Gửi email"
-            >
-              <i className="fa-solid fa-envelope" />
-            </a>
-          )}
-        </div>
-      )}
-      <ChatWidget />
+      <ChatWidget
+        facebookUrl={site?.facebookUrl}
+        zaloUrl={site?.zaloUrl}
+        phone={site?.supportPhone ?? site?.phone}
+      />
     </div>
   );
 }

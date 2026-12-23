@@ -11,7 +11,15 @@ import {
 
 const storageKey = "tour-chat-visitor";
 
-export default function ChatWidget() {
+export default function ChatWidget({
+  facebookUrl,
+  zaloUrl,
+  phone
+}: {
+  facebookUrl?: string;
+  zaloUrl?: string;
+  phone?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -137,6 +145,53 @@ export default function ChatWidget() {
       className="tour-chat-widget"
       aria-label="Chat tư vấn"
     >
+      {!open && (
+        <nav
+          className="tour-contact-links"
+          aria-label="Liên hệ nhanh"
+        >
+          {facebookUrl?.startsWith("https://") && (
+            <a
+              className="contact-facebook"
+              href={facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Liên hệ Facebook"
+              title="Facebook"
+            >
+              <i
+                className="fa-brands fa-facebook-f"
+                aria-hidden="true"
+              />
+            </a>
+          )}
+          {zaloUrl?.startsWith("https://") && (
+            <a
+              className="contact-zalo"
+              href={zaloUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Liên hệ Zalo"
+              title="Zalo"
+            >
+              <span aria-hidden="true">Zalo</span>
+            </a>
+          )}
+          {phone && /^\+?[0-9][0-9 ()-]{7,24}$/.test(phone) && (
+            <a
+              className="contact-phone"
+              href={`tel:${phone.replace(/[ ()-]/g, "")}`}
+              aria-label={`Gọi tư vấn ${phone}`}
+              title={`Gọi ${phone}`}
+            >
+              <i
+                className="fa-solid fa-phone"
+                aria-hidden="true"
+              />
+            </a>
+          )}
+        </nav>
+      )}
       {open && (
         <section
           className="tour-chat-panel"

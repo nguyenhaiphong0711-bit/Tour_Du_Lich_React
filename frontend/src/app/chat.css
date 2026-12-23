@@ -269,3 +269,41 @@
 .original-client:has(.tour-chat-panel) .box-contact {
   display: none;
 }
+
+.tour-contact-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-right: 6px;
+}
+.tour-contact-links:empty {
+  display: none;
+}
+.tour-contact-links a {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: white;
+  box-shadow: 0 3px 12px #25105b30;
+  text-decoration: none;
+  font-size: 22px;
+}
+.tour-contact-links .contact-facebook {
+  background: #1877f2;
+}
+.tour-contact-links .contact-zalo {
+  background: #0068ff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tour-contact-links .contact-phone {
+  background: #16a36a;
+  font-size: 18px;
+}
+.tour-contact-links a:focus-visible {
+  outline: 3px solid #4502c7;
+  outline-offset: 3px;
+}
