@@ -74,3 +74,38 @@ Các dòng dưới đây là vị trí bắt đầu ca kiểm thử trong `backe
 | Kết nối cơ sở dữ liệu | `backend/tests/database.test.js` |
 
 Các ca này kiểm tra API hoặc logic với dữ liệu thử. Kết quả chưa bao phủ toàn bộ tương tác trình duyệt và dịch vụ bên ngoài.
+
+## Audit bổ sung — vận hành, CRM và khám phá tour
+
+Nguồn đối chiếu `docs/business-rules.md`, route, model và helper liên quan. Phần mở rộng được kiểm tra trên MongoDB replica set tạm. Báo cáo này được ghi trước khi sửa nghiệp vụ.
+
+| Nghiệp vụ | Trạng thái | Severity |
+|---|---|---|
+| Lịch riêng, trừ và hoàn chỗ | PASS | Cao |
+| Thiếu lịch, vượt chỗ | PASS | Cao |
+| CRM, lịch hẹn | PASS | Trung bình |
+| Danh sách đoàn, giới hạn khách | PASS | Cao |
+| Hồ sơ hoàn tiền và chuyển trạng thái | PASS | Cao |
+| Tọa độ, báo cáo, chặn chưa đăng nhập | PASS | Cao |
+| Khám phá tour công khai cơ bản | PASS | Trung bình |
+| TypeScript backend | FAIL | Cao |
+| Biên dịch giao diện quản trị | FAIL | Cao |
+| Socket thông báo và quyền nhận | MISSING_TEST | Cao |
+| Chuyển lịch cũ có đơn trộn nhiều tour | MISSING_TEST | Cao |
+| Gửi email thật, đối soát ngân hàng | MISSING_TEST | Cao |
+
+### Chi tiết chưa chuẩn
+
+- Backend: `backend/src/app.ts:79,84` có tham số ngầm định any. Mong đợi typecheck thành công. Thực tế lệnh typecheck báo TS7006 tại bốn vị trí.
+- Giao diện: `frontend/src/components/admin-chrome.tsx:95–97,272` đặt sai fragment. Mong đợi JSX hợp lệ. Thực tế typecheck báo TS17008, TS17015, TS1382 và TS1005.
+- Kiểm tra mã `backend/routes/admin/departure.route.ts:31–33`: điều kiện hai mảng riêng có thể khớp hai phần tử khác nhau trong đơn. Chuyển lịch cần xét cùng một phần tử. Đơn đã hoàn tất cũng đang chặn chuyển lịch dù không còn giữ chỗ. Chưa có test hồi quy lúc audit.
+- `frontend/src/components/operations-panel.tsx:126–128` gửi cả metadata của hồ sơ đã đọc, trong khi Joi từ chối trường lạ. Kỳ vọng sửa được hồ sơ đã tồn tại. Test API hiện chỉ gửi trường hợp lệ, chưa kiểm tra payload từ giao diện.
+- `backend/src/app.ts:64–82` giới hạn 12 ID nên danh sách đã lưu dài hơn không hiển thị đủ. Chưa có test danh sách dài.
+
+### Bằng chứng
+
+- `npm run typecheck --workspace @tour/backend` thất bại, TS7006.
+- `npm run typecheck --workspace @tour/frontend` thất bại, lỗi JSX.
+- `node --import tsx --test backend/tests/operations.test.js`: 7/7 PASS sau khi dùng đúng app API và payload đầy đủ.
+- Bộ test cũ chạy trước khi điều chỉnh bộ gá API: 56 PASS, 7 FAIL do bộ gá trỏ vào ứng dụng Pug cũ. Cần chạy lại toàn bộ sau sửa.
+- Không gửi email thật hoặc chuyển tiền thật trong môi trường kiểm thử.

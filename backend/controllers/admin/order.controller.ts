@@ -165,7 +165,7 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
     if(error) {
       throw new Error("Thông tin đơn hàng không hợp lệ.");
     }
-    await mongoose.connection.transaction(async session => {
+    const paidOrder = await mongoose.connection.transaction(async session => {
       const order = await Order.findOne({
           _id: req.params.id,
           deleted: false
@@ -197,16 +197,24 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       if(data.status === "cancel" && data.paymentStatus === "paid") {
         order.paymentReview = true;
       }
-      if(order.paymentStatus !== "paid" && data.paymentStatus === "paid") {
+      const newlyPaid = order.paymentStatus !== "paid" && data.paymentStatus === "paid";
+      if(newlyPaid) {
         order.paidAt = new Date();
       }
       Object.assign(order, data, {
         updatedBy: req.account.id
       });
-      await order.save({
-        session
-      });
+      await order.save({ session });
+      const operations = require("../../helpers/operations.helper");
+      await operations.audit("order.updated", req.account.id, order.id, data.status, session);
+      if(data.status === "cancel") {
+        await operations.notify(order, "cancelled", session);
+      } else if(newlyPaid) {
+        await operations.notify(order, "paid", session);
+        return order;
+      }
     });
+    if(paidOrder) require("../../helpers/operations.helper").publish(req.app, "paid", paidOrder);
     res.json({
       code: "success",
       message: "Cập nhật đơn hàng thành công!"

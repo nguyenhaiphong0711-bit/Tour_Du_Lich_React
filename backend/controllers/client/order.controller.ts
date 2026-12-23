@@ -21,6 +21,7 @@ const qs = require("qs");
 module.exports.createPost = async (req: TourRequest, res: TourResponse) => {
   try {
     const order = await bookingHelper.create(req.body);
+    require("../../helpers/operations.helper").publish(req.app, "created", order);
     res.json({
       code: "success",
       message: "Đặt tour thành công!",
@@ -176,6 +177,7 @@ module.exports.paymentZaloPayResultPost = async (req: TourRequest, res: TourResp
     }
     const result = await paymentHelper.settle("zalopay", data.app_trans_id, Number(data.amount),
       true, data.zp_trans_id);
+    if(result.code === "00" && result.order?.paymentStatus === "paid") require("../../helpers/operations.helper").publish(req.app, "paid", result.order);
     res.json({
       return_code: ["00", "02"].includes(result.code) ? 1 : -1,
       return_message: result.message
@@ -241,6 +243,7 @@ const processVNPay = async (query) => {
 module.exports.paymentVNPayIpn = async (req: TourRequest, res: TourResponse) => {
   try {
     const result = await processVNPay(req.query);
+    if(result.code === "00" && result.order?.paymentStatus === "paid") require("../../helpers/operations.helper").publish(req.app, "paid", result.order);
     res.json({
       RspCode: result.code,
       Message: result.message
@@ -254,6 +257,7 @@ module.exports.paymentVNPayIpn = async (req: TourRequest, res: TourResponse) => 
 };
 module.exports.paymentVNPayResult = async (req: TourRequest, res: TourResponse) => {
   const result = await processVNPay(req.query);
+  if(result.code === "00" && result.order?.paymentStatus === "paid") require("../../helpers/operations.helper").publish(req.app, "paid", result.order);
   if(result.order) {
     return responseHelper.redirect(req, res,
       `/order/success?orderCode=${result.order.code}&phone=${result.order.phone}`);

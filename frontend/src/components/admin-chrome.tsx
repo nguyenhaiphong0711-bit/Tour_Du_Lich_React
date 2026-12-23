@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { PageData } from "@/types/api";
 import Icon from "./icon";
+import OperationsNotifications from "./operations-notifications";
 import { useChatSocket } from "@/lib/chat";
 
 const groups = [
@@ -10,6 +11,8 @@ const groups = [
     label: "ĐIỀU HÀNH",
     items: [
       ["dashboard", "Tổng quan", "dashboard-view", "grid"],
+      ["operations/list", "Vận hành và CRM", "operations-manage", "orders"],
+      ["departure/list", "Lịch khởi hành", "tour-edit", "map"],
       ["tour/list", "Quản lý tour", "tour-view", "map"],
       ["category/list", "Danh mục tour", "category-view", "layers"],
       ["phone-order/list", "Đặt tour tổng đài", "phone-order-manage", "orders"],
@@ -59,7 +62,9 @@ export default function AdminChrome({
   const permissions = data.permissions || [];
   const canSee = (permission: string) =>
     permissions.includes(permission) ||
-    (["chat-serve", "phone-order-manage"].includes(permission) &&
+    (["chat-serve", "phone-order-manage", "operations-manage"].includes(
+      permission
+    ) &&
       permissions.includes("setting-manage"));
   useChatSocket(
     canSee("chat-serve"),
@@ -80,191 +85,194 @@ export default function AdminChrome({
     );
   };
   return (
-    <div
-      className={`original-admin${collapsed ? " nav-collapsed" : ""}${mobileOpen ? " sidebar-open" : ""}`}
-    >
-      <a
-        className="skip-link"
-        href="#main-content"
+    <>
+      <OperationsNotifications enabled={canSee("operations-manage")} />
+      <div
+        className={`original-admin${collapsed ? " nav-collapsed" : ""}${mobileOpen ? " sidebar-open" : ""}`}
       >
-        Đến nội dung chính
-      </a>
-      <header className="header">
-        <div className="header-start">
-          <button
-            className="inner-button-menu"
-            type="button"
-            aria-label="Thu gọn hoặc mở menu"
-            aria-controls="admin-sidebar"
-            aria-expanded={mobileOpen || collapsed}
-            onClick={() => {
-              if (window.matchMedia("(max-width:991px)").matches) {
-                setMobileOpen(!mobileOpen);
-              } else {
-                setCollapsed(!collapsed);
-              }
-            }}
-          >
-            <Icon name="menu" />
-          </button>
-          <div className="header-context">
-            <Link href="/admin">Không gian quản trị</Link>
-            <Icon
-              name="chevron"
-              size={12}
-            />
-            <span>{data.pageTitle || "Quản trị"}</span>
+        <a
+          className="skip-link"
+          href="#main-content"
+        >
+          Đến nội dung chính
+        </a>
+        <header className="header">
+          <div className="header-start">
+            <button
+              className="inner-button-menu"
+              type="button"
+              aria-label="Thu gọn hoặc mở menu"
+              aria-controls="admin-sidebar"
+              aria-expanded={mobileOpen || collapsed}
+              onClick={() => {
+                if (window.matchMedia("(max-width:991px)").matches) {
+                  setMobileOpen(!mobileOpen);
+                } else {
+                  setCollapsed(!collapsed);
+                }
+              }}
+            >
+              <Icon name="menu" />
+            </button>
+            <div className="header-context">
+              <Link href="/admin">Không gian quản trị</Link>
+              <Icon
+                name="chevron"
+                size={12}
+              />
+              <span>{data.pageTitle || "Quản trị"}</span>
+            </div>
           </div>
-        </div>
-        <div className="header-tools">
-          {permissions.includes("tour-view") && (
-            <form
-              className="global-search"
-              action="/admin/tour/list"
-              role="search"
+          <div className="header-tools">
+            {permissions.includes("tour-view") && (
+              <form
+                className="global-search"
+                action="/admin/tour/list"
+                role="search"
+              >
+                <Icon
+                  name="search"
+                  size={18}
+                />
+                <input
+                  type="search"
+                  name="keyword"
+                  placeholder="Tìm nhanh tour..."
+                  aria-label="Tìm nhanh tour"
+                />
+                <kbd>⌘ K</kbd>
+              </form>
+            )}
+            <Link
+              className="header-account"
+              href="/admin/profile/edit"
+              aria-label="Thông tin tài khoản"
+            >
+              <div className="avatar">
+                {account?.avatar ? (
+                  <img
+                    src={account.avatar}
+                    alt=""
+                  />
+                ) : (
+                  <span>
+                    {(account?.fullName || "A").charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="account-text">
+                <strong>{account?.fullName || "Tài khoản"}</strong>
+                <span>{account?.roleName || "Chưa gán nhóm quyền"}</span>
+              </div>
+              <Icon
+                name="chevron"
+                size={14}
+              />
+            </Link>
+          </div>
+        </header>
+        <div
+          className={`sider-overlay${mobileOpen ? " active" : ""}`}
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
+        <nav
+          className={`sider${mobileOpen ? " active" : ""}`}
+          id="admin-sidebar"
+          aria-label="Điều hướng quản trị"
+        >
+          <Link
+            className="sidebar-brand"
+            href="/admin"
+            aria-label="Tour Admin · Trang quản trị"
+          >
+            <div className="brand-symbol">
+              <Icon
+                name="plane"
+                size={22}
+              />
+            </div>
+            <div className="brand-copy">
+              <strong>Tour Admin</strong>
+              <span>Quản lý hành trình</span>
+            </div>
+          </Link>
+          <div className="sidebar-navigation">
+            {groups.map((group) => (
+              <div key={group.label}>
+                {group.items.some(([, , permission]) => canSee(permission)) && (
+                  <>
+                    <div className="nav-label">{group.label}</div>
+                    <ul className="inner-menu">
+                      {group.items
+                        .filter(([, , permission]) => canSee(permission))
+                        .map(([route, label, , icon]) => (
+                          <li key={route}>
+                            <Link
+                              className={active(route) ? "active" : ""}
+                              aria-current={active(route) ? "page" : undefined}
+                              href={`/admin/${route}`}
+                              title={label}
+                              onClick={() => setMobileOpen(false)}
+                            >
+                              <Icon name={icon} />
+                              <span>{label}</span>
+                            </Link>
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="sidebar-bottom">
+            <a
+              className="visit-site"
+              href="/"
+              target="_blank"
+              rel="noopener"
             >
               <Icon
-                name="search"
+                name="external"
                 size={18}
               />
-              <input
-                type="search"
-                name="keyword"
-                placeholder="Tìm nhanh tour..."
-                aria-label="Tìm nhanh tour"
+              <span>Xem website</span>
+              <Icon
+                name="arrow"
+                size={16}
               />
-              <kbd>⌘ K</kbd>
-            </form>
-          )}
-          <Link
-            className="header-account"
-            href="/admin/profile/edit"
-            aria-label="Thông tin tài khoản"
-          >
-            <div className="avatar">
-              {account?.avatar ? (
-                <img
-                  src={account.avatar}
-                  alt=""
-                />
-              ) : (
-                <span>
-                  {(account?.fullName || "A").charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <div className="account-text">
-              <strong>{account?.fullName || "Tài khoản"}</strong>
-              <span>{account?.roleName || "Chưa gán nhóm quyền"}</span>
-            </div>
-            <Icon
-              name="chevron"
-              size={14}
-            />
-          </Link>
-        </div>
-      </header>
-      <div
-        className={`sider-overlay${mobileOpen ? " active" : ""}`}
-        aria-hidden="true"
-        onClick={() => setMobileOpen(false)}
-      />
-      <nav
-        className={`sider${mobileOpen ? " active" : ""}`}
-        id="admin-sidebar"
-        aria-label="Điều hướng quản trị"
-      >
-        <Link
-          className="sidebar-brand"
-          href="/admin"
-          aria-label="Tour Admin · Trang quản trị"
+            </a>
+            <ul className="inner-menu">
+              <li>
+                <Link
+                  className={path.startsWith("profile/") ? "active" : ""}
+                  href="/admin/profile/edit"
+                >
+                  <Icon name="user" />
+                  <span>Tài khoản của tôi</span>
+                </Link>
+              </li>
+              <li>
+                <button
+                  className="inner-logout"
+                  onClick={logout}
+                >
+                  <Icon name="logout" />
+                  <span>Đăng xuất</span>
+                </button>
+              </li>
+            </ul>
+            <div className="sidebar-version">Không gian quản trị tour</div>
+          </div>
+        </nav>
+        <main
+          className="main"
+          id="main-content"
         >
-          <div className="brand-symbol">
-            <Icon
-              name="plane"
-              size={22}
-            />
-          </div>
-          <div className="brand-copy">
-            <strong>Tour Admin</strong>
-            <span>Quản lý hành trình</span>
-          </div>
-        </Link>
-        <div className="sidebar-navigation">
-          {groups.map((group) => (
-            <div key={group.label}>
-              {group.items.some(([, , permission]) => canSee(permission)) && (
-                <>
-                  <div className="nav-label">{group.label}</div>
-                  <ul className="inner-menu">
-                    {group.items
-                      .filter(([, , permission]) => canSee(permission))
-                      .map(([route, label, , icon]) => (
-                        <li key={route}>
-                          <Link
-                            className={active(route) ? "active" : ""}
-                            aria-current={active(route) ? "page" : undefined}
-                            href={`/admin/${route}`}
-                            title={label}
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            <Icon name={icon} />
-                            <span>{label}</span>
-                          </Link>
-                        </li>
-                      ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="sidebar-bottom">
-          <a
-            className="visit-site"
-            href="/"
-            target="_blank"
-            rel="noopener"
-          >
-            <Icon
-              name="external"
-              size={18}
-            />
-            <span>Xem website</span>
-            <Icon
-              name="arrow"
-              size={16}
-            />
-          </a>
-          <ul className="inner-menu">
-            <li>
-              <Link
-                className={path.startsWith("profile/") ? "active" : ""}
-                href="/admin/profile/edit"
-              >
-                <Icon name="user" />
-                <span>Tài khoản của tôi</span>
-              </Link>
-            </li>
-            <li>
-              <button
-                className="inner-logout"
-                onClick={logout}
-              >
-                <Icon name="logout" />
-                <span>Đăng xuất</span>
-              </button>
-            </li>
-          </ul>
-          <div className="sidebar-version">Không gian quản trị tour</div>
-        </div>
-      </nav>
-      <main
-        className="main"
-        id="main-content"
-      >
-        {children}
-      </main>
-    </div>
+          {children}
+        </main>
+      </div>
+    </>
   );
 }

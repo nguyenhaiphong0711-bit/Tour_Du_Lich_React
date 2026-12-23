@@ -7,6 +7,8 @@ import { listConfig, menu } from "@/lib/admin-config";
 import type { PageData, AdminOrder, PaymentRecord } from "@/types/api";
 import AdminChrome from "./admin-chrome";
 import ChatAdmin from "./chat-admin";
+import OperationsPanel from "./operations-panel";
+import DepartureManager from "./departure-manager";
 import Icon from "./icon";
 import AdminForm from "./admin-form";
 import AuthForm from "./auth-form";
@@ -110,6 +112,14 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "operations/list": [
+      "Vận hành và CRM",
+      "Khách hàng, đoàn tour, hoàn tiền và báo cáo."
+    ],
+    "departure/list": [
+      "Lịch khởi hành",
+      "Quản lý ngày đi, giá và số chỗ cho từng lịch."
+    ],
     "phone-order/list": [
       "Đặt tour tổng đài",
       "Theo dõi các đơn đặt hộ qua điện thoại."
@@ -318,6 +328,24 @@ export default function AdminPage({ path }: { path: string }) {
                   )}
               </div>
             </div>
+            {path === "operations/list" && (
+              <OperationsPanel
+                initial={
+                  data as unknown as React.ComponentProps<
+                    typeof OperationsPanel
+                  >["initial"]
+                }
+              />
+            )}
+            {path === "departure/list" && (
+              <DepartureManager
+                initial={
+                  data as unknown as React.ComponentProps<
+                    typeof DepartureManager
+                  >["initial"]
+                }
+              />
+            )}
             {path === "chat/list" && <ChatAdmin initial={data.conversations} />}
             {path === "dashboard" && <AdminDashboard data={data} />}
             {path === "review/list" && (

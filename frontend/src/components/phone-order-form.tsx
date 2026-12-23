@@ -7,6 +7,8 @@ import PhoneOrderPaymentLink from "./phone-order-payment-link";
 type City = { id: string; name: string };
 type Tour = {
   id: string;
+  managedDepartures?: boolean;
+  departures?: import("@/types/api").Departure[];
   name: string;
   departureDate: string;
   locations: string[];
@@ -20,6 +22,7 @@ type Tour = {
 type Line = {
   key: number;
   tourId: string;
+  departureId?: string;
   locationFrom: string;
   quantityAdult: number;
   quantityChildren: number;
@@ -57,6 +60,8 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
   const [keyword, setKeyword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [reminderOptIn, setReminderOptIn] = useState(false);
   const [note, setNote] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("money");
   const [coupon, setCoupon] = useState("");
@@ -102,7 +107,10 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
   };
   const items = () => lines.map(({ key: _key, ...item }) => item);
   const subtotal = lines.reduce((sum, line) => {
-    const tour = tours.find((item) => item.id === line.tourId);
+    const selected = tours.find((item) => item.id === line.tourId);
+    const tour = selected?.managedDepartures
+      ? selected.departures?.find((item) => item.id === line.departureId)
+      : selected;
     return (
       sum +
       (tour
@@ -145,6 +153,8 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
     const payload = JSON.stringify({
       fullName,
       phone,
+      email,
+      reminderOptIn,
       note,
       paymentMethod: method,
       couponCode: coupon.trim(),
@@ -231,6 +241,22 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
             />
           </label>
           <label>
+            Email nhận xác nhận
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={reminderOptIn}
+              onChange={(event) => setReminderOptIn(event.target.checked)}
+            />
+            Khách đồng ý nhận email nhắc lịch
+          </label>
+          <label>
             Ghi chú cuộc gọi
             <textarea
               maxLength={2000}
@@ -264,6 +290,9 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
         </div>
         {lines.map((line, index) => {
           const selected = tours.find((item) => item.id === line.tourId);
+          const inventory = selected?.managedDepartures
+            ? selected.departures?.find((item) => item.id === line.departureId)
+            : selected;
           return (
             <fieldset
               className="phone-order-line"
@@ -279,6 +308,7 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
                     onChange={(event) =>
                       changeLine(line.key, {
                         tourId: event.target.value,
+                        departureId: undefined,
                         locationFrom: ""
                       })
                     }
@@ -294,6 +324,30 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
                     ))}
                   </select>
                 </label>
+                {selected?.managedDepartures && (
+                  <label>
+                    Lịch khởi hành
+                    <select
+                      required
+                      value={line.departureId || ""}
+                      onChange={(event) =>
+                        changeLine(line.key, {
+                          departureId: event.target.value
+                        })
+                      }
+                    >
+                      <option value="">Chọn lịch</option>
+                      {selected.departures?.map((item) => (
+                        <option
+                          key={item.id}
+                          value={item.id}
+                        >
+                          {date(item.departureDate)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   Điểm khởi hành
                   <select
@@ -333,14 +387,14 @@ export default function PhoneOrderForm({ initial }: { initial: Options }) {
                 ).map(([field, label, stock, price]) => (
                   <label key={field}>
                     {label}{" "}
-                    {selected
-                      ? `· ${money(selected[price])} · còn ${selected[stock]}`
+                    {inventory
+                      ? `· ${money(inventory[price])} · còn ${inventory[stock]}`
                       : ""}
                     <input
                       type="number"
                       required
                       min={0}
-                      max={Math.min(1000, selected?.[stock] || 0)}
+                      max={Math.min(1000, inventory?.[stock] || 0)}
                       value={line[field]}
                       onChange={(event) =>
                         changeLine(line.key, {

@@ -25,7 +25,7 @@ module.exports.createVisitor = async (page) => {
   return { visitorKey, conversationId: conversation.id };
 };
 
-module.exports.staffFromToken = async (token) => {
+module.exports.staffFromToken = async (token, permissions = ["chat-serve", "setting-manage"]) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     if(decoded.purpose && decoded.purpose !== "login") {
@@ -38,7 +38,7 @@ module.exports.staffFromToken = async (token) => {
       return null;
     }
     const role = await Role.findOne({ _id: account.role, deleted: false });
-    if(!role?.permissions?.includes("chat-serve") && !role?.permissions?.includes("setting-manage")) {
+    if(!permissions.some(permission => role?.permissions?.includes(permission))) {
       return null;
     }
     account.chatSupervisor = role.permissions.includes("setting-manage");

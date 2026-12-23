@@ -19,25 +19,12 @@ module.exports.bookableFilter = async () => {
   find.category = {
     $in: await categoryHelper.visibleIds()
   };
-  find.departureDate = {
-    $gte: moment()
-      .startOf("day")
-      .toDate()
-  };
-  find.$or = [{
-      stockAdult: {
-        $gt: 0
-      }
-    },
+  find.$or = [
+    { managedDepartures: true },
     {
-      stockChildren: {
-        $gt: 0
-      }
-    },
-    {
-      stockBaby: {
-        $gt: 0
-      }
+      managedDepartures: { $ne: true },
+      departureDate: { $gte: moment().startOf("day").toDate() },
+      $or: [{ stockAdult: { $gt: 0 } }, { stockChildren: { $gt: 0 } }, { stockBaby: { $gt: 0 } }]
     }
   ];
 

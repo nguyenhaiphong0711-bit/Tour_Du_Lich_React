@@ -1,0 +1,741 @@
+"use client";
+import { useEffect, useState, type FormEvent } from "react";
+import { api } from "@/lib/api-client";
+
+type Customer = {
+  phone: string;
+  name: string;
+  preferences: string;
+  notes: string;
+  followUpAt?: string;
+  followUpStatus: string;
+};
+type Order = {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  total: number;
+  status: string;
+  paymentStatus: string;
+  items: {
+    name: string;
+    departureDate?: string;
+    quantityAdult: number;
+    quantityChildren: number;
+    quantityBaby: number;
+  }[];
+};
+type Passenger = { name: string; type: string; pickup: string };
+type Refund = {
+  id: string;
+  orderId: string;
+  amount: number;
+  reason: string;
+  status: string;
+  reference?: string;
+};
+type Stop = { name: string; lat: number; lng: number };
+type Data = {
+  customers: Customer[];
+  orders: Order[];
+  refunds: Refund[];
+  audits: {
+    id: string;
+    action: string;
+    actor: string;
+    entityId: string;
+    createdAt: string;
+  }[];
+  jobs: { id: string; subject: string; status: string; attempts: number }[];
+  tours: { id: string; name: string; stops: Stop[] }[];
+};
+type Metrics = {
+  tours: { _id: string; name: string; seats: number }[];
+  staff: { _id: string; orders: number; revenue: number }[];
+  monthly: { _id: string; revenue: number; orders: number }[];
+  chat: { answered: number; averageSeconds: number | null };
+};
+const cash = (n: number) => n.toLocaleString("vi-VN") + " ₫";
+const csv = (rows: (string | number)[][], filename: string) => {
+  const content =
+    "\ufeff" +
+    rows
+      .map((row) =>
+        row
+          .map((value) => {
+            let text = String(value);
+            if (/^[\s]*[=+@-]/.test(text)) text = "'" + text;
+            return '"' + text.replace(/"/g, '""') + '"';
+          })
+          .join(",")
+      )
+      .join("\r\n");
+  const url = URL.createObjectURL(
+    new Blob([content], { type: "text/csv;charset=utf-8" })
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+const blankCustomer = (): Customer => ({
+  phone: "",
+  name: "",
+  preferences: "",
+  notes: "",
+  followUpStatus: "none"
+});
+
+export default function OperationsPanel({ initial }: { initial: Data }) {
+  const [data, setData] = useState(initial);
+  const [tab, setTab] = useState("customers");
+  const [customer, setCustomer] = useState<Customer>(blankCustomer);
+  const [orderId, setOrderId] = useState("");
+  const [passengers, setPassengers] = useState<Passenger[]>([]);
+  const [refundAmount, setRefundAmount] = useState(0);
+  const [reason, setReason] = useState("");
+  const [reference, setReference] = useState("");
+  const [tourId, setTourId] = useState("");
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const order = data.orders.find((item) => item.id === orderId);
+  const refresh = async () => {
+    const result = await api<Data>("/admin/operations/list");
+    if (result.data) setData(result.data);
+  };
+  const run = async (path: string, method: string, body: unknown) => {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await api("/admin/operations/" + path, {
+        method,
+        body: JSON.stringify(body)
+      });
+      await refresh();
+      setNotice("Đã lưu thay đổi.");
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Không thể lưu.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (tab === "metrics") {
+      api<Metrics>("/admin/operations/metrics")
+        .then((result) => setMetrics(result.data || null))
+        .catch((error) => setError(error.message));
+    }
+  }, [tab]);
+  const selectOrder = async (id: string) => {
+    setOrderId(id);
+    setPassengers([]);
+    if (!id || tab !== "manifest") return;
+    try {
+      const result = await api<{ passengers: Passenger[] }>(
+        "/admin/operations/manifest/" + id
+      );
+      setPassengers(result.data?.passengers || []);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Không tải được đoàn khách."
+      );
+    }
+  };
+  const selectTour = (id: string) => {
+    setTourId(id);
+    setStops(data.tours.find((item) => item.id === id)?.stops || []);
+  };
+  const submit = (event: FormEvent, action: () => void) => {
+    event.preventDefault();
+    action();
+  };
+  const orderSelect = (
+    <label>
+      Đơn hàng
+      <select
+        value={orderId}
+        onChange={(event) => void selectOrder(event.target.value)}
+      >
+        <option value="">Chọn đơn</option>
+        {data.orders.map((item) => (
+          <option
+            key={item.id}
+            value={item.id}
+          >
+            {item.code} · {item.fullName} · {item.status}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="ops-panel">
+      <nav
+        className="ops-tabs"
+        aria-label="Vận hành"
+      >
+        {[
+          ["customers", "CRM khách hàng"],
+          ["manifest", "Đoàn khách"],
+          ["refunds", "Hoàn tiền"],
+          ["metrics", "Báo cáo"],
+          ["audit", "Nhật ký"],
+          ["mail", "Thông báo"],
+          ["map", "Bản đồ"]
+        ].map(([key, label]) => (
+          <button
+            type="button"
+            key={key}
+            className={tab === key ? "active" : ""}
+            onClick={() => {
+              setTab(key);
+              setError("");
+              setNotice("");
+              setOrderId("");
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {error && (
+        <p
+          role="alert"
+          className="error"
+        >
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p
+          role="status"
+          className="success"
+        >
+          {notice}
+        </p>
+      )}
+      {tab === "customers" && (
+        <section className="panel">
+          <h2>Hồ sơ và lịch gọi lại</h2>
+          <select
+            aria-label="Chọn khách"
+            value={customer.phone}
+            onChange={(event) => {
+              const found = data.customers.find(
+                (item) => item.phone === event.target.value
+              );
+              setCustomer(found || blankCustomer());
+            }}
+          >
+            <option value="">Hồ sơ mới</option>
+            {data.customers.map((item) => (
+              <option
+                key={item.phone}
+                value={item.phone}
+              >
+                {item.name} · {item.phone} · {item.followUpStatus}
+              </option>
+            ))}
+          </select>
+          <form
+            className="phone-order-grid"
+            onSubmit={(event) =>
+              submit(
+                event,
+                () =>
+                  void run("customer", "PUT", {
+                    phone: customer.phone,
+                    name: customer.name,
+                    preferences: customer.preferences,
+                    notes: customer.notes,
+                    followUpStatus: customer.followUpStatus,
+                    followUpAt: customer.followUpAt || null
+                  })
+              )
+            }
+          >
+            <label>
+              Điện thoại
+              <input
+                required
+                pattern="0[0-9]{9}"
+                value={customer.phone}
+                onChange={(e) =>
+                  setCustomer({ ...customer, phone: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Tên
+              <input
+                value={customer.name}
+                onChange={(e) =>
+                  setCustomer({ ...customer, name: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Sở thích
+              <input
+                value={customer.preferences}
+                onChange={(e) =>
+                  setCustomer({ ...customer, preferences: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Ghi chú
+              <textarea
+                value={customer.notes}
+                onChange={(e) =>
+                  setCustomer({ ...customer, notes: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Hẹn gọi lại
+              <input
+                type="date"
+                value={customer.followUpAt?.slice(0, 10) || ""}
+                onChange={(e) =>
+                  setCustomer({ ...customer, followUpAt: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Trạng thái
+              <select
+                value={customer.followUpStatus}
+                onChange={(e) =>
+                  setCustomer({ ...customer, followUpStatus: e.target.value })
+                }
+              >
+                <option value="none">Không hẹn</option>
+                <option value="pending">Chờ gọi</option>
+                <option value="done">Đã gọi</option>
+              </select>
+            </label>
+            <button disabled={busy}>Lưu hồ sơ</button>
+          </form>
+          {!!customer.phone && (
+            <p>
+              {
+                data.orders.filter((item) => item.phone === customer.phone)
+                  .length
+              }{" "}
+              đơn trong danh sách gần đây ·{" "}
+              {cash(
+                data.orders
+                  .filter(
+                    (item) =>
+                      item.phone === customer.phone &&
+                      item.paymentStatus === "paid" &&
+                      item.status !== "cancel"
+                  )
+                  .reduce((a, b) => a + b.total, 0)
+              )}{" "}
+              đã thanh toán
+            </p>
+          )}
+        </section>
+      )}
+      {tab === "manifest" && (
+        <section className="panel">
+          <h2>Danh sách đoàn</h2>
+          {orderSelect}
+          {order && (
+            <>
+              <p>{order.items.map((item) => item.name).join(" · ")}</p>
+              {passengers.map((person, index) => (
+                <div
+                  className="phone-order-grid"
+                  key={index}
+                >
+                  <label>
+                    Họ tên
+                    <input
+                      value={person.name}
+                      onChange={(e) =>
+                        setPassengers((prev) =>
+                          prev.map((p, i) =>
+                            i === index ? { ...p, name: e.target.value } : p
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Loại
+                    <select
+                      value={person.type}
+                      onChange={(e) =>
+                        setPassengers((prev) =>
+                          prev.map((p, i) =>
+                            i === index ? { ...p, type: e.target.value } : p
+                          )
+                        )
+                      }
+                    >
+                      <option value="adult">Người lớn</option>
+                      <option value="children">Trẻ em</option>
+                      <option value="baby">Em bé</option>
+                    </select>
+                  </label>
+                  <label>
+                    Điểm đón
+                    <input
+                      value={person.pickup}
+                      onChange={(e) =>
+                        setPassengers((prev) =>
+                          prev.map((p, i) =>
+                            i === index ? { ...p, pickup: e.target.value } : p
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPassengers((prev) =>
+                        prev.filter((_, i) => i !== index)
+                      )
+                    }
+                  >
+                    Xóa
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  setPassengers((prev) => [
+                    ...prev,
+                    { name: "", type: "adult", pickup: "" }
+                  ])
+                }
+              >
+                Thêm hành khách
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run("manifest/" + orderId, "PUT", { passengers })
+                }
+              >
+                Lưu đoàn
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  csv(
+                    [
+                      ["Họ tên", "Loại", "Điểm đón"],
+                      ...passengers.map((p) => [p.name, p.type, p.pickup])
+                    ],
+                    order.code
+                  )
+                }
+              >
+                Xuất CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+              >
+                In / PDF
+              </button>
+              <div className="ops-print">
+                <h2>Đoàn {order.code}</h2>
+                {passengers.map((p, i) => (
+                  <p key={i}>
+                    {p.name} · {p.type} · {p.pickup}
+                  </p>
+                ))}
+              </div>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              csv(
+                [
+                  ["Mã đơn", "Khách", "Tour", "Ngày đi", "Số khách"],
+                  ...data.orders
+                    .filter((o) => o.status !== "cancel")
+                    .flatMap((o) =>
+                      o.items.map((i) => [
+                        o.code,
+                        o.fullName,
+                        i.name,
+                        i.departureDate || "",
+                        i.quantityAdult + i.quantityChildren + i.quantityBaby
+                      ])
+                    )
+                ],
+                "doan-khach"
+              )
+            }
+          >
+            Xuất danh sách đơn
+          </button>
+        </section>
+      )}
+      {tab === "refunds" && (
+        <section className="panel">
+          <h2>Hồ sơ hoàn tiền</h2>
+          <p>
+            Thực hiện hoàn tại ngân hàng hoặc cổng thanh toán, sau đó nhập mã
+            đối soát để hoàn tất hồ sơ.
+          </p>
+          <form
+            className="phone-order-grid"
+            onSubmit={(event) =>
+              submit(
+                event,
+                () =>
+                  void run("refund", "POST", {
+                    orderId,
+                    amount: refundAmount,
+                    reason
+                  })
+              )
+            }
+          >
+            {orderSelect}
+            <label>
+              Số tiền
+              <input
+                type="number"
+                min={1}
+                required
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Lý do
+              <input
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            <button disabled={busy || !orderId}>Lập yêu cầu</button>
+          </form>
+          <label>
+            Mã đối soát
+            <input
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </label>
+          {data.refunds.map((r) => (
+            <div
+              className="row"
+              key={r.id}
+            >
+              <span>
+                {r.orderId} · {cash(r.amount)} · {r.status} · {r.reason}
+              </span>
+              {r.status === "requested" && (
+                <>
+                  <button
+                    onClick={() =>
+                      void run("refund/" + r.id, "PATCH", {
+                        status: "approved"
+                      })
+                    }
+                  >
+                    Duyệt
+                  </button>
+                  <button
+                    onClick={() =>
+                      void run("refund/" + r.id, "PATCH", {
+                        status: "rejected"
+                      })
+                    }
+                  >
+                    Từ chối
+                  </button>
+                </>
+              )}
+              {r.status === "approved" && (
+                <button
+                  disabled={!reference.trim()}
+                  onClick={() =>
+                    void run("refund/" + r.id, "PATCH", {
+                      status: "completed",
+                      reference
+                    })
+                  }
+                >
+                  Xác nhận đã hoàn
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      {tab === "metrics" && (
+        <section className="panel">
+          <h2>Hiệu quả kinh doanh</h2>
+          {metrics && (
+            <>
+              <p>
+                Chat đã trả lời · {metrics.chat.answered} · Phản hồi đầu tiên
+                trung bình ·{" "}
+                {metrics.chat.averageSeconds === null
+                  ? "—"
+                  : Math.round(metrics.chat.averageSeconds) + " giây"}
+              </p>
+              <h3>Doanh thu theo tháng</h3>
+              {metrics.monthly.map((m) => (
+                <p key={m._id}>
+                  {m._id} · {cash(m.revenue)} · {m.orders} đơn
+                </p>
+              ))}
+              <h3>Tour bán nhiều</h3>
+              {metrics.tours.map((t) => (
+                <p key={t._id}>
+                  {t.name} · {t.seats} khách
+                </p>
+              ))}
+              <h3>Nhân viên tổng đài</h3>
+              {metrics.staff.map((s) => (
+                <p key={s._id}>
+                  {s._id} · {s.orders} đơn · {cash(s.revenue)}
+                </p>
+              ))}
+              <button
+                onClick={() =>
+                  csv(
+                    [
+                      ["Tháng", "Doanh thu", "Đơn"],
+                      ...metrics.monthly.map((m) => [
+                        m._id,
+                        m.revenue,
+                        m.orders
+                      ])
+                    ],
+                    "doanh-thu"
+                  )
+                }
+              >
+                Xuất báo cáo
+              </button>
+            </>
+          )}
+        </section>
+      )}
+      {tab === "audit" && (
+        <section className="panel">
+          <h2>Nhật ký gần nhất</h2>
+          {data.audits.map((a) => (
+            <p key={a.id}>
+              {new Date(a.createdAt).toLocaleString("vi-VN")} · {a.action} ·{" "}
+              {a.actor} · {a.entityId}
+            </p>
+          ))}
+        </section>
+      )}
+      {tab === "mail" && (
+        <section className="panel">
+          <h2>Hàng đợi email</h2>
+          <p>Kiểm tra cấu hình SMTP nếu thư còn chờ.</p>
+          {data.jobs.map((j) => (
+            <p key={j.id}>
+              {j.subject} · {j.status} · {j.attempts} lần
+            </p>
+          ))}
+        </section>
+      )}
+      {tab === "map" && (
+        <section className="panel">
+          <h2>Điểm tham quan trên bản đồ</h2>
+          <select
+            value={tourId}
+            onChange={(e) => selectTour(e.target.value)}
+          >
+            <option value="">Chọn tour</option>
+            {data.tours.map((t) => (
+              <option
+                key={t.id}
+                value={t.id}
+              >
+                {t.name}
+              </option>
+            ))}
+          </select>
+          {tourId && (
+            <>
+              {stops.map((stop, index) => (
+                <div
+                  className="phone-order-grid"
+                  key={index}
+                >
+                  {(["name", "lat", "lng"] as const).map((field) => (
+                    <label key={field}>
+                      {field}
+                      <input
+                        type={field === "name" ? "text" : "number"}
+                        step="any"
+                        value={stop[field]}
+                        onChange={(e) =>
+                          setStops((prev) =>
+                            prev.map((s, i) =>
+                              i === index
+                                ? {
+                                    ...s,
+                                    [field]:
+                                      field === "name"
+                                        ? e.target.value
+                                        : Number(e.target.value)
+                                  }
+                                : s
+                            )
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
+                  <button
+                    onClick={() =>
+                      setStops((prev) => prev.filter((_, i) => i !== index))
+                    }
+                  >
+                    Xóa
+                  </button>
+                </div>
+              ))}
+              <button
+                onClick={() =>
+                  setStops((prev) => [...prev, { name: "", lat: 0, lng: 0 }])
+                }
+              >
+                Thêm điểm
+              </button>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void run("tour-stops/" + tourId, "PUT", { stops })
+                }
+              >
+                Lưu bản đồ
+              </button>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -172,3 +172,14 @@ test("Tạo tài khoản demo và quyền chat trong MongoDB kiểm thử", asyn
   await run(process.execPath, ["--import", "tsx", "scripts/seed-chat.js"], { cwd: require("node:path").resolve(__dirname, ".."), env });
   assert.equal(await Account.countDocuments({ email: account.email }), 1);
 });
+
+test("Thông báo vận hành chỉ đến tài khoản có quyền và không lộ thông tin khách", async () => {
+  await assert.rejects(connect({ auth: { channel: "operations" }, extraHeaders: { Cookie: viewerCookie } }));
+  const staff = await connect({ auth: { channel: "operations" }, extraHeaders: { Cookie: cookie } });
+  const received = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Không nhận được thông báo.")), 5000);
+    staff.once("operations:notification", message => { clearTimeout(timer); resolve(message); });
+  });
+  require("../helpers/operations.helper").publish(app, "created", { id: "test-id", code: "OD123", phone: "0901234567" });
+  assert.deepEqual(await received, { kind: "created", id: "test-id", code: "OD123" });
+});

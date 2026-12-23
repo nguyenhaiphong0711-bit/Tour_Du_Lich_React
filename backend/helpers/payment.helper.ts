@@ -99,9 +99,12 @@ module.exports.settle = async (provider, reference, amount, success, transaction
       order.paymentStatus = "paid";
       order.paidAttempt = order.paidAttempt || payment.reference;
       order.paidAt = order.paidAt || payment.paidAt;
-      await order.save({
-        session
-      });
+      await order.save({ session });
+      const operations = require("./operations.helper");
+      await operations.audit("payment.settled", provider, order.id, payment.reference, session);
+      if(order.status !== "cancel") {
+        await operations.notify(order, "paid", session);
+      }
     } else {
       payment.status = "failed";
     }

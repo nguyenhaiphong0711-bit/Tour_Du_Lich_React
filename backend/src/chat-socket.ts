@@ -32,13 +32,15 @@ export const attachChat = (server: HttpServer, app: Express) => {
           .map(item => item.trim())
           .find(item => item.startsWith("token="))
           ?.slice(6);
-        const account = await chat.staffFromToken(token ? decodeURIComponent(token) : "");
+        const operations = socket.handshake.auth.channel === "operations";
+        const account = await chat.staffFromToken(token ? decodeURIComponent(token) : "", operations ? ["operations-manage", "setting-manage"] : undefined);
         if(!account) {
           return next(new Error("Không có quyền truy cập."));
         }
-        socket.data.room = "chat:agents";
-        socket.data.agentId = account.id;
-        socket.data.supervisor = !!account.chatSupervisor;
+        socket.data.operations = operations;
+        socket.data.room = operations ? "operations:staff" : "chat:agents";
+        if(!operations) socket.data.agentId = account.id;
+        socket.data.supervisor = !operations && !!account.chatSupervisor;
         socket.data.staffToken = token ? decodeURIComponent(token) : "";
       }
       next();
@@ -73,8 +75,8 @@ export const attachChat = (server: HttpServer, app: Express) => {
       }
       checking = true;
       try {
-        const account = await chat.staffFromToken(socket.data.staffToken);
-        if(!account || !!account.chatSupervisor !== !!socket.data.supervisor) {
+        const account = await chat.staffFromToken(socket.data.staffToken, socket.data.operations ? ["operations-manage", "setting-manage"] : undefined);
+        if(!account || (!socket.data.operations && !!account.chatSupervisor !== !!socket.data.supervisor)) {
           socket.disconnect(true);
         }
       } finally {

@@ -49,7 +49,16 @@ module.exports.detail = async (req: TourRequest, res: TourResponse) => {
 
   tourDetail.departureDateFormat = "Đang cập nhật";
   tourDetail.cityList = [];
-  tourDetail.canBook = await Tour.exists({
+  const departures = tourDetail.managedDepartures
+    ? await require("../../models/departure.model").find({
+        tourId: tourDetail.id, status: "active",
+        departureDate: { $gte: moment().startOf("day").toDate() }
+      }).sort({ departureDate: 1 })
+    : [];
+  tourDetail.departures = departures;
+  tourDetail.canBook = tourDetail.managedDepartures
+    ? departures.some(item => item.stockAdult + item.stockChildren + item.stockBaby > 0)
+    : await Tour.exists({
     ...await tourHelper.bookableFilter(),
     _id: tourDetail.id
   });

@@ -3,6 +3,7 @@ const responseHelper = require("../../helpers/response.helper");
 const tourHelper = require("../../helpers/tour.helper");
 const Tour = require("../../models/tour.model");
 const City = require("../../models/city.model");
+const departure = require("../../helpers/departure.helper");
 const moment = require("moment");
 
 module.exports.cart = async (req: TourRequest, res: TourResponse) => {
@@ -20,11 +21,7 @@ module.exports.detailPost = async (req: TourRequest, res: TourResponse) => {
     const cartDetail: any[] = [];
 
     for(const item of cart) {
-      const tourInfo = await Tour
-        .findOne({
-          ...await tourHelper.bookableFilter(),
-          _id: item.tourId
-        })
+      const tourInfo = await departure.available(item, await tourHelper.bookableFilter());
       if(tourInfo && tourInfo.locations.includes(item.locationFrom)) {
         const cityInfo = await City.findOne({
           _id: item.locationFrom
@@ -36,6 +33,7 @@ module.exports.detailPost = async (req: TourRequest, res: TourResponse) => {
         const quantity = (value) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
         const itemDetail: Record<string, any> = {
           tourId: tourInfo.id,
+          ...(tourInfo.departureId ? { departureId: tourInfo.departureId } : {}),
           locationFrom: cityInfo.id,
           checked: item.checked === true,
           quantityAdult: Math.min(quantity(item.quantityAdult), tourInfo.stockAdult),
@@ -91,22 +89,19 @@ module.exports.couponPost = async (req: TourRequest, res: TourResponse) => {
     let total = 0;
     const reserved = new Map<string, { adult: number; children: number; baby: number }>();
     for(const item of value.items) {
-      const tour = await Tour.findOne({
-        ...await tourHelper.bookableFilter(),
-        _id: item.tourId,
-        locations: item.locationFrom
-      });
+      const tour = await departure.available(item, await tourHelper.bookableFilter());
       if(!tour) {
         throw new Error("Tour không còn mở bán.");
       }
-      const quantities = reserved.get(item.tourId) || { adult: 0, children: 0, baby: 0 };
+      const inventoryKey = item.departureId || item.tourId;
+      const quantities = reserved.get(inventoryKey) || { adult: 0, children: 0, baby: 0 };
       quantities.adult += item.quantityAdult;
       quantities.children += item.quantityChildren;
       quantities.baby += item.quantityBaby;
       if(quantities.adult > tour.stockAdult || quantities.children > tour.stockChildren || quantities.baby > tour.stockBaby) {
         throw new Error("Số lượng hành khách vượt số chỗ còn lại. Vui lòng kiểm tra giỏ hàng.");
       }
-      reserved.set(item.tourId, quantities);
+      reserved.set(inventoryKey, quantities);
       const prices = [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
       if(prices.some(price => !Number.isSafeInteger(price) || price < 0)) {
         throw new Error("Giá tour chưa hợp lệ.");

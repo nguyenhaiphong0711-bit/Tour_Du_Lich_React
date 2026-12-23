@@ -1,0 +1,251 @@
+const {
+  test,
+  before,
+  after,
+  beforeEach
+} = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  MongoMemoryReplSet
+} = require("mongodb-memory-server");
+const mongoose = require("mongoose");
+const request = require("supertest");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+process.env.JWT_SECRET = "local-test-secret-with-more-than-32-characters";
+process.env.VNPAY_SECRET = "local-vnpay-test";
+process.env.VNPAY_TMNCODE = "TEST";
+process.env.ZALOPAY_KEY2 = "local-zalopay-test";
+process.env.ZALOPAY_APPID = "1234";
+const app = require("../src/app").createApp();
+const Tour = require("../models/tour.model");
+const Category = require("../models/category.model");
+const City = require("../models/city.model");
+const Order = require("../models/order.model");
+const Payment = require("../models/payment.model");
+const Account = require("../models/account-admin.model");
+const Role = require("../models/role.model");
+const ForgotPassword = require("../models/forgot-password.model");
+const Coupon = require("../models/coupon.model");
+const booking = require("../helpers/booking.helper");
+const payment = require("../helpers/payment.helper");
+const categories = require("../helpers/category.helper");
+const {
+  permissionList
+} = require("../config/variable.config");
+let mongo, dbPath, city, root, child, leaf, tour, account, cookie;
+const payload = (overrides = {}) => ({
+  fullName: "Khách kiểm thử",
+  phone: "0901234567",
+  note: "",
+  paymentMethod: "vnpay",
+  items: [{
+    tourId: tour.id,
+    locationFrom: city.id,
+    quantityAdult: 1,
+    quantityChildren: 0,
+    quantityBaby: 0,
+  }, ],
+  ...overrides,
+});
+const token = (user) =>
+  `token=${jwt.sign({ id: user.id, email: user.email, tokenVersion: user.tokenVersion || 0, purpose: "login" }, process.env.JWT_SECRET)}`;
+
+before(async () => {
+  dbPath = require("node:fs")
+    .mkdtempSync(
+      require("node:path")
+      .join(process.cwd(), ".test-db-"),
+    );
+  mongo = await MongoMemoryReplSet.create({
+    instanceOpts: [{
+      dbPath
+    }],
+    replSet: {
+      count: 1,
+      args: ["--nounixsocket"]
+    },
+    binary: {
+      version: "7.0.24"
+    },
+  });
+  await mongoose.connect(mongo.getUri());
+  await Promise.all(
+    Object.values(mongoose.models)
+    .map((model) => model.init()),
+  );
+});
+after(async () => {
+  await mongoose.disconnect();
+  if(mongo) {
+    await mongo.stop();
+  }
+  if(dbPath) {
+    require("node:fs")
+      .rmSync(dbPath, {
+        recursive: true,
+        force: true
+      });
+  }
+});
+beforeEach(async () => {
+  await Promise.all(
+    Object.values(mongoose.models)
+    .map((model) => model.deleteMany({})),
+  );
+  city = await City.create({
+    name: "Hà Nội"
+  });
+  root = await Category.create({
+    name: "Hành trình Việt",
+    parent: "",
+    status: "active",
+    position: 2,
+  });
+  child = await Category.create({
+    name: "Miền Bắc",
+    parent: root.id,
+    status: "active",
+  });
+  leaf = await Category.create({
+    name: "Hà Giang",
+    parent: child.id,
+    status: "active",
+  });
+  tour = await Tour.create({
+    name: "Khám phá Hà Giang",
+    category: leaf.id,
+    status: "active",
+    departureDate: new Date(Date.now() + 10 * 86400000),
+    locations: [city.id],
+    stockAdult: 2,
+    stockChildren: 2,
+    stockBaby: 2,
+    priceAdult: 1200000,
+    priceNewAdult: 1000000,
+    priceChildren: 600000,
+    priceNewChildren: 500000,
+    priceBaby: 0,
+    priceNewBaby: 0,
+    images: ["https://example.com/old.jpg"],
+    schedules: [],
+    position: 1,
+  });
+  const role = await Role.create({
+    name: "Quản trị",
+    permissions: permissionList.map((item) => item.value),
+  });
+  account = await Account.create({
+    fullName: "Nguyễn Hải Phong",
+    email: "admin@example.com",
+    password: await bcrypt.hash("Admin123!", 4),
+    status: "active",
+    role: role.id,
+  });
+  cookie = token(account);
+});
+
+const Departure = require("../models/departure.model");
+const { Customer, Refund, Mail, Audit, Passenger } = require("../models/operations.model");
+const admin = (method, path) => request(app)[method]("/api/v1/admin/" + path).set("Cookie", cookie);
+const departure = () => ({
+  tourId: tour.id, departureDate: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10),
+  priceNewAdult: 1500000, priceNewChildren: 700000, priceNewBaby: 0,
+  stockAdult: 2, stockChildren: 2, stockBaby: 2, status: "active"
+});
+test("Lịch khởi hành dùng giá và tồn riêng, hủy trả đúng lịch", async () => {
+  const created = await admin("post", "departure/create").send(departure());
+  assert.equal(created.status, 200);
+  const d = await Departure.findOne();
+  const body = payload({ email: "guest@example.com", reminderOptIn: true });
+  body.items[0].departureId = d.id;
+  const result = await request(app).post("/api/v1/order/create").send(body);
+  assert.equal(result.body.code, "success");
+  const order = await Order.findOne();
+  assert.equal(order.total, 1500000);
+  assert.equal((await Departure.findById(d.id)).stockAdult, 1);
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 2);
+  assert.equal(await Mail.countDocuments({}), 1);
+  assert.equal((await admin("patch", "order/edit/" + order.id).send({ fullName: order.fullName, phone: order.phone, paymentMethod: order.paymentMethod, status: "cancel", paymentStatus: "unpaid" })).status, 200);
+  assert.equal((await Departure.findById(d.id)).stockAdult, 2);
+});
+test("Không chọn lịch hoặc vượt chỗ không tạo đơn", async () => {
+  await admin("post", "departure/create").send(departure());
+  const d = await Departure.findOne();
+  const missing = await request(app).post("/api/v1/order/create").send(payload());
+  assert.equal(missing.status, 400);
+  const body = payload();
+  body.items[0].departureId = d.id;
+  body.items[0].quantityAdult = 3;
+  assert.equal((await request(app).post("/api/v1/order/create").send(body)).status, 400);
+  assert.equal(await Order.countDocuments(), 0);
+});
+test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
+  const body = { phone: "0901234567", name: "Lan", preferences: "", notes: "", followUpAt: null, followUpStatus: "pending" };
+  assert.equal((await admin("put", "operations/customer").send(body)).status, 400);
+  body.followUpAt = "2027-01-10";
+  assert.equal((await admin("put", "operations/customer").send(body)).status, 200);
+  body.notes = "Gọi lại";
+  assert.equal((await admin("put", "operations/customer").send(body)).status, 200);
+  assert.equal(await Customer.countDocuments(), 1);
+  assert.equal((await Customer.findOne()).notes, "Gọi lại");
+});
+test("Đoàn khách không vượt số lượng đã đặt", async () => {
+  await request(app).post("/api/v1/order/create").send(payload());
+  const order = await Order.findOne();
+  const passenger = { name: "Nguyễn An", type: "adult", pickup: "" };
+  assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger, passenger] })).status, 400);
+  assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger] })).status, 200);
+  assert.equal((await Passenger.findOne()).passengers.length, 1);
+});
+test("Hoàn tiền chỉ cho đơn hủy đã trả và phải có mã đối soát", async () => {
+  await request(app).post("/api/v1/order/create").send(payload());
+  const order = await Order.findOne();
+  const body = { orderId: order.id, amount: 500000, reason: "Khách hủy" };
+  assert.equal((await admin("post", "operations/refund").send(body)).status, 400);
+  await Order.updateOne({ _id: order.id }, { status: "cancel", paymentStatus: "paid" });
+  assert.equal((await admin("post", "operations/refund").send(body)).status, 200);
+  assert.equal((await admin("post", "operations/refund").send(body)).status, 409);
+  const refund = await Refund.findOne();
+  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed", reference: "R1" })).status, 409);
+  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "approved" })).status, 200);
+  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed" })).status, 400);
+  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed", reference: "R1" })).status, 200);
+  assert.ok(await Audit.countDocuments() >= 3);
+});
+test("Điểm tham quan kiểm tra tọa độ và báo cáo có quyền", async () => {
+  assert.equal((await admin("put", "operations/tour-stops/" + tour.id).send({ stops: [{ name: "Điểm đi", lat: 100, lng: 10 }] })).status, 400);
+  assert.equal((await admin("put", "operations/tour-stops/" + tour.id).send({ stops: [{ name: "Hà Nội", lat: 21, lng: 105 }] })).status, 200);
+  assert.equal((await Tour.findById(tour.id)).stops.length, 1);
+  assert.equal((await admin("get", "operations/metrics")).status, 200);
+  assert.notEqual((await request(app).get("/api/v1/admin/operations/list")).status, 200);
+});
+test("Khám phá chỉ trả tour hiển thị và giữ thứ tự yêu thích", async () => {
+  const response = await request(app).get("/api/v1/discovery?ids=" + tour.id);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.data.tours[0].id, tour.id);
+});
+
+test("Đơn cũ đang giữ chỗ chặn chuyển lịch, đơn đã kết thúc không chặn", async () => {
+  await request(app).post("/api/v1/order/create").send(payload()).expect(200);
+  const order = await Order.findOne();
+  assert.equal((await admin("post", "departure/create").send(departure())).status, 400);
+  assert.notEqual((await Tour.findById(tour.id)).managedDepartures, true);
+  await Order.updateOne({ _id: order.id }, { status: "done", paymentStatus: "paid" });
+  assert.equal((await admin("post", "departure/create").send(departure())).status, 200);
+});
+test("Hai lịch cùng tour không dùng chung tồn và không cho bán lịch tạm dừng", async () => {
+  await admin("post", "departure/create").send(departure()).expect(200);
+  const first = await Departure.findOne();
+  const next = { ...departure(), departureDate: new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10), status: "inactive" };
+  await admin("post", "departure/create").send(next).expect(200);
+  const second = await Departure.findOne({ status: "inactive" });
+  const body = payload();
+  body.items[0].departureId = second.id;
+  await request(app).post("/api/v1/order/create").send(body).expect(400);
+  body.items[0].departureId = first.id;
+  await request(app).post("/api/v1/order/create").send(body).expect(200);
+  assert.equal((await Departure.findById(first.id)).stockAdult, 1);
+  assert.equal((await Departure.findById(second.id)).stockAdult, 2);
+});

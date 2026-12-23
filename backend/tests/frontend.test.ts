@@ -623,6 +623,38 @@ try {
   await phonePage.getByRole("link", { name: "Xem và cập nhật đơn" }).click();
   await phonePage.getByRole("heading", { name: /Thông tin đơn/ }).waitFor();
   await phonePage.getByRole("button", { name: "Sao chép liên kết" }).waitFor();
+  const operationsTour = await Tour.create({
+    name: "Tour kiểm thử vận hành", category: category.id, status: "active", locations: [city.id],
+    departureDate: new Date(Date.now() + 86400000 * 15), priceNewAdult: 900000,
+    priceNewChildren: 0, priceNewBaby: 0, stockAdult: 5, stockChildren: 0, stockBaby: 0
+  });
+  await phonePage.goto("http://127.0.0.1:3000/admin/departure/list");
+  await phonePage.getByRole("heading", { name: "Thêm lịch khởi hành" }).waitFor();
+  await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
+  await phonePage.getByLabel("Ngày khởi hành", { exact: true }).fill(new Date(Date.now() + 86400000 * 20).toISOString().slice(0, 10));
+  await phonePage.getByLabel("Giá người lớn", { exact: true }).fill("1200000");
+  await phonePage.getByLabel("Chỗ người lớn còn", { exact: true }).fill("3");
+  await phonePage.getByRole("button", { name: "Lưu lịch" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu lịch" }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/operations/list");
+  await phonePage.getByRole("heading", { name: "Hồ sơ và lịch gọi lại" }).waitFor();
+  await phonePage.getByLabel("Điện thoại", { exact: true }).fill("0907654321");
+  await phonePage.getByLabel("Tên", { exact: true }).fill("Khách CRM");
+  await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu thay đổi" }).waitFor();
+  await phonePage.getByLabel("Chọn khách").selectOption("0907654321");
+  await phonePage.getByLabel("Ghi chú").fill("Gọi tư vấn");
+  await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu thay đổi" }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/tour/" + operationsTour.slug);
+  await phonePage.getByLabel("Lịch khởi hành").waitFor();
+  await phonePage.getByRole("button", { name: "♡ Yêu thích" }).click();
+  await phonePage.getByRole("button", { name: "So sánh", exact: true }).click();
+  await phonePage.goto("http://127.0.0.1:3000/saved");
+  await phonePage.getByText("Tour kiểm thử vận hành", { exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/compare");
+  await phonePage.getByText("Tour kiểm thử vận hành", { exact: true }).waitFor();
+  console.log("PASS: Tạo lịch, sửa CRM, chọn lịch, lưu và so sánh tour.");
   await phoneContext.close();
   console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });

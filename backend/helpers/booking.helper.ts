@@ -3,6 +3,8 @@ const mongoose = require("mongoose");
 const Tour = require("../models/tour.model");
 const Order = require("../models/order.model");
 const City = require("../models/city.model");
+const operations = require("./operations.helper");
+const departureHelper = require("./departure.helper");
 const {
   generateRandomNumber
 } = require("./generate.helper");
@@ -35,38 +37,9 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
       if(!city) {
         throw new Error("Điểm khởi hành không tồn tại.");
       }
-      const tour = await Tour.findOneAndUpdate({
-        _id: item.tourId,
-        category: {
-          $in: visibleIds
-        },
-        deleted: false,
-        status: "active",
-        departureDate: {
-          $gte: require("moment")()
-            .startOf("day")
-            .toDate()
-        },
-        locations: item.locationFrom,
-        stockAdult: {
-          $gte: item.quantityAdult
-        },
-        stockChildren: {
-          $gte: item.quantityChildren
-        },
-        stockBaby: {
-          $gte: item.quantityBaby
-        }
-      }, {
-        $inc: {
-          stockAdult: -item.quantityAdult,
-          stockChildren: -item.quantityChildren,
-          stockBaby: -item.quantityBaby
-        }
-      }, {
-        session,
-        new: true
-      });
+      const tour = await departureHelper.reserve(item, {
+        category: { $in: visibleIds }, deleted: false, status: "active"
+      }, session);
       if(!tour) {
         throw new Error(
           "Tour đã hết chỗ, ngừng hoạt động, quá ngày đi hoặc không có điểm khởi hành đã chọn."
@@ -103,6 +76,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
         createdBy: metadata.createdBy,
         bookingRequestKey: metadata.bookingRequestKey
       } : {}),
+      email: value.email,
+      reminderOptIn: !!value.email && !!value.reminderOptIn,
       fullName: value.fullName,
       phone: value.phone,
       note: value.note,
@@ -118,6 +93,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     }], {
       session
     });
+    await operations.audit("order.created", metadata.createdBy || "website", orders[0].id, "", session);
+    await operations.notify(orders[0], "created", session);
     return orders[0];
   });
 };
@@ -127,8 +104,9 @@ module.exports.release = async (order, session) => {
     return;
   }
   for(const item of order.items) {
-    await Tour.updateOne({
-      _id: item.tourId
+    const inventory = item.departureId ? require("../models/departure.model") : Tour;
+    await inventory.updateOne({
+      _id: item.departureId || item.tourId
     }, {
       $inc: {
         stockAdult: Number(item.quantityAdult) || 0,

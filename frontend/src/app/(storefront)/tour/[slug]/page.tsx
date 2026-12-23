@@ -4,6 +4,8 @@ import { money } from "@/components/tours";
 import Breadcrumbs from "@/components/breadcrumbs";
 import TourGallery from "@/components/tour-gallery";
 import TourInformation from "@/components/tour-information";
+import TourActions from "@/components/tour-actions";
+import TourMap from "@/components/tour-map";
 import BookingForm from "@/components/booking-form";
 import CustomerReviews from "@/components/customer-reviews";
 
@@ -32,7 +34,12 @@ export default async function TourDetail({
                 name={tour.name}
                 images={tour.images?.length ? tour.images : [tour.avatar || ""]}
               />
+              <TourActions
+                id={tour.id}
+                recordView
+              />
               <TourInformation html={tour.information || ""} />
+              <TourMap stops={tour.stops || []} />
               <div className="box-tour-schedule">
                 <div className="inner-title-main">Lịch Trình Tour</div>
                 <div className="inner-list">

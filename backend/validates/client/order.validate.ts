@@ -17,6 +17,8 @@ module.exports.schema = Joi.object({
   phone: Joi.string()
     .pattern(/^0[0-9]{9}$/)
     .required(),
+  email: Joi.string().email().max(254).allow("").optional(),
+  reminderOptIn: Joi.boolean().optional(),
   note: Joi.string()
     .max(2000)
     .allow("")
@@ -33,6 +35,7 @@ module.exports.schema = Joi.object({
     .max(20)
     .items(Joi.object({
         tourId: objectId.required(),
+        departureId: objectId.optional(),
         locationFrom: objectId.required(),
         quantityAdult: quantity,
         quantityChildren: quantity,

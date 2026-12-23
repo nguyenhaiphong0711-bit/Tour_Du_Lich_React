@@ -1,3 +1,4 @@
+import TourDiscovery from "@/components/tour-discovery";
 import Link from "next/link";
 import { serverApi } from "@/lib/api-server";
 import { TourGrid } from "@/components/tours";
@@ -86,6 +87,9 @@ export default async function Home() {
         </div>
       )}
       <HomeNews articles={data.articleList || []} />
+      <div className="container">
+        <TourDiscovery mode="recommend" />
+      </div>
     </main>
   );
 }

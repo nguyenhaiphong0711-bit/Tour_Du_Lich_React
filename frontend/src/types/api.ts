@@ -7,7 +7,21 @@ export interface Entity {
   avatar?: string;
   children?: Entity[];
 }
+export interface Departure {
+  id: string;
+  departureDate: string;
+  priceNewAdult: number;
+  priceNewChildren: number;
+  priceNewBaby: number;
+  stockAdult: number;
+  stockChildren: number;
+  stockBaby: number;
+  status?: string;
+}
 export interface Tour extends Entity {
+  managedDepartures?: boolean;
+  departures?: Departure[];
+  stops?: { name: string; lat: number; lng: number }[];
   category?: string;
   status?: string;
   images?: string[];
@@ -32,6 +46,7 @@ export interface Tour extends Entity {
   updatedAt?: string;
 }
 export interface CartItem {
+  departureId?: string;
   tourId: string;
   locationFrom: string;
   quantityAdult: number;
@@ -126,6 +141,7 @@ export interface ApiResponse<T = PageData> {
 }
 
 export interface OrderItemDetail {
+  departureId?: string;
   tourId: string;
   name?: string;
   avatar?: string;

@@ -2,6 +2,7 @@ export {};
 const mongoose = require("mongoose");
 
 const itemSchema = new mongoose.Schema({
+  departureId: String,
   tourId: {
     type: String,
     required: true
@@ -62,6 +63,8 @@ const schema = new mongoose.Schema({
     required: true
   },
   note: String,
+  email: String,
+  reminderOptIn: { type: Boolean, default: false },
   source: { type: String, enum: ["website", "phone"], default: "website", index: true },
   createdBy: String,
   bookingRequestKey: { type: String, select: false },

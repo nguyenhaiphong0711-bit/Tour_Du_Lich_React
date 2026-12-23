@@ -1,9 +1,10 @@
 import type { CartDetail, CartItem } from "@/types/api";
 
-export const cartKey = (item: CartItem) => `${item.tourId}:${item.locationFrom}`;
+export const cartKey = (item: CartItem) => `${item.tourId}:${item.departureId || ""}:${item.locationFrom}`;
 
 export const cartPayload = (item: CartItem): CartItem => ({
   tourId: item.tourId,
+  ...(item.departureId ? { departureId: item.departureId } : {}),
   locationFrom: item.locationFrom,
   quantityAdult: item.quantityAdult,
   quantityChildren: item.quantityChildren,
@@ -26,6 +27,7 @@ export const readCart = (): CartItem[] => {
       const quantity = (input: unknown) => typeof input === "number" && Number.isSafeInteger(input) && input >= 0 ? input : 0;
       const item: CartItem = {
         tourId: value.tourId,
+        ...(typeof value.departureId === "string" ? { departureId: value.departureId } : {}),
         locationFrom: value.locationFrom,
         quantityAdult: quantity(value.quantityAdult),
         quantityChildren: quantity(value.quantityChildren),

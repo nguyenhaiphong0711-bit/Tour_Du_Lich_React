@@ -238,6 +238,8 @@ export default function CartPage() {
         body: JSON.stringify({
           fullName: form.get("fullName"),
           phone: form.get("phone"),
+          email: form.get("email") || "",
+          reminderOptIn: form.get("reminderOptIn") === "on",
           note: form.get("note"),
           paymentMethod: form.get("paymentMethod"),
           couponCode,
@@ -536,6 +538,21 @@ export default function CartPage() {
                           autoComplete="tel"
                           required
                         />
+                        <label>
+                          Email nhận xác nhận
+                          <input
+                            name="email"
+                            type="email"
+                            placeholder="Email (không bắt buộc)"
+                          />
+                        </label>
+                        <label>
+                          <input
+                            name="reminderOptIn"
+                            type="checkbox"
+                          />{" "}
+                          Nhận email nhắc lịch khởi hành
+                        </label>
                       </div>
                       <div className="inner-group inner-two-col">
                         <textarea

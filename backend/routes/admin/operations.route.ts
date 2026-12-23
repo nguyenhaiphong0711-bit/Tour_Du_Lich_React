@@ -1,0 +1,157 @@
+export {};
+const router = require("express").Router();
+const mongoose = require("mongoose");
+const Joi = require("joi");
+const Order = require("../../models/order.model");
+const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
+const operations = require("../../helpers/operations.helper");
+const { contextDto } = require("../../src/helpers/dto");
+
+router.use((req, res, next) => {
+  if(!req.permissions.includes("operations-manage") && !req.permissions.includes("setting-manage")) {
+    return res.status(403).json({ code: "error", message: "Bạn không có quyền quản lý vận hành." });
+  }
+  next();
+});
+const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
+const validId = id => mongoose.isValidObjectId(id);
+const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
+
+router.get("/list", async (req, res) => {
+  const [customers, refunds, audits, jobs, orders] = await Promise.all([
+    Customer.find({}).sort({ followUpAt: 1 }).limit(200),
+    Refund.find({}).sort({ createdAt: -1 }).limit(200),
+    Audit.find({}).sort({ createdAt: -1 }).limit(200),
+    Mail.find({}).select("subject status attempts nextAt").sort({ createdAt: -1 }).limit(100),
+    Order.find({ deleted: false }).select("code fullName phone items total status paymentStatus createdBy createdAt paidAt source")
+      .sort({ createdAt: -1 }).limit(500)
+  ]);
+  const tours = await require("../../models/tour.model").find({ deleted: false })
+    .select("name stops").sort({ name: 1 });
+  reply(res, { customers, refunds, audits, jobs, orders, tours });
+});
+
+router.put("/customer", async (req, res) => {
+  const { error, value } = Joi.object({
+    phone: Joi.string().pattern(/^0[0-9]{9}$/).required(),
+    name: Joi.string().trim().max(80).allow("").required(),
+    preferences: Joi.string().max(2000).allow("").required(),
+    notes: Joi.string().max(4000).allow("").required(),
+    followUpAt: Joi.date().iso().allow(null).required(),
+    followUpStatus: Joi.string().valid("none", "pending", "done").required()
+  }).validate(req.body);
+  if(error || (value.followUpStatus === "pending" && !value.followUpAt)) return fail(res, "Thông tin khách hoặc lịch gọi lại không hợp lệ.");
+  await Customer.updateOne({ phone: value.phone }, { $set: { ...value, owner: req.account.id } }, { upsert: true });
+  await operations.audit("customer.updated", req.account.id, value.phone);
+  reply(res, {});
+});
+
+router.get("/manifest/:id", async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const order = await Order.findOne({ _id: req.params.id, deleted: false });
+  if(!order) return fail(res, "Không tìm thấy đơn.", 404);
+  const manifest = await Passenger.findOne({ orderId: order.id });
+  reply(res, { order, passengers: manifest?.passengers || [] });
+});
+
+router.put("/manifest/:id", async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const order = await Order.findOne({ _id: req.params.id, deleted: false, status: { $ne: "cancel" } });
+  if(!order) return fail(res, "Không tìm thấy đơn đang hoạt động.", 404);
+  const { error, value } = Joi.array().max(3000).items(Joi.object({
+    name: Joi.string().trim().min(2).max(80).required(),
+    type: Joi.string().valid("adult", "children", "baby").required(),
+    pickup: Joi.string().max(200).allow("").required()
+  })).validate(req.body?.passengers);
+  if(error) return fail(res, "Danh sách hành khách không hợp lệ.");
+  const limits = { adult: 0, children: 0, baby: 0 };
+  for(const item of order.items) {
+    limits.adult += item.quantityAdult;
+    limits.children += item.quantityChildren;
+    limits.baby += item.quantityBaby;
+  }
+  for(const type of Object.keys(limits)) {
+    if(value.filter(item => item.type === type).length > limits[type]) return fail(res, "Số hành khách vượt số đã đặt.");
+  }
+  await Passenger.updateOne({ orderId: order.id }, { $set: { passengers: value } }, { upsert: true });
+  await operations.audit("manifest.updated", req.account.id, order.id);
+  reply(res, {});
+});
+
+router.post("/refund", async (req, res) => {
+  const { orderId, amount, reason } = req.body || {};
+  if(!validId(orderId) || !Number.isSafeInteger(amount) || amount < 1 || typeof reason !== "string" ||
+    !reason.trim() || reason.length > 1000) return fail(res, "Thông tin hoàn tiền không hợp lệ.");
+  const order = await Order.findOne({ _id: orderId, paymentStatus: "paid", status: "cancel", deleted: false });
+  if(!order || amount > order.total) return fail(res, "Chỉ lập hoàn tiền cho đơn đã hủy và đã thanh toán, trong giới hạn tổng tiền.");
+  try {
+    await Refund.create({ orderId, amount, reason: reason.trim(), updatedBy: req.account.id });
+  } catch(error) {
+    if(error.code === 11000) return fail(res, "Đơn đã có hồ sơ hoàn tiền.", 409);
+    throw error;
+  }
+  await operations.audit("refund.requested", req.account.id, orderId);
+  reply(res, {});
+});
+
+router.patch("/refund/:id", async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const { status, reference } = req.body || {};
+  if(!["approved", "completed", "rejected"].includes(status) ||
+    (status === "completed" && (typeof reference !== "string" || !reference.trim() || reference.length > 100))) {
+    return fail(res, "Cần trạng thái và mã đối soát khi hoàn tất.");
+  }
+  const from = status === "completed" ? "approved" : "requested";
+  const refund = await Refund.findOneAndUpdate({ _id: req.params.id, status: from }, {
+    $set: { status, reference: reference || "", updatedBy: req.account.id }
+  }, { new: true });
+  if(!refund) return fail(res, "Trạng thái hoàn tiền không cho phép.", 409);
+  await operations.audit("refund." + status, req.account.id, refund.orderId, reference || "");
+  reply(res, {});
+});
+
+router.put("/tour-stops/:id", async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const { error, value } = Joi.array().max(30).items(Joi.object({
+    name: Joi.string().trim().min(2).max(100).required(),
+    lat: Joi.number().min(-90).max(90).required(),
+    lng: Joi.number().min(-180).max(180).required()
+  })).validate(req.body?.stops);
+  if(error) return fail(res, "Tọa độ điểm tham quan không hợp lệ.");
+  const tour = await require("../../models/tour.model").findOneAndUpdate(
+    { _id: req.params.id, deleted: false }, { $set: { stops: value } }, { new: true }
+  );
+  if(!tour) return fail(res, "Không tìm thấy tour.", 404);
+  await operations.audit("tour.stops.updated", req.account.id, tour.id);
+  reply(res, {});
+});
+
+router.get("/metrics", async (req, res) => {
+  const paid = { deleted: false, paymentStatus: "paid", status: { $ne: "cancel" } };
+  const [tours, staff, monthly, chat] = await Promise.all([
+    Order.aggregate([{ $match: paid }, { $unwind: "$items" }, {
+      $group: { _id: "$items.tourId", name: { $first: "$items.name" }, seats: {
+        $sum: { $add: ["$items.quantityAdult", "$items.quantityChildren", "$items.quantityBaby"] }
+      } }
+    }, { $sort: { seats: -1 } }, { $limit: 20 }]),
+    Order.aggregate([{ $match: { deleted: false, source: "phone" } }, {
+      $group: { _id: "$createdBy", orders: { $sum: 1 }, revenue: {
+        $sum: { $cond: [{ $and: [{ $eq: ["$paymentStatus", "paid"] }, { $ne: ["$status", "cancel"] }] }, "$total", 0] }
+      } }
+    }, { $sort: { revenue: -1 } }]),
+    Order.aggregate([{ $match: paid }, { $group: {
+      _id: { $dateToString: { format: "%Y-%m", date: { $ifNull: ["$paidAt", "$createdAt"] }, timezone: "Asia/Ho_Chi_Minh" } },
+      revenue: { $sum: "$total" }, orders: { $sum: 1 }
+    } }, { $sort: { _id: -1 } }, { $limit: 24 }]),
+    require("../../models/chat-message.model").aggregate([{ $group: {
+      _id: "$conversation",
+      firstVisitor: { $min: { $cond: [{ $eq: ["$sender", "visitor"] }, "$createdAt", null] } },
+      firstStaff: { $min: { $cond: [{ $eq: ["$sender", "staff"] }, "$createdAt", null] } }
+    } }])
+  ]);
+  const times = chat.filter(item => item.firstVisitor && item.firstStaff && item.firstStaff >= item.firstVisitor)
+    .map(item => (+item.firstStaff - +item.firstVisitor) / 1000);
+  reply(res, { tours, staff, monthly, chat: { answered: times.length, averageSeconds: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null } });
+});
+
+module.exports = router;

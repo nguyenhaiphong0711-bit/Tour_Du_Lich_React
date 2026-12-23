@@ -2,6 +2,10 @@ export {};
 module.exports.pathAdmin = "admin";
 
 module.exports.permissionList = [{
+    label: "Quản lý vận hành và khách hàng",
+    value: "operations-manage"
+  },
+  {
     label: "Quản lý đặt tour qua tổng đài",
     value: "phone-order-manage"
   },

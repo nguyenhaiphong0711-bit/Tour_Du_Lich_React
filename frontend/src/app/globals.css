@@ -658,3 +658,69 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 .original-admin .phone-order-payment {
   margin: 14px 0;
 }
+
+.tour-discovery-actions, .ops-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+}
+.tour-discovery-actions button, .ops-panel button, .tour-discovery button {
+  padding: 8px 12px;
+  border: 1px solid #d8d4e7;
+  border-radius: 8px;
+  background: white;
+  color: #4520a3;
+  cursor: pointer;
+}
+.tour-discovery-actions button[aria-pressed="true"], .ops-tabs .active {
+  background: #4502c7;
+  color: white;
+}
+.tour-discovery { padding: 18px 0; }
+.tour-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.tour-discovery-grid article {
+  padding: 12px;
+  background: white;
+  border-radius: 10px;
+}
+.tour-discovery-grid img { width: 100%; height: 120px; object-fit: cover; }
+.ops-panel .panel { margin-top: 12px; }
+.ops-panel input, .ops-panel select, .ops-panel textarea {
+  padding: 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  min-width: 0;
+}
+.ops-print { display: none; }
+@media print {
+  .original-admin:has(.ops-print) * { visibility: hidden; }
+  .original-admin .ops-print, .original-admin .ops-print * { visibility: visible; }
+  .original-admin .ops-print { display: block; position: absolute; top: 0; left: 0; }
+}
+
+.operations-notice {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: #fff;
+  border: 1px solid #d7d8ed;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #20204024;
+  color: #4338ca;
+}
+.operations-notice button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 20px;
+}

@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { attachChat } from "./chat-socket";
 
 const database = require("../config/database.config");
+const operations = require("../helpers/operations.helper");
 const booking = require("../helpers/booking.helper");
 
 export const start = async () => {
@@ -25,6 +26,7 @@ export const start = async () => {
     running = true;
     try {
       await booking.releaseExpired();
+      await operations.processMail();
     } catch(error) {
       console.error("Chưa giải phóng được đơn hết hạn:", error);
     } finally {

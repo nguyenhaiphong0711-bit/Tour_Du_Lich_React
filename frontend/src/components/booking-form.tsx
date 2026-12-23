@@ -11,17 +11,27 @@ import { money } from "./tours";
 export default function BookingForm({ tour }: { tour: Tour }) {
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const [departureId, setDepartureId] = useState(
+    tour.departures?.[0]?.id || ""
+  );
+  const departure = tour.departures?.find((item) => item.id === departureId);
+  const inventory = departure || tour;
   const [quantities, setQuantities] = useState([
-    tour.stockAdult > 0 ? 1 : 0,
+    inventory.stockAdult > 0 ? 1 : 0,
     0,
     0
   ]);
-  const prices = [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
+  const prices = [
+    inventory.priceNewAdult,
+    inventory.priceNewChildren,
+    inventory.priceNewBaby
+  ];
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const item: CartItem = {
       tourId: tour.id,
+      ...(departureId ? { departureId } : {}),
       locationFrom: String(form.get("locationFrom")),
       checked: true,
       quantityAdult: Number(form.get("quantityAdult")),
@@ -35,7 +45,8 @@ export default function BookingForm({ tour }: { tour: Tour }) {
     const cart = readCart().filter(
       (record) =>
         record.tourId !== item.tourId ||
-        record.locationFrom !== item.locationFrom
+        record.locationFrom !== item.locationFrom ||
+        record.departureId !== item.departureId
     );
     if (cart.length >= 100) {
       setMessage(
@@ -82,9 +93,48 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         <div className="inner-item">
           <i className="fa-solid fa-calendar-days" />
           <span>Ngày Khởi Hành:</span>
-          <span className="inner-hl">{tour.departureDateFormat}</span>
+          <span className="inner-hl">
+            {departure
+              ? new Date(departure.departureDate).toLocaleDateString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh"
+                })
+              : tour.departureDateFormat}
+          </span>
         </div>
       </div>
+      {tour.managedDepartures && (
+        <div className="inner-group">
+          <label
+            className="inner-label"
+            htmlFor="booking-departure"
+          >
+            Lịch khởi hành
+          </label>
+          <select
+            id="booking-departure"
+            required
+            value={departureId}
+            onChange={(event) => {
+              setDepartureId(event.target.value);
+              setQuantities([0, 0, 0]);
+            }}
+          >
+            {tour.departures?.map((item) => (
+              <option
+                key={item.id}
+                value={item.id}
+                disabled={
+                  !item.stockAdult && !item.stockChildren && !item.stockBaby
+                }
+              >
+                {new Date(item.departureDate).toLocaleDateString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh"
+                })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="inner-group">
         <label
           className="inner-label"
@@ -111,9 +161,9 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         <div className="inner-label">Số Lượng Hành Khách</div>
         <div className="inner-list">
           {[
-            ["quantityAdult", "Người lớn", tour.stockAdult],
-            ["quantityChildren", "Trẻ em", tour.stockChildren],
-            ["quantityBaby", "Em bé", tour.stockBaby]
+            ["quantityAdult", "Người lớn", inventory.stockAdult],
+            ["quantityChildren", "Trẻ em", inventory.stockChildren],
+            ["quantityBaby", "Em bé", inventory.stockBaby]
           ].map(([name, label, stock], index) => (
             <div
               className="inner-item"

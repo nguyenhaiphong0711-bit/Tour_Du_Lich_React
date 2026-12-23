@@ -57,6 +57,33 @@ export const createApp = () => {
   app.get("/api/v1/site", setting.websiteInfo, categories.list, cities.list, (req, res) => {
     res.json({ code: "success", data: contextDto(res.locals) });
   });
+  app.get("/api/v1/discovery", async (req, res) => {
+    const Tour = require("../models/tour.model");
+    const Order = require("../models/order.model");
+    const filter = await require("../helpers/tour.helper").visibleFilter();
+    const ids = typeof req.query.ids === "string"
+      ? req.query.ids.split(",").filter(id => /^[a-f0-9]{24}$/i.test(id)).slice(0, req.query.mode === "recommend" ? 12 : 100) : [];
+    let ranked = ids;
+    let related = {};
+    if(req.query.mode === "recommend" && ids.length) {
+      const categories = await Tour.distinct("category", { _id: { $in: ids } });
+      related = { category: { $in: categories }, _id: { $nin: ids } };
+      ranked = [];
+    }
+    if(!ranked.length && !Object.keys(related).length) {
+      const popular: { _id: unknown }[] = await Order.aggregate([
+        { $match: { deleted: false, paymentStatus: "paid", status: { $ne: "cancel" } } },
+        { $unwind: "$items" }, { $group: { _id: "$items.tourId", count: { $sum: "$items.quantityAdult" } } },
+        { $sort: { count: -1 } }, { $limit: 12 }
+      ]);
+      ranked = popular.map(item => String(item._id)).filter(id => /^[a-f0-9]{24}$/i.test(id));
+    }
+    const tours: { id: string }[] = await Tour.find({ ...filter, ...related, ...(ranked.length ? { _id: { $in: ranked } } : {}) })
+      .sort({ position: -1 }).limit(req.query.mode === "recommend" ? 12 : 100);
+    require("../helpers/tour.helper").decorate(tours);
+    if(ranked.length) tours.sort((a, b) => ranked.indexOf(a.id) - ranked.indexOf(b.id));
+    res.json({ code: "success", data: { tours } });
+  });
   app.use("/api/v1/chat", require("../routes/client/chat.route"));
   app.use("/api/v1/reviews", require("../routes/client/review.route"));
   app.get("/api/v1/news-banners", async (req, res) => {

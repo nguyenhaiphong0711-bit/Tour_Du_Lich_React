@@ -30,7 +30,15 @@ const options = async (req, res) => {
     .limit(100);
   const ids = [...new Set(tours.flatMap(item => item.locations || []).map(String))];
   const cities = await City.find({ _id: { $in: ids } }).select("name");
-  res.json({ code: "success", data: { ...contextDto(res.locals), tours, cities } });
+  const departures = await require("../../models/departure.model").find({
+    tourId: { $in: tours.map(item => item.id) }, status: "active",
+    departureDate: { $gte: require("moment")().startOf("day").toDate() }
+  }).sort({ departureDate: 1 });
+  const result = tours.map(item => ({
+    ...require("../../helpers/departure.helper").merge(item, null),
+    departures: departures.filter(d => String(d.tourId) === item.id)
+  }));
+  res.json({ code: "success", data: { ...contextDto(res.locals), tours: result, cities } });
 };
 
 router.get("/create", options);
@@ -55,6 +63,7 @@ router.post("/create", require("../../middlewares/admin/rate-limit.middleware").
     const order = await booking.create(body, {
       source: "phone", createdBy: req.account.id, bookingRequestKey
     });
+    require("../../helpers/operations.helper").publish(req.app, "created", order);
     return reply(order);
   } catch(error) {
     if(error.code === 11000) {

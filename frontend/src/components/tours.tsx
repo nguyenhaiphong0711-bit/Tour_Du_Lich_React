@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TourActions from "./tour-actions";
 import type { Tour } from "@/types/api";
 export const money = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
@@ -23,50 +24,64 @@ export function TourGrid({ tours }: { tours: Tour[] }) {
               />
             </Link>
           </div>
-          <div className="inner-discount">
-            <i className="fa-solid fa-bolt" />
-            Giảm -
-            {tour.priceAdult > 0
-              ? Math.max(
-                  0,
-                  Math.floor(
-                    ((tour.priceAdult - tour.priceNewAdult) / tour.priceAdult) *
-                      100
+          {!tour.managedDepartures && (
+            <div className="inner-discount">
+              <i className="fa-solid fa-bolt" />
+              Giảm -
+              {tour.priceAdult > 0
+                ? Math.max(
+                    0,
+                    Math.floor(
+                      ((tour.priceAdult - tour.priceNewAdult) /
+                        tour.priceAdult) *
+                        100
+                    )
                   )
-                )
-              : 0}
-            %
-          </div>
+                : 0}
+              %
+            </div>
+          )}
           <div className="inner-content">
             <h3 className="inner-title">
               <Link href={`/tour/${tour.slug}`}>{tour.name}</Link>
             </h3>
-            <div className="inner-prices">
-              <div className="inner-price-old">
-                {Number(tour.priceAdult || 0).toLocaleString("vi-VN")}
-                <span className="inner-unit">đ</span>
+            {tour.managedDepartures ? (
+              <p>Xem giá theo lịch khởi hành</p>
+            ) : (
+              <div className="inner-prices">
+                <div className="inner-price-old">
+                  {Number(tour.priceAdult || 0).toLocaleString("vi-VN")}
+                  <span className="inner-unit">đ</span>
+                </div>
+                <div className="inner-price-new">
+                  {Number(tour.priceNewAdult || 0).toLocaleString("vi-VN")}
+                  <span className="inner-unit">đ</span>
+                </div>
               </div>
-              <div className="inner-price-new">
-                {Number(tour.priceNewAdult || 0).toLocaleString("vi-VN")}
-                <span className="inner-unit">đ</span>
-              </div>
-            </div>
+            )}
             <div className="inner-desc">
               <div className="inner-desc-item">
                 Ngày Khởi Hành:
-                <b>{tour.departureDateFormat || "Đang cập nhật"}</b>
+                <b>
+                  {tour.managedDepartures
+                    ? "Nhiều lịch"
+                    : tour.departureDateFormat || "Đang cập nhật"}
+                </b>
               </div>
               <div className="inner-desc-item">
                 Thời Gian:<b>{tour.time}</b>
               </div>
             </div>
-            <div className="inner-meta">
-              <div className="inner-stock">
-                <div className="inner-label">Số chỗ còn:</div>
-                <div className="inner-number">{tour.stockAdult || 0}</div>
+            {!tour.managedDepartures && (
+              <div className="inner-meta">
+                <div className="inner-stock">
+                  <div className="inner-label">Số chỗ còn:</div>
+                  <div className="inner-number">{tour.stockAdult || 0}</div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
+          <TourActions id={tour.id} />
         </article>
       ))}
     </>
