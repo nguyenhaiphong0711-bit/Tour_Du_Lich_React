@@ -59,7 +59,10 @@ export default function HomeNews({ articles }: { articles: Article[] }) {
             />
           ))}
         </div>
-        <div className="inner-button">
+        <div
+          className="inner-button"
+          style={{ display: "flex", justifyContent: "center", marginTop: 24 }}
+        >
           <Link
             className="button-outline"
             href="/blog"
