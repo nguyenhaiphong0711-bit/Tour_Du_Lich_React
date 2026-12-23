@@ -52,7 +52,33 @@ export interface CartDetail extends CartItem {
   priceNewChildren: number;
   priceNewBaby: number;
 }
+export interface Banner {
+  id: string;
+  title: string;
+  placement: "horizontal" | "vertical";
+  image: string;
+  source: "tour" | "category" | "upload";
+  sourceId: string;
+  imageIndex: number;
+  target: "tour" | "category" | "promotion";
+  targetId: string;
+  href: string;
+  position: number;
+  status: "active" | "inactive";
+}
+export interface BannerSlide {
+  id: string;
+  title: string;
+  image: string;
+  placement: "horizontal" | "vertical";
+  href: string;
+}
 export interface PageData {
+  banners?: BannerSlide[];
+  bannerList?: Banner[];
+  bannerTours?: (Entity & { images?: string[] })[];
+  bannerCategories?: Entity[];
+
   pageTitle?: string;
   permissions?: string[];
   account?: { id: string; fullName: string; email: string };

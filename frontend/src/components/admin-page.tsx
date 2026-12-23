@@ -15,6 +15,7 @@ import AdminList from "./admin-list";
 import PageState from "./page-state";
 
 import OrderDetail from "./order-detail";
+import BannerManager from "./banner-manager";
 
 export default function AdminPage({ path }: { path: string }) {
   const router = useRouter();
@@ -102,6 +103,10 @@ export default function AdminPage({ path }: { path: string }) {
     return <AuthForm action={action} />;
   }
   const titles: Record<string, [string, string]> = {
+    "banner/list": [
+      "Quản lý banner",
+      "Sắp xếp banner trang chủ và liên kết đến tour, danh mục hoặc ưu đãi."
+    ],
     dashboard: [
       "Tổng quan",
       "Theo dõi hoạt động kinh doanh và những chuyến đi sắp tới."
@@ -277,6 +282,12 @@ export default function AdminPage({ path }: { path: string }) {
               </div>
             </div>
             {path === "dashboard" && <AdminDashboard data={data} />}
+            {path === "banner/list" && (
+              <BannerManager
+                data={data}
+                refresh={(message) => void load(message)}
+              />
+            )}
             {resource === "coupon" && (
               <CouponForm refresh={(message) => void load(message)} />
             )}

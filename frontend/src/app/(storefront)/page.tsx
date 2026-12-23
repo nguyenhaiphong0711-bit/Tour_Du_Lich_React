@@ -2,11 +2,13 @@ import Link from "next/link";
 import { serverApi } from "@/lib/api-server";
 import { TourGrid } from "@/components/tours";
 import HomeSearch from "@/components/home-search";
+import HomeBanners from "@/components/home-banners";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   const data = (await serverApi("/")).data || {};
   return (
     <main>
+      <HomeBanners banners={data.banners || []} />
       <section className="section-1">
         <div className="container">
           <div className="inner-wrap">

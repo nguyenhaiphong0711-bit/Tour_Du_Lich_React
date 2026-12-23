@@ -147,3 +147,33 @@ test("Lọc đơn hàng kết hợp trạng thái, phương thức, đối soát
   const outside = await request(app).get("/api/v1/admin/order/list").set("Cookie", viewerCookie).query({ keyword: "FILTER-", startDate: "2026-01-03" }).expect(200);
   assert.equal(outside.body.data.orderList.length, 0);
 });
+
+test("Quản lý banner kiểm tra quyền, liên kết và trạng thái hiển thị", async () => {
+  const role = await Role.create({ name: "Quản lý banner", permissions: ["setting-manage"] });
+  const account = await Account.create({
+    fullName: "Quản trị banner", email: "banner@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const bannerCookie = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const payload = {
+    title: "Tour nổi bật", placement: "horizontal", source: "upload",
+    image: "https://example.com/banner.jpg", target: "tour", targetId: tourId,
+    position: 1, status: "active"
+  };
+  await request(app).get("/api/v1/admin/banner/list").expect(401);
+  await request(app).post("/api/v1/admin/banner/create").set("Cookie", cookie).send(payload).expect(403);
+  await request(app).post("/api/v1/admin/banner/create").set("Cookie", bannerCookie)
+    .send({ ...payload, target: "promotion", href: "//evil.example" }).expect(400);
+  await request(app).post("/api/v1/admin/banner/create").set("Cookie", bannerCookie).send(payload).expect(200);
+  const list = await request(app).get("/api/v1/admin/banner/list").set("Cookie", bannerCookie).expect(200);
+  const id = list.body.data.bannerList[0].id;
+  const home = await request(app).get("/api/v1/").expect(200);
+  assert.equal(home.body.data.banners[0].href, `/tour/${home.body.data.tourListSection2[0].slug}`);
+  await request(app).patch(`/api/v1/admin/banner/edit/${id}`).set("Cookie", bannerCookie)
+    .send({ ...payload, status: "inactive" }).expect(200);
+  const hidden = await request(app).get("/api/v1/").expect(200);
+  assert.equal(hidden.body.data.banners.length, 0);
+  await request(app).patch(`/api/v1/admin/banner/delete/${id}`).set("Cookie", bannerCookie).send({}).expect(200);
+});

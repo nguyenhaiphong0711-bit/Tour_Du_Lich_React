@@ -64,6 +64,13 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
     }
     // Hết Số lượng hành khách
 
+    if(req.query.promotion === "1") {
+      find.$expr = { $and: [
+        { $gt: ["$priceNewAdult", 0] },
+        { $lt: ["$priceNewAdult", "$priceAdult"] }
+      ] };
+    }
+
     // Khoảng giá
     if(req.query.price) {
       const [priceMin, priceMax] = req.query.price.split("-")
@@ -92,7 +99,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
     }
 
     responseHelper.page(req, res, "client/pages/search", {
-      pageTitle: "Kết quả tìm kiếm",
+      pageTitle: req.query.promotion === "1" ? "Tour đang ưu đãi" : "Kết quả tìm kiếm",
       tourList: tourList
     });
   } catch (error) {

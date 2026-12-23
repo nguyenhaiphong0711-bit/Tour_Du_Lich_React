@@ -17,6 +17,7 @@ const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
 router.use('/account', accountRoutes)
 router.use('/dashboard', authMiddleware.verifyToken, dashboardRoutes)
+router.use('/banner', authMiddleware.verifyToken, require('./banner.route'))
 router.use('/category', authMiddleware.verifyToken, categoryRoutes)
 router.use('/tour', authMiddleware.verifyToken, tourRoutes)
 router.use('/order', authMiddleware.verifyToken, orderRoutes)

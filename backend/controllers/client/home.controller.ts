@@ -6,6 +6,7 @@ const categoryHelper = require("../../helpers/category.helper");
 const tourHelper = require("../../helpers/tour.helper");
 
 module.exports.home = async (req: TourRequest, res: TourResponse) => {
+  const banners = await require("../../helpers/banner.helper").homeBanners();
   const find = await tourHelper.visibleFilter();
 
   // Danh sách tour
@@ -79,6 +80,7 @@ module.exports.home = async (req: TourRequest, res: TourResponse) => {
 
   responseHelper.page(req, res, "client/pages/home", {
     pageTitle: "Trang chủ",
+    banners,
     tourListSection2: tourListSection2,
     categorySections: categorySections
   });
