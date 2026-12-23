@@ -17,7 +17,7 @@
       "root": "backend",
       "framework": "express",
       "entrypoint": "vercel-entry.cjs",
-      "buildCommand": "yarn build"
+      "buildCommand": "yarn build:vercel"
     }
   },
   "rewrites": [

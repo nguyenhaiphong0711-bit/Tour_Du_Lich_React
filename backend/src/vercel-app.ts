@@ -38,7 +38,16 @@ async function ready() {
       try {
         const { createApp } = await import("./app");
         application = createApp();
-      } catch {
+      } catch(error) {
+        const details = error as { name?: string; code?: string; message?: string };
+        let message = String(details.message || "Không có chi tiết").split("\n")[0];
+        message = message.replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "[redacted]");
+        for(const [key, value] of Object.entries(process.env)) {
+          if(value && value.length >= 8 && /SECRET|PASSWORD|PASS|TOKEN|API_KEY|DATABASE/i.test(key)) {
+            message = message.split(value).join("[redacted]");
+          }
+        }
+        console.error("Application initialization failed:", details.name, details.code, message);
         throw new StartupFailure("APPLICATION_INIT");
       }
     })().catch(error => {
