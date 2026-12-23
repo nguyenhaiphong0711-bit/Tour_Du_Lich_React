@@ -23,11 +23,25 @@ router.patch(
       }
       const invalidFile = error instanceof multer.MulterError ||
         error.message === "Chỉ chấp nhận ảnh JPG, PNG, WebP hoặc GIF.";
+      const detail = String(error.message || "");
+      const networkError = /timeout|timed out|ENOTFOUND|ECONN|EAI_AGAIN|proxy|socket|network/i.test(detail);
+      const authError = /invalid.*(key|signature|cloud)|must supply|unauthorized|authentication/i.test(detail) ||
+        error.http_code === 401 || error.http_code === 403;
+      if (!invalidFile) {
+        console.error("[logo upload]", {
+          category: networkError ? "network" : authError ? "credentials" : "cloudinary",
+          status: error.http_code || undefined
+        });
+      }
       return res.status(invalidFile ? 400 : 502).json({
         code: "error",
         message: invalidFile
           ? "Logo phải là JPG, PNG, WebP hoặc GIF, tối đa 5 MB."
-          : "Không tải được logo lên Cloudinary. Vui lòng kiểm tra cấu hình Cloudinary của backend."
+          : networkError
+            ? "Backend không kết nối được Cloudinary. Kiểm tra mạng, DNS hoặc proxy rồi thử lại."
+            : authError
+              ? "Cloudinary từ chối xác thực. Kiểm tra CLOUDINARY_NAME, CLOUDINARY_API_KEY và CLOUDINARY_API_SECRET trong backend/.env."
+              : "Cloudinary không tải được logo. Xem log [logo upload] của backend để kiểm tra."
       });
     });
   },
