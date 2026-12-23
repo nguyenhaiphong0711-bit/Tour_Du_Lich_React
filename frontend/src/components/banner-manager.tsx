@@ -31,7 +31,17 @@ export default function BannerManager({
   const [file, setFile] = useState<File>();
   const tours = data.bannerTours || [];
   const categories = data.bannerCategories || [];
-  const sourceItems = form.source === "tour" ? tours : categories;
+  const articles = data.bannerArticles || [];
+  const sourceItems =
+    form.source === "tour"
+      ? tours
+      : form.source === "article"
+        ? articles.map((item) => ({
+            id: item.id,
+            name: item.title,
+            avatar: item.image
+          }))
+        : categories;
   const sourceItem = sourceItems.find((item) => item.id === form.sourceId);
   const sourceImages = sourceItem
     ? [
@@ -41,7 +51,16 @@ export default function BannerManager({
           : [])
       ]
     : [];
-  const targetItems = form.target === "tour" ? tours : categories;
+  const targetItems =
+    form.target === "tour"
+      ? tours
+      : form.target === "article"
+        ? articles.map((item) => ({
+            id: item.id,
+            name: item.title,
+            status: item.status
+          }))
+        : categories;
   const update = (value: Partial<Omit<Banner, "id">>) => {
     setForm((previous) => ({ ...previous, ...value }));
   };
@@ -152,6 +171,8 @@ export default function BannerManager({
               >
                 <option value="horizontal">Băng ngang dưới header</option>
                 <option value="vertical">Thanh dọc bên trái</option>
+                <option value="news-left">Trang tin · Dọc bên trái</option>
+                <option value="news-right">Trang tin · Dọc bên phải</option>
               </select>
             </label>
             <label>
@@ -170,6 +191,7 @@ export default function BannerManager({
               >
                 <option value="tour">Ảnh tour có sẵn</option>
                 <option value="category">Ảnh danh mục có sẵn</option>
+                <option value="article">Ảnh bài viết có sẵn</option>
                 <option value="upload">Ảnh quảng cáo tải lên</option>
               </select>
             </label>
@@ -263,6 +285,7 @@ export default function BannerManager({
               >
                 <option value="tour">Mở tour</option>
                 <option value="category">Mở danh mục</option>
+                <option value="article">Mở bài viết</option>
                 <option value="promotion">Mở trang ưu đãi trong website</option>
               </select>
             </label>
@@ -278,7 +301,7 @@ export default function BannerManager({
               </label>
             ) : (
               <label>
-                Tour hoặc danh mục đích
+                Nội dung đích
                 <select
                   required
                   value={form.targetId}
@@ -377,8 +400,14 @@ export default function BannerManager({
             <div>
               <strong>{item.title}</strong>
               <p>
-                {item.placement === "vertical" ? "Thanh dọc" : "Băng ngang"} ·{" "}
-                {item.status === "active" ? "Hoạt động" : "Tạm dừng"} · Thứ tự{" "}
+                {item.placement === "news-left"
+                  ? "Trang tin · Trái"
+                  : item.placement === "news-right"
+                    ? "Trang tin · Phải"
+                    : item.placement === "vertical"
+                      ? "Thanh dọc"
+                      : "Băng ngang"}{" "}
+                · {item.status === "active" ? "Hoạt động" : "Tạm dừng"} · Thứ tự{" "}
                 {item.position}
               </p>
             </div>

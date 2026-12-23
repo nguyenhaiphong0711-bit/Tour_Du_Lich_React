@@ -16,7 +16,8 @@ export default async function Blog({
   const total = data.pagination?.totalPage || 1;
   const articles = data.articles || [];
   const lead = current === 1 ? articles[0] : undefined;
-  const remaining = lead ? articles.slice(1) : articles;
+  const latest = lead ? articles.slice(1, 5) : [];
+  const remaining = lead ? articles.slice(5) : articles;
   return (
     <main className="travel-news">
       <div className="container">
@@ -26,7 +27,7 @@ export default async function Blog({
         </header>
         {lead && (
           <section
-            className="travel-news-top"
+            className={`travel-news-top${latest.length ? "" : " travel-news-single"}`}
             aria-label="Tin nổi bật"
           >
             <article className="travel-news-lead">
@@ -42,22 +43,30 @@ export default async function Blog({
                 {articleDate(lead.createdAt)}
               </time>
             </article>
-            <aside className="travel-news-latest">
-              <h2>Mới cập nhật</h2>
-              {articles.slice(1, 6).map((article) => (
-                <article key={article.id}>
-                  <Link href={`/blog/${article.slug}`}>{article.title}</Link>
-                  <time dateTime={article.createdAt}>
-                    {articleDate(article.createdAt)}
-                  </time>
-                </article>
-              ))}
-            </aside>
+            {!!latest.length && (
+              <aside className="travel-news-latest">
+                <h2>Đọc tiếp</h2>
+                {latest.map((article) => (
+                  <article key={article.id}>
+                    <Link href={`/blog/${article.slug}`}>
+                      <img
+                        src={article.image}
+                        alt=""
+                      />
+                      <span>{article.title}</span>
+                    </Link>
+                    <time dateTime={article.createdAt}>
+                      {articleDate(article.createdAt)}
+                    </time>
+                  </article>
+                ))}
+              </aside>
+            )}
           </section>
         )}
         {!!remaining.length && (
           <section className="travel-news-list">
-            <h2>Bài viết du lịch</h2>
+            <h2>{lead ? "Bài viết mới" : "Bài viết du lịch"}</h2>
             {remaining.map((article) => (
               <article key={article.id}>
                 <Link href={`/blog/${article.slug}`}>

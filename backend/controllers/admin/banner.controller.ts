@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Banner = require("../../models/banner.model");
 const Tour = require("../../models/tour.model");
 const Category = require("../../models/category.model");
+const Article = require("../../models/article.model");
 const responseHelper = require("../../helpers/response.helper");
 
 const validId = (value: string) => /^[a-f0-9]{24}$/i.test(value || "");
@@ -14,16 +15,17 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   const banners = await Banner.find({ deleted: false }).sort({ placement: 1, position: 1, _id: 1 });
   const tours = await Tour.find({ deleted: false }).select("name slug avatar images status").sort({ name: 1 });
   const categories = await Category.find({ deleted: false }).select("name slug avatar status").sort({ name: 1 });
+  const articles = await Article.find({ deleted: false }).select("title slug status").sort({ title: 1 });
   responseHelper.page(req, res, "admin/pages/banner-list", {
-    pageTitle: "Quản lý banner", bannerList: banners, bannerTours: tours, bannerCategories: categories
+    pageTitle: "Quản lý banner", bannerList: banners, bannerTours: tours, bannerCategories: categories, bannerArticles: articles
   });
 };
 
 const readBanner = async (req: TourRequest) => {
   const { title, placement, source, sourceId, target, targetId, position, status } = req.body;
   if(typeof title !== "string" || !title.trim() || title.trim().length > 120 ||
-    !["horizontal", "vertical"].includes(placement) || !["tour", "category", "upload"].includes(source) ||
-    !["tour", "category", "promotion"].includes(target) || !["active", "inactive"].includes(status) ||
+    !["horizontal", "vertical", "news-left", "news-right"].includes(placement) || !["tour", "category", "article", "upload"].includes(source) ||
+    !["tour", "category", "article", "promotion"].includes(target) || !["active", "inactive"].includes(status) ||
     !Number.isSafeInteger(Number(position)) || Number(position) < 0) {
     throw new Error("Thông tin banner không hợp lệ.");
   }
@@ -34,10 +36,11 @@ const readBanner = async (req: TourRequest) => {
     if(!validId(sourceId)) {
       throw new Error("Chọn nguồn ảnh hợp lệ.");
     }
-    const Model = source === "tour" ? Tour : Category;
+    const Model = source === "tour" ? Tour : source === "article" ? Article : Category;
     const record = await Model.findOne({ _id: sourceId, deleted: false });
     const index = Number(req.body.imageIndex || 0);
-    image = source === "tour" && index > 0 ? String(record?.images?.[index - 1] || "") : String(record?.avatar || "");
+    image = source === "article" ? String(record?.image || "") :
+      source === "tour" && index > 0 ? String(record?.images?.[index - 1] || "") : String(record?.avatar || "");
   }
   if(!safeImage(image)) {
     throw new Error("Ảnh phải là ảnh HTTPS hoặc ảnh có sẵn trong dự án.");
@@ -50,12 +53,12 @@ const readBanner = async (req: TourRequest) => {
     }
   } else {
     if(!validId(targetId)) {
-      throw new Error("Chọn tour hoặc danh mục đích.");
+      throw new Error("Chọn nội dung đích hợp lệ.");
     }
-    const Model = target === "tour" ? Tour : Category;
+    const Model = target === "tour" ? Tour : target === "article" ? Article : Category;
     const record = await Model.findOne({ _id: targetId, deleted: false, status: "active" });
     if(!record) {
-      throw new Error("Tour hoặc danh mục đích không còn hoạt động.");
+      throw new Error("Nội dung đích không còn hoạt động.");
     }
   }
   return {

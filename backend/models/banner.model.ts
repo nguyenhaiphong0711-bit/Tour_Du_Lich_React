@@ -3,11 +3,11 @@ const mongoose = require("mongoose");
 
 const schema = new mongoose.Schema({
   title: { type: String, required: true, trim: true, maxlength: 120 },
-  placement: { type: String, enum: ["horizontal", "vertical"], required: true },
+  placement: { type: String, enum: ["horizontal", "vertical", "news-left", "news-right"], required: true },
   image: { type: String, required: true },
-  source: { type: String, enum: ["tour", "category", "upload"], required: true },
+  source: { type: String, enum: ["tour", "category", "article", "upload"], required: true },
   sourceId: { type: String, default: "" },
-  target: { type: String, enum: ["tour", "category", "promotion"], required: true },
+  target: { type: String, enum: ["tour", "category", "article", "promotion"], required: true },
   imageIndex: { type: Number, min: 0, default: 0 },
   targetId: { type: String, default: "" },
   href: { type: String, default: "" },

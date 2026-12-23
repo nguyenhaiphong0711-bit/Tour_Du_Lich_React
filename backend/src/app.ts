@@ -58,6 +58,10 @@ export const createApp = () => {
     res.json({ code: "success", data: contextDto(res.locals) });
   });
   app.use("/api/v1/reviews", require("../routes/client/review.route"));
+  app.get("/api/v1/news-banners", async (req, res) => {
+    const banners = await require("../helpers/banner.helper").newsBanners();
+    res.json({ code: "success", data: { banners } });
+  });
   app.use("/api/v1", clientRoutes);
   app.use((req, res) => {
     res.status(404).json({ code: "error", message: "Không tìm thấy API." });

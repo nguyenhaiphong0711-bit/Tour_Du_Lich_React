@@ -460,3 +460,154 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   .reviews-heading { align-items: flex-start; }
   .review-admin-group { padding: 14px; }
 }
+
+/* Trang tin có hai dải quảng cáo riêng, nội dung giữ chiều rộng linh hoạt. */
+.original-client .news-layout {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(16px, 2vw, 32px);
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 20px clamp(14px, 2vw, 32px) 48px;
+}
+.original-client .news-layout-content {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 1200px;
+}
+.original-client .news-layout-content .container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.news-ad-rail {
+  flex: 0 0 clamp(125px, 12vw, 190px);
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.news-ad-label {
+  display: block;
+  color: #777281;
+  font-size: 11px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin: 0 0 8px;
+}
+.news-ad-stack { display: grid; gap: 14px; }
+.news-ad-link {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #eee8fa;
+  color: white;
+}
+.news-ad-link img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.news-ad-link span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24px 10px 10px;
+  background: linear-gradient(transparent, #25134cdd);
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.original-client .news-layout .travel-news { padding: 12px 0 24px; }
+.original-client .news-layout .travel-news-header {
+  border-bottom: 2px solid #4502c7;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+.original-client .news-layout .travel-news-header h1 { color: #301265; }
+.original-client .news-layout .travel-news-top {
+  grid-template-columns: minmax(0, 1.65fr) minmax(190px, 1fr);
+  gap: clamp(16px, 2vw, 26px);
+}
+.original-client .news-layout .travel-news-lead h2 {
+  font-size: clamp(22px, 2.1vw, 34px);
+}
+.original-client .news-layout .travel-news-lead img { max-height: 460px; }
+.original-client .news-layout .travel-news-single { grid-template-columns: minmax(0, 1fr); }
+.original-client .news-layout .travel-news-latest {
+  padding-left: clamp(12px, 1.5vw, 22px);
+}
+.original-client .news-layout .travel-news-latest article a {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.original-client .news-layout .travel-news-latest article img {
+  width: 70px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.original-client .news-layout .travel-news-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+  max-width: none;
+}
+.original-client .news-layout .travel-news-list > h2 { grid-column: 1 / -1; }
+.original-client .news-layout .travel-news-list article {
+  grid-template-columns: minmax(90px, 34%) minmax(0, 1fr);
+  gap: 12px;
+}
+.original-client .news-layout .travel-news-list h3 { font-size: clamp(16px, 1.4vw, 20px); }
+.original-client .news-layout .travel-news-list article p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.original-client .news-layout .blog-detail { padding: 12px 0 32px; }
+.original-client .news-layout .blog-detail article.container { max-width: 900px; margin: 0 auto; }
+
+@media (max-width: 1100px) {
+  .original-client .news-layout .travel-news-list { grid-template-columns: minmax(0, 1fr); }
+  .news-ad-rail { flex-basis: 115px; }
+}
+@media (max-width: 850px) {
+  .original-client .news-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 12px 16px 32px;
+  }
+  .news-layout-content { order: 0; width: 100%; }
+  .news-ad-left { order: -1; }
+  .news-ad-right { order: 1; }
+  .news-ad-rail { flex: none; position: static; max-height: none; overflow: visible; }
+  .news-ad-stack {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 4px;
+  }
+  .news-ad-link { flex: 0 0 110px; scroll-snap-align: start; }
+  .original-client .news-layout .travel-news-top {
+    grid-template-columns: minmax(0, 1.5fr) minmax(170px, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .original-client .news-layout .travel-news-top { grid-template-columns: minmax(0, 1fr); }
+  .original-client .news-layout .travel-news-latest {
+    border-left: 0;
+    padding-left: 0;
+  }
+}

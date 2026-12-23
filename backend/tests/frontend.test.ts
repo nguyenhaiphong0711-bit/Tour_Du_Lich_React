@@ -557,6 +557,23 @@ try {
   await reviewSection.getByText("Chưa có nhận xét.", { exact: false }).waitFor();
   await reviewContext.close();
   console.log("PASS: Khách gửi, sửa, xóa đánh giá và bình luận; quản trị lọc và chỉ đọc.");
+  const Banner = require("../models/banner.model");
+  await Banner.create([
+    { title: "Quảng cáo trái", placement: "news-left", source: "upload", image: "/assets/images/blog-1.jpg",
+      target: "article", targetId: reviewArticle.id, status: "active", position: 1 },
+    { title: "Quảng cáo phải", placement: "news-right", source: "upload", image: "/assets/images/blog-2.jpg",
+      target: "article", targetId: reviewArticle.id, status: "active", position: 2 }
+  ]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("http://127.0.0.1:3000/blog");
+  await page.locator(".news-ad-left").getByRole("link", { name: "Quảng cáo trái" }).waitFor();
+  await page.locator(".news-ad-right").getByRole("link", { name: "Quảng cáo phải" }).waitFor();
+  await page.locator(".news-ad-right").getByRole("link", { name: "Quảng cáo phải" }).click();
+  await page.waitForURL(`**/blog/${reviewArticle.slug}`);
+  await page.locator(".news-ad-left").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  console.log("PASS: Banner hai bên trang tin và bài viết có liên kết, không tràn trên mobile.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
   assert.equal(callback.status(), 303);
   server.closeAllConnections();

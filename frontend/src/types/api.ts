@@ -55,12 +55,12 @@ export interface CartDetail extends CartItem {
 export interface Banner {
   id: string;
   title: string;
-  placement: "horizontal" | "vertical";
+  placement: "horizontal" | "vertical" | "news-left" | "news-right";
   image: string;
-  source: "tour" | "category" | "upload";
+  source: "tour" | "category" | "article" | "upload";
   sourceId: string;
   imageIndex: number;
-  target: "tour" | "category" | "promotion";
+  target: "tour" | "category" | "article" | "promotion";
   targetId: string;
   href: string;
   position: number;
@@ -70,7 +70,7 @@ export interface BannerSlide {
   id: string;
   title: string;
   image: string;
-  placement: "horizontal" | "vertical";
+  placement: "horizontal" | "vertical" | "news-left" | "news-right";
   href: string;
 }
 export interface Article {
@@ -91,6 +91,7 @@ export interface PageData {
 
   banners?: BannerSlide[];
   bannerList?: Banner[];
+  bannerArticles?: Article[];
   bannerTours?: (Entity & { images?: string[] })[];
   bannerCategories?: Entity[];
 

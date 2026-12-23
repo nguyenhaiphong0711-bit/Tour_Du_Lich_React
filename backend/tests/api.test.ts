@@ -352,3 +352,37 @@ test("Quản trị chỉ đọc đánh giá và lọc theo danh mục, tour, bà
   const mutation = await request(app).patch("/api/v1/admin/review/list").set("Cookie", token).send({});
   assert.ok([404, 405].includes(mutation.status));
 });
+
+test("Banner trang tin có hai vị trí riêng, liên kết bài viết và không lẫn trang chủ", async () => {
+  const Article = require("../models/article.model");
+  const article = await Article.create({
+    title: "Tin cho banner", slug: "tin-cho-banner", summary: "Tóm tắt",
+    image: "/assets/images/blog-1.jpg", content: "<p>Nội dung</p>", status: "active"
+  });
+  const role = await Role.create({ name: "Quản lý quảng cáo tin", permissions: ["setting-manage"] });
+  const account = await Account.create({
+    fullName: "Quản trị quảng cáo", email: "news-banner@example.com",
+    password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: "Password@123", rememberPassword: false }).expect(200);
+  const token = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const payload = {
+    title: "Banner tin trái", placement: "news-left", source: "upload",
+    image: "/assets/images/blog-1.jpg", target: "article", targetId: article.id,
+    position: 0, status: "active"
+  };
+  await request(app).post("/api/v1/admin/banner/create").set("Cookie", token)
+    .send({ ...payload, source: "article", sourceId: article.id, image: "" }).expect(200);
+  await request(app).post("/api/v1/admin/banner/create").set("Cookie", token)
+    .send({ ...payload, title: "Banner tin phải", placement: "news-right" }).expect(200);
+  const news = await request(app).get("/api/v1/news-banners").expect(200);
+  assert.ok(news.body.data.banners.some(item => item.placement === "news-left" && item.href === `/blog/${article.slug}`));
+  assert.equal(news.body.data.banners.find(item => item.placement === "news-left" && item.href === `/blog/${article.slug}`).image, article.image);
+  assert.ok(news.body.data.banners.some(item => item.placement === "news-right" && item.href === `/blog/${article.slug}`));
+  const home = await request(app).get("/api/v1/").expect(200);
+  assert.ok(home.body.data.banners.every(item => ["horizontal", "vertical"].includes(item.placement)));
+  await Article.updateOne({ _id: article.id }, { status: "inactive" });
+  const hidden = await request(app).get("/api/v1/news-banners").expect(200);
+  assert.ok(hidden.body.data.banners.every(item => item.href !== `/blog/${article.slug}`));
+});
