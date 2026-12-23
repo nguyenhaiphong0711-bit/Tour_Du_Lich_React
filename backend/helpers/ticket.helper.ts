@@ -1,7 +1,7 @@
 export {};
 const crypto = require("crypto");
 const QRCode = require("qrcode");
-const PDFDocument = require("pdfkit");
+const loadPdfKit = require("./pdfkit-loader.cjs");
 const path = require("path");
 const fs = require("fs");
 const Ticket = require("../models/travel-ticket.model");
@@ -19,6 +19,7 @@ module.exports.pdf = async (res, order, index) => {
   const ticket = await module.exports.issue(order, index);
   const item = order.items[index];
   const qr = await QRCode.toDataURL(ticket.token, { margin: 2, width: 240 });
+  const PDFDocument = await loadPdfKit();
   const doc = new PDFDocument({ size: "A5", margin: 36 });
   const sourceFont = path.join(__dirname, "../assets/DejaVuSans.ttf");
   const font = fs.existsSync(sourceFont) ? sourceFont : path.join(__dirname, "../../assets/DejaVuSans.ttf");
