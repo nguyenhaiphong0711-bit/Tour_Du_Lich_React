@@ -16,24 +16,34 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "app.ts"
+      "entrypoint": "vercel-entry.cjs",
+      "buildCommand": "yarn build"
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": { "service": "backend" }
+      "destination": {
+        "service": "backend"
+      }
     },
     {
       "source": "/health",
-      "destination": { "service": "backend" }
+      "destination": {
+        "service": "backend"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": { "service": "frontend" }
+      "destination": {
+        "service": "frontend"
+      }
     }
   ],
   "crons": [
-    { "path": "/api/cron/maintenance", "schedule": "0 0 * * *" }
+    {
+      "path": "/api/cron/maintenance",
+      "schedule": "0 0 * * *"
+    }
   ]
 }
