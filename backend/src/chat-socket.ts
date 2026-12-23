@@ -36,7 +36,9 @@ export const attachChat = (server: HttpServer, app: Express) => {
         if(!account) {
           return next(new Error("Không có quyền truy cập."));
         }
-        socket.data.room = "staff";
+        socket.data.room = "chat:agents";
+        socket.data.agentId = account.id;
+        socket.data.supervisor = !!account.chatSupervisor;
         socket.data.staffToken = token ? decodeURIComponent(token) : "";
       }
       next();
@@ -46,7 +48,24 @@ export const attachChat = (server: HttpServer, app: Express) => {
   });
 
   io.on("connection", socket => {
-    void socket.join(socket.data.room as string);
+    void (async () => {
+      if(socket.data.agentId) {
+        await socket.join("chat:agent:" + socket.data.agentId);
+        if(socket.data.supervisor) {
+          await socket.join("chat:supervisors");
+        }
+      }
+      await socket.join(socket.data.room as string);
+      if(socket.data.agentId) {
+        await require("../helpers/chat-routing.helper").dispatch(io);
+      }
+    })().catch((error: Error) => console.error("Không thể kết nối nhân viên chat:", error.message));
+    socket.on("disconnect", () => {
+      if(socket.data.agentId) {
+        void require("../helpers/chat-routing.helper").release(io, socket.data.agentId)
+          .catch((error: Error) => console.error("Không thể chuyển hội thoại:", error.message));
+      }
+    });
     let checking = false;
     const timer = setInterval(async () => {
       if(checking || !socket.data.staffToken) {
@@ -54,7 +73,8 @@ export const attachChat = (server: HttpServer, app: Express) => {
       }
       checking = true;
       try {
-        if(!await chat.staffFromToken(socket.data.staffToken)) {
+        const account = await chat.staffFromToken(socket.data.staffToken);
+        if(!account || !!account.chatSupervisor !== !!socket.data.supervisor) {
           socket.disconnect(true);
         }
       } finally {

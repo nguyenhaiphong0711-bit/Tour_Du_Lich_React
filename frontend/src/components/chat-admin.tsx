@@ -143,6 +143,23 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
     }
   };
 
+  const closeConversation = async () => {
+    if (!selected || !window.confirm("Kết thúc hội thoại này?")) {
+      return;
+    }
+    try {
+      await api(`/admin/chat/${selected}/close`, {
+        method: "PATCH",
+        body: "{}"
+      });
+      await refreshList();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Không thể kết thúc hội thoại."
+      );
+    }
+  };
+
   const current = conversations.find((item) => item.id === selected);
   const filtered = conversations.filter((item) =>
     `${item.id} ${item.lastMessage} ${item.page}`
@@ -179,7 +196,12 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
               <span className="tour-chat-preview">
                 <strong>Khách hàng · {item.id.slice(-6).toUpperCase()}</strong>
                 <span>{item.lastMessage || "Cuộc trò chuyện mới"}</span>
-                <small>{chatTime(item.lastMessageAt)}</small>
+                <small>
+                  {chatTime(item.lastMessageAt)} ·{" "}
+                  {item.status === "closed"
+                    ? "Đã kết thúc"
+                    : item.assignedName || "Đang chờ"}
+                </small>
               </span>
               {item.unreadStaff > 0 && (
                 <b className="tour-chat-count">{item.unreadStaff}</b>
@@ -194,6 +216,17 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
             <header>
               <strong>Khách hàng · {current.id.slice(-6).toUpperCase()}</strong>
               <small>Trang khách mở lúc bắt đầu · {current.page}</small>
+              <small>
+                Phụ trách · {current.assignedName || "Đang chờ nhân viên"}
+              </small>
+              {current.status === "open" && (
+                <button
+                  type="button"
+                  onClick={closeConversation}
+                >
+                  Kết thúc hội thoại
+                </button>
+              )}
             </header>
             <div
               className="tour-chat-messages"
@@ -219,14 +252,21 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
             >
               <input
                 aria-label="Trả lời khách hàng"
-                placeholder="Nhập câu trả lời..."
+                placeholder={
+                  current.status === "closed"
+                    ? "Hội thoại đã kết thúc"
+                    : "Nhập câu trả lời..."
+                }
+                disabled={current.status === "closed"}
                 maxLength={2000}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
               />
               <button
                 type="submit"
-                disabled={sending || !draft.trim()}
+                disabled={
+                  sending || !draft.trim() || current.status === "closed"
+                }
               >
                 Gửi
               </button>

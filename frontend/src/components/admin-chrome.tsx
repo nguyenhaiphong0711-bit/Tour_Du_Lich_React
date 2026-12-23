@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { PageData } from "@/types/api";
 import Icon from "./icon";
+import { useChatSocket } from "@/lib/chat";
 
 const groups = [
   {
@@ -18,7 +19,7 @@ const groups = [
   {
     label: "CÔNG CỤ",
     items: [
-      ["chat/list", "Chat khách hàng", "setting-manage", "mail"],
+      ["chat/list", "Chat khách hàng", "chat-serve", "mail"],
       ["blog/list", "Tin tức mới", "setting-manage", "layers"],
       ["review/list", "Đánh giá và bình luận", "setting-manage", "mail"],
       ["banner/list", "Quản lý banner", "setting-manage", "layers"],
@@ -55,6 +56,15 @@ export default function AdminChrome({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const permissions = data.permissions || [];
+  const canSee = (permission: string) =>
+    permissions.includes(permission) ||
+    (permission === "chat-serve" && permissions.includes("setting-manage"));
+  useChatSocket(
+    canSee("chat-serve"),
+    null,
+    () => {},
+    () => {}
+  );
   const account = data.account as
     | { fullName?: string; avatar?: string; roleName?: string }
     | undefined;
@@ -181,16 +191,12 @@ export default function AdminChrome({
         <div className="sidebar-navigation">
           {groups.map((group) => (
             <div key={group.label}>
-              {group.items.some(([, , permission]) =>
-                permissions.includes(permission)
-              ) && (
+              {group.items.some(([, , permission]) => canSee(permission)) && (
                 <>
                   <div className="nav-label">{group.label}</div>
                   <ul className="inner-menu">
                     {group.items
-                      .filter(([, , permission]) =>
-                        permissions.includes(permission)
-                      )
+                      .filter(([, , permission]) => canSee(permission))
                       .map(([route, label, , icon]) => (
                         <li key={route}>
                           <Link

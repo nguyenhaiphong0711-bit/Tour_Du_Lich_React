@@ -15,6 +15,9 @@ export type Conversation = {
   page: string;
   lastMessage: string;
   lastMessageAt: string;
+  assignedTo: string | null;
+  assignedName?: string;
+  status: "open" | "closed";
   unreadStaff: number;
   unreadVisitor: number;
 };
@@ -57,6 +60,7 @@ export const useChatSocket = (
       auth: visitorKey ? { visitorKey } : {}
     });
     socket.on("chat:message", (message: ChatMessage) => callbacks.current.onMessage(message));
+    socket.on("chat:assignments", () => callbacks.current.onConnect());
     socket.on("connect", () => callbacks.current.onConnect());
     return () => {
       socket.disconnect();

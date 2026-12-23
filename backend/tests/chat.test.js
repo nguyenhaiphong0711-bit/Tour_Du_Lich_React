@@ -94,3 +94,81 @@ test("Khách và nhân viên gửi nhận thời gian thực, lịch sử riêng
   assert.ok(list.body.data.conversations.some(item => item.id === first.conversationId));
   assert.equal(JSON.stringify(list.body).includes("visitorHash"), false);
 });
+
+const waitFor = async check => {
+  for(let attempt = 0; attempt < 100; attempt++) {
+    const result = await check();
+    if(result) return result;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error("Hết thời gian chờ phân công.");
+};
+
+test("Phân công cho nhân viên online, chặn xem chéo và chuyển khi offline", async () => {
+  for(const socket of sockets) socket.disconnect();
+  await new Promise(resolve => setTimeout(resolve, 200));
+  const role = await Role.create({ name: "Chat riêng", permissions: ["chat-serve"] });
+  const makeAgent = async email => {
+    const account = await Account.create({ fullName: email, email, password: "hash", role: role.id, status: "active" });
+    const cookie = "token=" + jwt.sign({
+      id: account.id, email, purpose: "login", tokenVersion: account.tokenVersion || 0
+    }, process.env.JWT_SECRET);
+    return { id: account.id, cookie };
+  };
+  const a = await makeAgent("agent-a@example.com");
+  const b = await makeAgent("agent-b@example.com");
+  const session = (await request(app).post("/api/v1/chat/session").send({ page: "/" }).expect(201)).body.data;
+  await request(app).post("/api/v1/chat/messages").set("Authorization", "Bearer " + session.visitorKey)
+    .send({ text: "Cần tư vấn", clientId: "1234567890abcdef" }).expect(200);
+  const socketA = await connect({ extraHeaders: { Cookie: a.cookie } });
+  const socketB = await connect({ extraHeaders: { Cookie: b.cookie } });
+  const assignment = await waitFor(async () => {
+    const list = await request(app).get("/api/v1/admin/chat/list").set("Cookie", cookie).expect(200);
+    return list.body.data.conversations.find(item => item.id === session.conversationId && item.assignedTo);
+  });
+  const owner = assignment.assignedTo === a.id ? a : b;
+  const other = owner === a ? b : a;
+  await request(app).get("/api/v1/admin/chat/" + session.conversationId + "/messages")
+    .set("Cookie", owner.cookie).expect(200);
+  await request(app).get("/api/v1/admin/chat/" + session.conversationId + "/messages")
+    .set("Cookie", other.cookie).expect(403);
+  await request(app).post("/api/v1/admin/chat/" + session.conversationId + "/messages")
+    .set("Cookie", other.cookie).send({ text: "Sai quyền", clientId: "1234567890abcdef" }).expect(403);
+  (owner === a ? socketA : socketB).disconnect();
+  await waitFor(async () => {
+    const list = await request(app).get("/api/v1/admin/chat/list").set("Cookie", other.cookie).expect(200);
+    return list.body.data.conversations.some(item => item.id === session.conversationId && item.assignedTo === other.id);
+  });
+  await request(app).patch("/api/v1/admin/chat/" + session.conversationId + "/close").set("Cookie", other.cookie).send({}).expect(200);
+  await request(app).post("/api/v1/admin/chat/" + session.conversationId + "/messages")
+    .set("Cookie", other.cookie).send({ text: "Đã đóng", clientId: "1234567890abcdef" }).expect(409);
+  await request(app).post("/api/v1/chat/messages").set("Authorization", "Bearer " + session.visitorKey)
+    .send({ text: "Tôi cần hỏi thêm", clientId: "abcdef1234567890" }).expect(200);
+  socketA.disconnect();
+  socketB.disconnect();
+});
+
+test("Tạo tài khoản demo và quyền chat trong MongoDB kiểm thử", async () => {
+  const { execFile } = require("node:child_process");
+  const { promisify } = require("node:util");
+  const bcrypt = require("bcryptjs");
+  const run = promisify(execFile);
+  const env = {
+    ...process.env, DATABASE: mongo.getUri(), NODE_ENV: "test", CHAT_DEMO_PASSWORD: "Demo-test-password-123"
+  };
+  await run(process.execPath, ["--import", "tsx", "scripts/seed-chat.js"], { cwd: require("node:path").resolve(__dirname, ".."), env });
+  const account = await Account.findOne({ email: "staff.demo@tour.example.com" });
+  assert.ok(account);
+  assert.ok(await bcrypt.compare(env.CHAT_DEMO_PASSWORD, account.password));
+  const role = await Role.findById(account.role);
+  assert.deepEqual(role.permissions, ["chat-serve"]);
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: account.email, password: env.CHAT_DEMO_PASSWORD, rememberPassword: false }).expect(200);
+  const demoCookie = login.headers["set-cookie"][0].split(";")[0];
+  const landing = await request(app).get("/api/v1/admin").set("Cookie", demoCookie).expect(200);
+  assert.equal(landing.body.redirect, "/admin/chat/list");
+  await request(app).get("/api/v1/admin/chat/list").set("Cookie", demoCookie).expect(200);
+  await request(app).get("/api/v1/admin/setting/list").set("Cookie", demoCookie).expect(403);
+  await run(process.execPath, ["--import", "tsx", "scripts/seed-chat.js"], { cwd: require("node:path").resolve(__dirname, ".."), env });
+  assert.equal(await Account.countDocuments({ email: account.email }), 1);
+});

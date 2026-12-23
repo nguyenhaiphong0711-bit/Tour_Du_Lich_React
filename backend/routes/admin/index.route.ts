@@ -37,6 +37,7 @@ router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse
     ["tour-view", "tour/list"],
     ["category-view", "category/list"],
     ["order-view", "order/list"],
+    ["chat-serve", "chat/list"],
     ["setting-manage", "setting/list"]
   ];
   const page = pages.find(item => req.permissions.includes(item[0]));

@@ -38,9 +38,10 @@ module.exports.staffFromToken = async (token) => {
       return null;
     }
     const role = await Role.findOne({ _id: account.role, deleted: false });
-    if(!role?.permissions?.includes("setting-manage")) {
+    if(!role?.permissions?.includes("chat-serve") && !role?.permissions?.includes("setting-manage")) {
       return null;
     }
+    account.chatSupervisor = role.permissions.includes("setting-manage");
     return account;
   } catch {
     return null;
@@ -58,6 +59,8 @@ module.exports.messageDto = (message) => ({
 
 module.exports.conversationDto = (conversation) => ({
   id: conversation.id,
+  status: conversation.status || "open",
+  assignedTo: conversation.assignedTo ? String(conversation.assignedTo) : null,
   page: conversation.page,
   lastMessage: conversation.lastMessage,
   lastMessageAt: conversation.lastMessageAt,
@@ -91,12 +94,23 @@ module.exports.saveMessage = async (conversation, sender, senderName, text, clie
   }
   const counter = sender === "visitor" ? "unreadStaff" : "unreadVisitor";
   await Conversation.updateOne({ _id: conversation.id }, {
-    $set: { lastMessage: message.text, lastMessageAt: message.createdAt },
+    $set: {
+      lastMessage: message.text,
+      lastMessageAt: message.createdAt,
+      ...(sender === "visitor" && conversation.status === "closed" ? { status: "open", assignedTo: null } : {})
+    },
     $inc: { [counter]: 1 }
   });
   const dto = module.exports.messageDto(message);
   if(io) {
-    io.to("visitor:" + conversation.id).to("staff").emit("chat:message", dto);
+    await require("./chat-routing.helper").dispatch(io);
+    const current = await Conversation.findById(conversation.id);
+    let audience = io.to("visitor:" + conversation.id).to("chat:supervisors");
+    if(current?.assignedTo) {
+      audience = audience.to("chat:agent:" + String(current.assignedTo));
+    }
+    audience.emit("chat:message", dto);
+    io.to("chat:agents").emit("chat:assignments");
   }
   return dto;
 };
