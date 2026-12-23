@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server";
+import { getApiBase } from "@/lib/api-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  const base = (process.env.API_INTERNAL_URL || "http://localhost:5000/api/v1").replace(/\/$/, "");
+  const base = getApiBase();
   const destination = `${base}/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`;
   const headers = new Headers(request.headers);
   for(const name of ["host", "connection", "content-length", "transfer-encoding", "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-port", "x-forwarded-proto"]) {

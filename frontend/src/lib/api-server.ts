@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { getApiBase } from "./api-base";
 import type { ApiResponse, PageData } from "@/types/api";
 
 export class ServerApiError extends Error {
@@ -9,7 +10,7 @@ export class ServerApiError extends Error {
 }
 
 export const serverApi = async <T = PageData>(path: string): Promise<ApiResponse<T>> => {
-  const base = process.env.API_INTERNAL_URL || "http://localhost:5000/api/v1";
+  const base = getApiBase();
   const cookieStore = await cookies();
   const response = await fetch(`${base}${path}`, {
     headers: { cookie: cookieStore.toString() },
