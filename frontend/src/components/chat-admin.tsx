@@ -67,6 +67,17 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_CHAT_POLLING !== "true") return;
+    const heartbeat = () => {
+      void api("/admin/chat/heartbeat", { method: "POST", body: "{}" })
+        .catch(() => {});
+    };
+    heartbeat();
+    const timer = setInterval(heartbeat, 15000);
+    return () => clearInterval(timer);
+  }, []);
+
   useChatSocket(
     true,
     null,
@@ -92,7 +103,7 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
     const timer = setInterval(() => {
       void refreshList();
       void refreshMessages(selectedRef.current);
-    }, 20000);
+    }, process.env.NEXT_PUBLIC_CHAT_POLLING === "true" ? 5000 : 20000);
     return () => clearInterval(timer);
   }, [selected, refreshList, refreshMessages]);
 

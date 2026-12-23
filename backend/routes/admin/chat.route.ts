@@ -13,6 +13,13 @@ router.use((req, res, next) => {
   next();
 });
 
+router.post("/heartbeat", async (req, res) => {
+  if(process.env.VERCEL) {
+    await require("../../helpers/chat-presence.helper").heartbeat(req.account.id);
+  }
+  res.json({ code: "success" });
+});
+
 router.get("/list", async (req, res) => {
   const filter = req.permissions.includes("setting-manage") ? {} : { assignedTo: req.account._id };
   const conversations = await Conversation.find(filter)

@@ -48,7 +48,7 @@ export const useChatSocket = (
   }, [onMessage, onConnect]);
 
   useEffect(() => {
-    if(!enabled) {
+    if(!enabled || process.env.NEXT_PUBLIC_CHAT_POLLING === "true") {
       return;
     }
     const url = process.env.NEXT_PUBLIC_CHAT_SOCKET_URL ||

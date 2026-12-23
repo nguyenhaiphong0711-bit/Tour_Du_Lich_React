@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { api } from "@/lib/api-client";
 import Link from "next/link";
 import { io } from "socket.io-client";
 
@@ -13,6 +14,32 @@ export default function OperationsNotifications({
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!enabled) return;
+    if (process.env.NEXT_PUBLIC_CHAT_POLLING === "true") {
+      let since = new Date().toISOString();
+      let active = true;
+      let busy = false;
+      const poll = async () => {
+        if (busy) return;
+        busy = true;
+        const started = new Date().toISOString();
+        try {
+          const result = await api<{ notices: Notice[] }>(
+            "/admin/operations/notices?since=" + encodeURIComponent(since)
+          );
+          if (active && result.data?.notices.length) setNotice(result.data.notices[0]);
+          since = started;
+        } catch {
+          // Giữ mốc cũ để thử lại khi kết nối phục hồi.
+        } finally {
+          busy = false;
+        }
+      };
+      const timer = setInterval(() => void poll(), 10000);
+      return () => {
+        active = false;
+        clearInterval(timer);
+      };
+    }
     const url =
       process.env.NEXT_PUBLIC_CHAT_SOCKET_URL ||
       (window.location.port === "3000"

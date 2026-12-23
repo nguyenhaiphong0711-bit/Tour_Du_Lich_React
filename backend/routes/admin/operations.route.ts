@@ -17,6 +17,22 @@ const fail = (res, message, status = 400) => res.status(status).json({ code: "er
 const validId = id => mongoose.isValidObjectId(id);
 const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
 
+router.get("/notices", async (req, res) => {
+  const since = new Date(String(req.query.since || ""));
+  if(!Number.isFinite(+since)) return fail(res, "Thời điểm không hợp lệ.");
+  const from = new Date(Math.max(+since, Date.now() - 300000));
+  const orders = await Order.find({
+    deleted: false,
+    $or: [{ createdAt: { $gt: from } }, { paidAt: { $gt: from } }]
+  }).select("code createdAt paidAt").sort({ updatedAt: -1 }).limit(30);
+  const notices = [];
+  for(const order of orders) {
+    if(order.createdAt > from) notices.push({ kind: "created", id: order.id, code: order.code });
+    if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
+  }
+  reply(res, { notices });
+});
+
 router.get("/list", async (req, res) => {
   const [customers, refunds, audits, jobs, orders] = await Promise.all([
     Customer.find({}).sort({ followUpAt: 1 }).limit(200),

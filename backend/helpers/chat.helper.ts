@@ -101,6 +101,9 @@ module.exports.saveMessage = async (conversation, sender, senderName, text, clie
     },
     $inc: { [counter]: 1 }
   });
+  if(process.env.VERCEL) {
+    await require("./chat-presence.helper").dispatch();
+  }
   const dto = module.exports.messageDto(message);
   if(io) {
     await require("./chat-routing.helper").dispatch(io);

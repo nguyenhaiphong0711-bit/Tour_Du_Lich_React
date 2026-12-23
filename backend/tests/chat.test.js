@@ -183,3 +183,28 @@ test("Thông báo vận hành chỉ đến tài khoản có quyền và không l
   require("../helpers/operations.helper").publish(app, "created", { id: "test-id", code: "OD123", phone: "0901234567" });
   assert.deepEqual(await received, { kind: "created", id: "test-id", code: "OD123" });
 });
+
+test("Chat trên Functions phân phối theo heartbeat lưu trong MongoDB", async () => {
+  const previous = process.env.VERCEL;
+  process.env.VERCEL = "1";
+  const serverlessApp = createApp();
+  try {
+    await request(serverlessApp).post("/api/v1/admin/chat/heartbeat").expect(401);
+    await request(serverlessApp).post("/api/v1/admin/chat/heartbeat").set("Cookie", viewerCookie).expect(403);
+    await request(serverlessApp).post("/api/v1/admin/chat/heartbeat").set("Cookie", cookie).expect(200);
+    const session = (await request(serverlessApp).post("/api/v1/chat/session").send({ page: "/" }).expect(201)).body.data;
+    await request(serverlessApp).post("/api/v1/chat/messages")
+      .set("Authorization", "Bearer " + session.visitorKey)
+      .send({ text: "Cần tư vấn", clientId: "serverless123456789" }).expect(200);
+    const list = (await request(serverlessApp).get("/api/v1/admin/chat/list").set("Cookie", cookie).expect(200)).body.data.conversations;
+    assert.ok(list.find(item => item.id === session.conversationId).assignedTo);
+    await request(serverlessApp).post("/api/v1/admin/chat/" + session.conversationId + "/messages")
+      .set("Cookie", cookie).send({ text: "Xin chào", clientId: "staff1234567890123" }).expect(200);
+    const history = await request(serverlessApp).get("/api/v1/chat/messages")
+      .set("Authorization", "Bearer " + session.visitorKey).expect(200);
+    assert.equal(history.body.data.messages.length, 2);
+  } finally {
+    if(previous === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previous;
+  }
+});
