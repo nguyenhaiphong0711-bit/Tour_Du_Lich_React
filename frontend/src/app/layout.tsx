@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./original-admin.css";
 import "./original-client.css";
 import "./globals.css";
