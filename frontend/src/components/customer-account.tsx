@@ -80,6 +80,11 @@ export default function CustomerAccount() {
       setAccount(result.data);
       setOrderPage(1);
       setProfile(result.data.profile);
+      window.dispatchEvent(
+        new CustomEvent("customer-auth-changed", {
+          detail: { fullName: result.data.profile.fullName }
+        })
+      );
     }
   };
 
@@ -298,6 +303,11 @@ export default function CustomerAccount() {
                 void run(async () => {
                   await post("logout");
                   setAccount(null);
+                  window.dispatchEvent(
+                    new CustomEvent("customer-auth-changed", {
+                      detail: { fullName: "" }
+                    })
+                  );
                 })
               }
             >

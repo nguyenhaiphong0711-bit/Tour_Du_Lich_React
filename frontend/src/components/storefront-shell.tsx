@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { api } from "@/lib/api-client";
 import type { Entity, PageData } from "@/types/api";
 import Newsletter from "./newsletter";
 import CartLink from "./cart-link";
@@ -31,6 +32,27 @@ export default function StorefrontShell({
 }) {
   const [open, setOpen] = useState(false);
   const [failedLogo, setFailedLogo] = useState("");
+  const [customerName, setCustomerName] = useState("");
+
+  useEffect(() => {
+    const syncCustomer = (event: Event) => {
+      const detail = (event as CustomEvent<{ fullName?: string }>).detail;
+      setCustomerName(detail?.fullName?.trim() || "");
+    };
+    window.addEventListener("customer-auth-changed", syncCustomer);
+    void api<{ profile: { fullName: string } }>("/customer/me")
+      .then((result) => {
+        syncCustomer(
+          new CustomEvent("customer-auth-changed", {
+            detail: { fullName: result.data?.profile.fullName || "" }
+          })
+        );
+      })
+      .catch(() => setCustomerName(""));
+    return () => {
+      window.removeEventListener("customer-auth-changed", syncCustomer);
+    };
+  }, []);
   const site = data.settingWebsiteInfo;
   const name = site?.websiteName || "Tour Du Lịch";
   const showLogo = !!site?.logo && site.logo !== failedLogo;
@@ -102,18 +124,34 @@ export default function StorefrontShell({
             </nav>
             <div className="inner-cart">
               <div className="customer-account-actions">
-                <Link
-                  href="/account?mode=signin"
-                  className="customer-account-auth-link"
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  href="/account?mode=signup"
-                  className="customer-account-auth-link customer-account-auth-link-primary"
-                >
-                  Đăng ký
-                </Link>
+                {customerName ? (
+                  <Link
+                    href="/account"
+                    className="customer-account-name"
+                    title={customerName}
+                  >
+                    <i
+                      className="fa-solid fa-user"
+                      aria-hidden="true"
+                    />
+                    <span>{customerName}</span>
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href="/account?mode=signin"
+                      className="customer-account-auth-link"
+                    >
+                      Đăng nhập
+                    </Link>
+                    <Link
+                      href="/account?mode=signup"
+                      className="customer-account-auth-link customer-account-auth-link-primary"
+                    >
+                      Đăng ký
+                    </Link>
+                  </>
+                )}
               </div>
               <CartLink />
             </div>

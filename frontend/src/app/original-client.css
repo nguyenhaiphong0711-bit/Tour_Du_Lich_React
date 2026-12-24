@@ -3093,3 +3093,62 @@
     width: 120px !important;
   }
 }
+
+
+/* Tên khách đã đăng nhập thay cho hai nút xác thực trên header. */
+.original-client .customer-account-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 190px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #ded4f8;
+  border-radius: 10px;
+  background: #f6f2ff;
+  color: #4b18ad;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.original-client .customer-account-name > span {
+  overflow: hidden;
+  max-width: 145px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.original-client .customer-account-name > i {
+  flex: 0 0 auto;
+  font-size: 15px;
+}
+
+@media (max-width: 1199.98px) {
+  .original-client .customer-account-name {
+    max-width: 145px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .original-client .customer-account-name > span {
+    max-width: 105px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .original-client .customer-account-name {
+    max-width: 108px;
+    min-height: 34px;
+    gap: 5px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .original-client .customer-account-name > span {
+    max-width: 78px;
+  }
+}
