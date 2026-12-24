@@ -208,7 +208,7 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
           }
         }
       }
-      if(data.status === "cancel" && (order.paymentStatus === "paid" || (order.paidAmount || 0) > 0)) {
+      if(data.status === "cancel" && (data.paymentStatus === "paid" || order.paymentStatus === "paid" || (order.paidAmount || 0) > 0)) {
         order.paymentReview = true;
       }
       const newlyPaid = order.paymentStatus !== "paid" && data.paymentStatus === "paid";
