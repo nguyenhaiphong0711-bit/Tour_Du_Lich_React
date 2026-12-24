@@ -142,7 +142,7 @@ router.get("/payments", async (req, res) => {
     .select("code total paidAmount balanceDueAt paymentStatus status paymentPlan")
     .sort({ createdAt: -1 })
     .limit(500);
-  const orderById = new Map(orders.map(order => [String(order.id), order]));
+  const orderById = new Map<string, any>(orders.map(order => [String(order.id), order]));
   const payments = await Payment.find({
     orderId: { $in: orders.map(order => order.id) }
   }).sort({ createdAt: -1 }).limit(500);
