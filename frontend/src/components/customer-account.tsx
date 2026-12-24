@@ -100,6 +100,9 @@ const accountSections: {
 const sectionTitle = (section: AccountSection) =>
   accountSections.find((item) => item.id === section)?.label || "Tổng quan";
 
+const accountInitial = (name: string) =>
+  name.trim().charAt(0).toLocaleUpperCase("vi-VN") || "K";
+
 function AccountOverview({ account }: { account: Account }) {
   const availableVouchers = account.vouchers.filter(
     (voucher) => !voucher.usedOrderId
@@ -182,7 +185,8 @@ export default function CustomerAccount({
     searchParams.get("mode") === "signup" ? "signup" : "signin"
   );
   const [returnTo, setReturnTo] = useState(() => {
-    const requestedReturn = searchParams.get("returnTo") || pathname || "/account";
+    const requestedReturn =
+      searchParams.get("returnTo") || pathname || "/account";
     return requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
       ? requestedReturn
       : "/account";
@@ -351,7 +355,7 @@ export default function CustomerAccount({
         {account && (
           <div className="customer-account-welcome">
             <span className="customer-account-avatar" aria-hidden="true">
-              {account.profile.fullName.trim().charAt(0).toLocaleUpperCase("vi-VN") || "K"}
+              {accountInitial(account.profile.fullName)}
             </span>
             <div>
               <strong>Xin chào, {account.profile.fullName}</strong>
@@ -378,7 +382,10 @@ export default function CustomerAccount({
             className="customer-auth-card"
             onSubmit={submitAuth}
           >
-            <div className="account-mode-switch" aria-label="Chọn hình thức tài khoản">
+            <div
+              className="account-mode-switch"
+              aria-label="Chọn hình thức tài khoản"
+            >
               <button
                 type="button"
                 aria-pressed={purpose === "signin"}
@@ -406,7 +413,9 @@ export default function CustomerAccount({
             </div>
 
             <div className="customer-account-section-heading">
-              <h2>{purpose === "signup" ? "Tạo tài khoản mới" : "Đăng nhập"}</h2>
+              <h2>
+                {purpose === "signup" ? "Tạo tài khoản mới" : "Đăng nhập"}
+              </h2>
               <p>
                 {purpose === "signup"
                   ? "Nhập thông tin và xác nhận email bằng mã OTP 6 số."
@@ -431,7 +440,10 @@ export default function CustomerAccount({
                     />
                   </label>
                   <label>
-                    Điện thoại <span className="customer-account-optional">(không bắt buộc)</span>
+                    Điện thoại{" "}
+                    <span className="customer-account-optional">
+                      (không bắt buộc)
+                    </span>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -473,7 +485,10 @@ export default function CustomerAccount({
               )}
             </div>
 
-            <button className="btn btn-primary customer-auth-submit" disabled={busy}>
+            <button
+              className="btn btn-primary customer-auth-submit"
+              disabled={busy}
+            >
               {busy
                 ? "Đang xử lý..."
                 : sent
@@ -502,7 +517,8 @@ export default function CustomerAccount({
           <aside className="customer-auth-benefits">
             <h2>Một tài khoản cho mọi chuyến đi</h2>
             <p>
-              Lưu thông tin đặt tour, theo dõi thanh toán và nhận hỗ trợ thuận tiện.
+              Lưu thông tin đặt tour, theo dõi thanh toán và nhận hỗ trợ
+              thuận tiện.
             </p>
             <ul>
               <li>Theo dõi trạng thái và lịch sử đơn đặt tour.</li>
@@ -515,12 +531,19 @@ export default function CustomerAccount({
       ) : (
         <div className="customer-account-layout">
           <aside className="customer-account-sidebar">
-            <div className="customer-account-sidebar-title">QUẢN LÝ TÀI KHOẢN</div>
-            <nav aria-label="Các mục tài khoản" className="customer-account-nav">
+            <div className="customer-account-sidebar-title">
+              QUẢN LÝ TÀI KHOẢN
+            </div>
+            <nav
+              aria-label="Các mục tài khoản"
+              className="customer-account-nav"
+            >
               {accountSections.map((item) => (
                 <Link
                   key={item.id}
-                  href={item.id === "overview" ? "/account" : "/account/" + item.id}
+                  href={
+                    item.id === "overview" ? "/account" : "/account/" + item.id
+                  }
                   aria-current={section === item.id ? "page" : undefined}
                   className={section === item.id ? "active" : ""}
                 >
@@ -542,10 +565,15 @@ export default function CustomerAccount({
           <div className="customer-account-main">
             <header className="customer-account-section-heading">
               <div>
-                <span className="customer-account-eyebrow">TÀI KHOẢN CỦA TÔI</span>
+                <span className="customer-account-eyebrow">
+                  TÀI KHOẢN CỦA TÔI
+                </span>
                 <h2>{sectionTitle(section)}</h2>
                 <p>
-                  {accountSections.find((item) => item.id === section)?.description}
+                  {
+                    accountSections.find((item) => item.id === section)
+                      ?.description
+                  }
                 </p>
               </div>
             </header>
@@ -553,7 +581,10 @@ export default function CustomerAccount({
             {section === "overview" && <AccountOverview account={account} />}
 
             {section === "profile" && (
-              <form className="customer-account-card customer-account-profile-form" onSubmit={saveProfile}>
+              <form
+                className="customer-account-card customer-account-profile-form"
+                onSubmit={saveProfile}
+              >
                 <div className="customer-account-card-heading">
                   <div>
                     <h3>Thông tin cá nhân</h3>
@@ -603,13 +634,20 @@ export default function CustomerAccount({
                   </div>
                 </div>
                 {!account.orders.length ? (
-                  <p className="customer-account-empty">Bạn chưa có đơn đặt tour nào.</p>
+                  <p className="customer-account-empty">
+                    Bạn chưa có đơn đặt tour nào.
+                  </p>
                 ) : (
                   account.orders.map((order) => (
-                    <article className="customer-account-order-row" key={order.id}>
+                    <article
+                      className="customer-account-order-row"
+                      key={order.id}
+                    >
                       <div>
                         <strong>{order.code}</strong>
-                        <p>{order.items.map((item) => item.name).join(" · ")}</p>
+                        <p>
+                          {order.items.map((item) => item.name).join(" · ")}
+                        </p>
                       </div>
                       <div className="customer-account-order-total">
                         <strong>{money(order.total)}</strong>
@@ -672,10 +710,15 @@ export default function CustomerAccount({
                     </button>
                   </div>
                   {!account.vouchers.length ? (
-                    <p className="customer-account-empty">Bạn chưa có voucher.</p>
+                    <p className="customer-account-empty">
+                      Bạn chưa có voucher.
+                    </p>
                   ) : (
                     account.vouchers.map((voucher) => (
-                      <article className="customer-account-order-row" key={voucher.id}>
+                      <article
+                        className="customer-account-order-row"
+                        key={voucher.id}
+                      >
                         <div>
                           <strong>{voucher.code}</strong>
                           <p>

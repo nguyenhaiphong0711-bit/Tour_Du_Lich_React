@@ -241,7 +241,8 @@ export default function TravelCenter({
               <p>{row.reason}</p>
               {row.amount > 0 && (
                 <p>
-                  {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"} ·{" "}
+                  {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"}
+                  ·{" "}
                   {money(row.amount)}
                 </p>
               )}
@@ -312,7 +313,9 @@ export default function TravelCenter({
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
-                      await api("/travel/notices/" + row.id, { method: "PATCH" });
+                      await api("/travel/notices/" + row.id, {
+                        method: "PATCH"
+                      });
                     })
                   }
                 >
