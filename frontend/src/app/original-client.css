@@ -2997,3 +2997,66 @@
     font-size: 11px;
   }
 }
+
+
+/* Header storefront: giữ menu và thao tác tài khoản trong cùng một hàng. */
+@media (min-width: 992px) {
+  .original-client .header .inner-wrap {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(10px, 1.2vw, 20px);
+  }
+
+  .original-client .header .inner-logo {
+    min-width: 0;
+    flex: none;
+  }
+
+  .original-client .header .inner-logo a {
+    width: 140px;
+  }
+
+  .original-client .header .inner-menu {
+    min-width: 0;
+    flex: none;
+  }
+
+  .original-client .header .inner-menu > ul {
+    justify-content: space-between;
+    gap: clamp(8px, 1vw, 16px);
+  }
+
+  .original-client .header .inner-cart,
+  .original-client .customer-account-actions {
+    flex-wrap: nowrap;
+  }
+
+  .original-client .customer-account-link {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .original-client .header .inner-wrap {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .original-client .header .inner-logo a {
+    width: 112px;
+  }
+
+  .original-client .header .inner-menu > ul {
+    gap: 7px;
+  }
+
+  .original-client .header .inner-menu > ul > li > a {
+    font-size: 13px;
+  }
+
+  .original-client .customer-account-auth-link {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
