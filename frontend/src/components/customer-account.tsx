@@ -354,7 +354,10 @@ export default function CustomerAccount({
         </div>
         {account && (
           <div className="customer-account-welcome">
-            <span className="customer-account-avatar" aria-hidden="true">
+            <span
+              className="customer-account-avatar"
+              aria-hidden="true"
+            >
               {accountInitial(account.profile.fullName)}
             </span>
             <div>
@@ -366,12 +369,18 @@ export default function CustomerAccount({
       </header>
 
       {error && (
-        <p className="error" role="alert">
+        <p
+          className="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {notice}
         </p>
       )}
@@ -517,8 +526,8 @@ export default function CustomerAccount({
           <aside className="customer-auth-benefits">
             <h2>Một tài khoản cho mọi chuyến đi</h2>
             <p>
-              Lưu thông tin đặt tour, theo dõi thanh toán và nhận hỗ trợ
-              thuận tiện.
+              Lưu thông tin đặt tour, theo dõi thanh toán và nhận hỗ trợ thuận
+              tiện.
             </p>
             <ul>
               <li>Theo dõi trạng thái và lịch sử đơn đặt tour.</li>
@@ -619,7 +628,10 @@ export default function CustomerAccount({
                     />
                   </label>
                 </div>
-                <button className="btn btn-primary" disabled={busy}>
+                <button
+                  className="btn btn-primary"
+                  disabled={busy}
+                >
                   {busy ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>
               </form>
@@ -651,7 +663,9 @@ export default function CustomerAccount({
                       </div>
                       <div className="customer-account-order-total">
                         <strong>{money(order.total)}</strong>
-                        <span>{order.status} · {order.paymentStatus}</span>
+                        <span>
+                          {order.status} · {order.paymentStatus}
+                        </span>
                       </div>
                     </article>
                   ))
@@ -736,13 +750,22 @@ export default function CustomerAccount({
             )}
 
             {section === "requests" && (
-              <TravelCenter orders={account.orders} view="requests" />
+              <TravelCenter
+                orders={account.orders}
+                view="requests"
+              />
             )}
             {section === "tickets" && (
-              <TravelCenter orders={account.orders} view="tickets" />
+              <TravelCenter
+                orders={account.orders}
+                view="tickets"
+              />
             )}
             {section === "notifications" && (
-              <TravelCenter orders={account.orders} view="notifications" />
+              <TravelCenter
+                orders={account.orders}
+                view="notifications"
+              />
             )}
             {section === "support" && (
               <div className="customer-account-support">

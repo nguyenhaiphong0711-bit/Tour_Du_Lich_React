@@ -241,8 +241,7 @@ export default function TravelCenter({
               <p>{row.reason}</p>
               {row.amount > 0 && (
                 <p>
-                  {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"}
-                  ·{" "}
+                  {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"}·{" "}
                   {money(row.amount)}
                 </p>
               )}
