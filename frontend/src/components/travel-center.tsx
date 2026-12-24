@@ -305,16 +305,12 @@ export default function TravelCenter({
                     >
                       <li className="done">Đã ghi nhận</li>
                       <li
-                        className={
-                          refund.status !== "requested" ? "done" : ""
-                        }
+                        className={refund.status !== "requested" ? "done" : ""}
                       >
                         Duyệt hồ sơ
                       </li>
                       <li
-                        className={
-                          refund.status === "completed" ? "done" : ""
-                        }
+                        className={refund.status === "completed" ? "done" : ""}
                       >
                         Chuyển hoàn
                       </li>

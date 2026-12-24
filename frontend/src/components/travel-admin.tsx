@@ -23,7 +23,15 @@ type Installment = {
   paidAmount: number;
   balanceDueAt?: string;
 };
-type Refund = { id: string; orderId: string; amount: number; reason: string; status: "requested" | "approved" | "completed" | "rejected"; reference?: string; note?: string; };
+type Refund = {
+  id: string;
+  orderId: string;
+  amount: number;
+  reason: string;
+  status: "requested" | "approved" | "completed" | "rejected";
+  reference?: string;
+  note?: string;
+};
 type Data = {
   requests: Request[];
   tours: Tour[];
@@ -250,7 +258,9 @@ export default function TravelAdmin() {
             >
               <div className="travel-refund-admin-main">
                 <div>
-                  <strong>Đơn {refund.orderCode || refund.orderId.slice(-8)}</strong>
+                  <strong>
+                    Đơn {refund.orderCode || refund.orderId.slice(-8)}
+                  </strong>
                   <p>{refund.reason}</p>
                   {refund.note && (
                     <p className="muted">Ghi chú: {refund.note}</p>
@@ -274,79 +284,80 @@ export default function TravelAdmin() {
                   </span>
                 </div>
               </div>
-              {refund.status !== "completed" && refund.status !== "rejected" && (
-                <div className="travel-refund-admin-controls">
-                  <label>
-                    Ghi chú xử lý
-                    <input
-                      value={refundNote}
-                      maxLength={1000}
-                      onChange={(event) => setRefundNote(event.target.value)}
-                      placeholder="Thông tin gửi khách (không bắt buộc)"
-                    />
-                  </label>
-                  {refund.status === "approved" && (
+              {refund.status !== "completed" &&
+                refund.status !== "rejected" && (
+                  <div className="travel-refund-admin-controls">
                     <label>
-                      Mã giao dịch hoàn
+                      Ghi chú xử lý
                       <input
-                        value={refundReference}
-                        maxLength={100}
-                        onChange={(event) =>
-                          setRefundReference(event.target.value)
-                        }
-                        placeholder="Mã chuyển khoản hoặc chứng từ"
+                        value={refundNote}
+                        maxLength={1000}
+                        onChange={(event) => setRefundNote(event.target.value)}
+                        placeholder="Thông tin gửi khách (không bắt buộc)"
                       />
                     </label>
-                  )}
-                  <div className="business-actions">
-                    {refund.status === "requested" ? (
-                      <>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void run(
-                              "/admin/operations/refund/" + refund.id,
-                              { status: "approved", note: refundNote },
-                              "PATCH"
-                            )
+                    {refund.status === "approved" && (
+                      <label>
+                        Mã giao dịch hoàn
+                        <input
+                          value={refundReference}
+                          maxLength={100}
+                          onChange={(event) =>
+                            setRefundReference(event.target.value)
                           }
-                        >
-                          Duyệt hồ sơ
-                        </button>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void run(
-                              "/admin/operations/refund/" + refund.id,
-                              { status: "rejected", note: refundNote },
-                              "PATCH"
-                            )
-                          }
-                        >
-                          Từ chối
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        disabled={busy || !refundReference.trim()}
-                        onClick={() =>
-                          void run(
-                            "/admin/operations/refund/" + refund.id,
-                            {
-                              status: "completed",
-                              reference: refundReference,
-                              note: refundNote
-                            },
-                            "PATCH"
-                          )
-                        }
-                      >
-                        Xác nhận đã chuyển hoàn
-                      </button>
+                          placeholder="Mã chuyển khoản hoặc chứng từ"
+                        />
+                      </label>
                     )}
+                    <div className="business-actions">
+                      {refund.status === "requested" ? (
+                        <>
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                "/admin/operations/refund/" + refund.id,
+                                { status: "approved", note: refundNote },
+                                "PATCH"
+                              )
+                            }
+                          >
+                            Duyệt hồ sơ
+                          </button>
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                "/admin/operations/refund/" + refund.id,
+                                { status: "rejected", note: refundNote },
+                                "PATCH"
+                              )
+                            }
+                          >
+                            Từ chối
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          disabled={busy || !refundReference.trim()}
+                          onClick={() =>
+                            void run(
+                              "/admin/operations/refund/" + refund.id,
+                              {
+                                status: "completed",
+                                reference: refundReference,
+                                note: refundNote
+                              },
+                              "PATCH"
+                            )
+                          }
+                        >
+                          Xác nhận đã chuyển hoàn
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </article>
           ))}
         </div>
