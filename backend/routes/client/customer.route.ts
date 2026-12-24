@@ -54,8 +54,14 @@ router.post("/code", limits.otp, async (req, res) => {
   try {
     const action = purpose === "signup" ? "xác nhận đăng ký" : "đăng nhập";
     await mail.sendMail(email, "Mã " + action + " Tour Du Lịch", "<p>Mã " + action + " của bạn là <strong>" + code + "</strong>. Mã hết hạn sau 10 phút.</p>");
-  } catch {
+  } catch(error) {
     await LoginCode.deleteOne({ email, hash });
+    const details = error as { code?: string; responseCode?: number; command?: string };
+    console.error("Gửi OTP email thất bại", {
+      code: details.code || "SMTP_ERROR",
+      responseCode: details.responseCode,
+      command: details.command
+    });
     return fail(res, "Không gửi được mã. Vui lòng thử lại.", 503);
   }
   res.json({ code: "success" });

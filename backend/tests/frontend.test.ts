@@ -704,6 +704,10 @@ try {
   console.log("PASS: Khách gửi yêu cầu báo giá, xem vé và thông báo.");
   await phonePage.getByRole("button", { name: "Đăng xuất" }).click();
   await phonePage.getByRole("button", { name: "Gửi mã đăng nhập" }).waitFor();
+  await phonePage.getByRole("link", { name: "Đăng ký", exact: true }).click();
+  await phonePage.getByRole("heading", { name: "Đăng ký tài khoản" }).waitFor();
+  await phonePage.getByLabel("Họ tên", { exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Gửi mã OTP đăng ký" }).waitFor();
   console.log("PASS: Tài khoản khách, sửa đối tác, chi phí và báo cáo tài chính.");
   await phoneContext.close();
   console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");

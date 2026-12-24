@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { money } from "./tours";
 import TravelCenter from "./travel-center";
@@ -37,11 +37,19 @@ type Account = {
 };
 
 export default function CustomerAccount() {
+  const searchParams = useSearchParams();
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [purpose, setPurpose] = useState<"signin" | "signup">("signin");
-  const [returnTo, setReturnTo] = useState("/account");
+  const [purpose, setPurpose] = useState<"signin" | "signup">(() =>
+    searchParams.get("mode") === "signup" ? "signup" : "signin"
+  );
+  const [returnTo, setReturnTo] = useState(() => {
+    const requestedReturn = searchParams.get("returnTo") || "/account";
+    return requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
+      ? requestedReturn
+      : "/account";
+  });
   const [sent, setSent] = useState(false);
   const [profile, setProfile] = useState({ fullName: "", phone: "" });
   const [error, setError] = useState("");
@@ -51,15 +59,19 @@ export default function CustomerAccount() {
   const router = useRouter();
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setPurpose(params.get("mode") === "signup" ? "signup" : "signin");
-    const requestedReturn = params.get("returnTo") || "/account";
+    const nextPurpose = searchParams.get("mode") === "signup" ? "signup" : "signin";
+    const requestedReturn = searchParams.get("returnTo") || "/account";
     setReturnTo(
       requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
         ? requestedReturn
         : "/account"
     );
-  }, []);
+    setPurpose(nextPurpose);
+    setSent(false);
+    setCode("");
+    setError("");
+    setNotice("");
+  }, [searchParams]);
 
   const load = async () => {
     const result = await api<Account>("/customer/me");

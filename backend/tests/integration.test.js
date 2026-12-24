@@ -1200,6 +1200,36 @@ test("SMTP lỗi không để lại OTP chặn lần gửi tiếp theo", async (
     mailHelper.sendMail = previous;
   }
 });
+test("Gmail App Password bỏ khoảng trắng theo nhóm trước khi gửi SMTP", async () => {
+  const nodemailer = require("nodemailer");
+  const mailHelper = require("../helpers/mail.helper");
+  const originalTransport = nodemailer.createTransport;
+  const originalUser = process.env.GMAIL_USER;
+  const originalPass = process.env.GMAIL_PASS;
+  let transportOptions;
+  let messageOptions;
+  process.env.GMAIL_USER = " otp-test@example.com ";
+  process.env.GMAIL_PASS = "abcd efgh ijkl mnop";
+  nodemailer.createTransport = options => {
+    transportOptions = options;
+    return {
+      sendMail: async message => {
+        messageOptions = message;
+        return { accepted: [message.to] };
+      }
+    };
+  };
+  try {
+    await mailHelper.sendMail("guest@example.com", "OTP", "<p>123456</p>");
+    assert.equal(transportOptions.auth.user, "otp-test@example.com");
+    assert.equal(transportOptions.auth.pass, "abcdefghijklmnop");
+    assert.equal(messageOptions.from, "otp-test@example.com");
+  } finally {
+    nodemailer.createTransport = originalTransport;
+    if(originalUser === undefined) delete process.env.GMAIL_USER; else process.env.GMAIL_USER = originalUser;
+    if(originalPass === undefined) delete process.env.GMAIL_PASS; else process.env.GMAIL_PASS = originalPass;
+  }
+});
 test("Hai yêu cầu đặt lại mật khẩu đồng thời chỉ có một yêu cầu thành công", async () => {
   const resetToken = jwt.sign({
     id: account.id,
