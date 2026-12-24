@@ -6,6 +6,7 @@ const Joi = require("joi");
 const Customer = require("../../models/customer-account.model");
 const LoginCode = require("../../models/customer-login-code.model");
 const Order = require("../../models/order.model");
+const Payment = require("../../models/payment.model");
 const Voucher = require("../../models/customer-voucher.model");
 const auth = require("../../helpers/customer-auth.helper");
 const loyalty = require("../../helpers/loyalty.helper");
@@ -131,6 +132,42 @@ router.get("/me", async (req, res) => {
     Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100)
   ]);
   res.json({ code: "success", data: { profile: profile(customer), balance, orders, orderCount, vouchers } });
+});
+
+router.get("/payments", async (req, res) => {
+  const orders = await Order.find({
+    customerId: res.locals.customer.id,
+    deleted: false
+  })
+    .select("code total paidAmount balanceDueAt paymentStatus status paymentPlan")
+    .sort({ createdAt: -1 })
+    .limit(500);
+  const orderById = new Map(orders.map(order => [String(order.id), order]));
+  const payments = await Payment.find({
+    orderId: { $in: orders.map(order => order.id) }
+  }).sort({ createdAt: -1 }).limit(500);
+  const history = payments.map(payment => {
+    const order = orderById.get(String(payment.orderId));
+    return {
+      id: payment.id,
+      orderId: String(payment.orderId),
+      orderCode: order?.code || "",
+      orderTotal: order?.total || 0,
+      paidAmount: order?.paidAmount || 0,
+      balanceDueAt: order?.balanceDueAt || null,
+      orderPaymentStatus: order?.paymentStatus || "unpaid",
+      orderStatus: order?.status || "cancel",
+      paymentPlan: order?.paymentPlan || "full",
+      amount: payment.amount,
+      status: payment.status,
+      provider: payment.provider,
+      reference: payment.reference,
+      providerTransaction: payment.providerTransaction || "",
+      createdAt: payment.createdAt,
+      paidAt: payment.paidAt || null
+    };
+  });
+  res.json({ code: "success", data: history });
 });
 
 router.get("/orders", async (req, res) => {
