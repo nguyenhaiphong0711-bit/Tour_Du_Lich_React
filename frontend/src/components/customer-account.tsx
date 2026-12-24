@@ -1,7 +1,8 @@
 "use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { money } from "./tours";
 import TravelCenter from "./travel-center";
@@ -14,6 +15,7 @@ type Profile = {
   phone: string;
   reviewOptIn?: boolean;
 };
+
 type Order = {
   id: string;
   code: string;
@@ -22,12 +24,14 @@ type Order = {
   paymentStatus: string;
   items: { name: string; departureDate?: string; departureId?: string }[];
 };
+
 type Voucher = {
   id: string;
   code: string;
   expiresAt: string;
   usedOrderId: string;
 };
+
 type Account = {
   profile: Profile;
   balance: { earned: number; spent: number; available: number };
@@ -36,8 +40,141 @@ type Account = {
   vouchers: Voucher[];
 };
 
-export default function CustomerAccount() {
+export type AccountSection =
+  | "overview"
+  | "profile"
+  | "orders"
+  | "rewards"
+  | "requests"
+  | "tickets"
+  | "notifications"
+  | "support";
+
+const accountSections: {
+  id: AccountSection;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: "overview",
+    label: "Tổng quan",
+    description: "Tóm tắt đơn đặt tour, điểm thưởng và lối tắt đến các tác vụ."
+  },
+  {
+    id: "profile",
+    label: "Thông tin cá nhân",
+    description: "Cập nhật tên và số điện thoại dùng khi đặt tour."
+  },
+  {
+    id: "orders",
+    label: "Đơn đặt tour",
+    description: "Theo dõi trạng thái thanh toán và các đơn đã đặt."
+  },
+  {
+    id: "rewards",
+    label: "Điểm và voucher",
+    description: "Kiểm tra điểm tích lũy, điểm đã dùng và voucher."
+  },
+  {
+    id: "requests",
+    label: "Yêu cầu chuyến đi",
+    description: "Gửi yêu cầu hủy, đổi lịch hoặc nhận báo giá tour riêng."
+  },
+  {
+    id: "tickets",
+    label: "Vé điện tử",
+    description: "Tải vé PDF cho những đơn đã thanh toán."
+  },
+  {
+    id: "notifications",
+    label: "Thông báo",
+    description: "Xem cập nhật từ bộ phận điều hành tour."
+  },
+  {
+    id: "support",
+    label: "Chăm sóc và hỗ trợ",
+    description: "Quản lý lời mời đánh giá và gửi yêu cầu hỗ trợ."
+  }
+];
+
+const sectionTitle = (section: AccountSection) =>
+  accountSections.find((item) => item.id === section)?.label || "Tổng quan";
+
+function AccountOverview({ account }: { account: Account }) {
+  const availableVouchers = account.vouchers.filter(
+    (voucher) => !voucher.usedOrderId
+  ).length;
+
+  return (
+    <div className="customer-account-overview">
+      <div className="customer-account-stats">
+        <Link
+          className="customer-account-stat"
+          href="/account/orders"
+        >
+          <span>Đơn đặt tour</span>
+          <strong>{account.orderCount}</strong>
+          <small>Xem lịch sử đơn hàng</small>
+        </Link>
+        <Link
+          className="customer-account-stat"
+          href="/account/rewards"
+        >
+          <span>Điểm hiện có</span>
+          <strong>{account.balance.available}</strong>
+          <small>{availableVouchers} voucher chưa sử dụng</small>
+        </Link>
+        <Link
+          className="customer-account-stat"
+          href="/account/requests"
+        >
+          <span>Hỗ trợ chuyến đi</span>
+          <strong className="customer-account-stat-symbol">›</strong>
+          <small>Hủy, đổi lịch hoặc hỏi báo giá</small>
+        </Link>
+      </div>
+
+      <section className="customer-account-card">
+        <div className="customer-account-card-heading">
+          <div>
+            <h3>Đơn gần đây</h3>
+            <p>Những chuyến đi bạn đã đặt gần đây.</p>
+          </div>
+          <Link href="/account/orders">Xem tất cả</Link>
+        </div>
+        {!account.orders.length ? (
+          <p className="customer-account-empty">
+            Bạn chưa có đơn đặt tour nào.
+          </p>
+        ) : (
+          account.orders.slice(0, 3).map((order) => (
+            <article
+              className="customer-account-order-row"
+              key={order.id}
+            >
+              <div>
+                <strong>{order.code}</strong>
+                <p>{order.items.map((item) => item.name).join(" · ")}</p>
+              </div>
+              <div className="customer-account-order-total">
+                <strong>{money(order.total)}</strong>
+                <span>{order.paymentStatus}</span>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function CustomerAccount({
+  section = "overview"
+}: {
+  section?: AccountSection;
+}) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -45,7 +182,7 @@ export default function CustomerAccount() {
     searchParams.get("mode") === "signup" ? "signup" : "signin"
   );
   const [returnTo, setReturnTo] = useState(() => {
-    const requestedReturn = searchParams.get("returnTo") || "/account";
+    const requestedReturn = searchParams.get("returnTo") || pathname || "/account";
     return requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
       ? requestedReturn
       : "/account";
@@ -61,7 +198,8 @@ export default function CustomerAccount() {
   useEffect(() => {
     const nextPurpose =
       searchParams.get("mode") === "signup" ? "signup" : "signin";
-    const requestedReturn = searchParams.get("returnTo") || "/account";
+    const requestedReturn =
+      searchParams.get("returnTo") || pathname || "/account";
     setReturnTo(
       requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
         ? requestedReturn
@@ -72,7 +210,7 @@ export default function CustomerAccount() {
     setCode("");
     setError("");
     setNotice("");
-  }, [searchParams]);
+  }, [searchParams, pathname]);
 
   const load = async () => {
     const result = await api<Account>("/customer/me");
@@ -89,9 +227,9 @@ export default function CustomerAccount() {
   };
 
   useEffect(() => {
-    void load().catch((error) => {
-      if (!(error instanceof ApiError) || error.status !== 401) {
-        setError(error.message);
+    void load().catch((loadError) => {
+      if (!(loadError instanceof ApiError) || loadError.status !== 401) {
+        setError(loadError.message);
       }
     });
   }, []);
@@ -102,8 +240,12 @@ export default function CustomerAccount() {
     setNotice("");
     try {
       await action();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Không thể xử lý.");
+    } catch (actionError) {
+      setError(
+        actionError instanceof Error
+          ? actionError.message
+          : "Không thể xử lý yêu cầu."
+      );
     } finally {
       setBusy(false);
     }
@@ -115,7 +257,7 @@ export default function CustomerAccount() {
       body: JSON.stringify(body)
     });
 
-  const login = (event: FormEvent) => {
+  const submitAuth = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void run(async () => {
       if (!sent) {
@@ -129,277 +271,444 @@ export default function CustomerAccount() {
         setNotice(
           "Đã gửi mã OTP 6 số đến email của bạn. Mã có hiệu lực trong 10 phút."
         );
-      } else {
-        await post("verify", { email, code, purpose });
-        await load();
-        setCode("");
-        setSent(false);
-        router.replace(returnTo);
+        return;
       }
+
+      await post("verify", { email, code, purpose });
+      await load();
+      setCode("");
+      setSent(false);
+      router.replace(returnTo);
     });
   };
 
+  const logout = () =>
+    void run(async () => {
+      await post("logout");
+      setAccount(null);
+      window.dispatchEvent(
+        new CustomEvent("customer-auth-changed", {
+          detail: { fullName: "" }
+        })
+      );
+    });
+
+  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void run(async () => {
+      await api("/customer/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          fullName: profile.fullName,
+          phone: profile.phone
+        })
+      });
+      await load();
+      setNotice("Đã lưu thông tin cá nhân.");
+    });
+  };
+
+  const loadMoreOrders = () =>
+    void run(async () => {
+      const result = await api<{
+        orders: Order[];
+        orderCount: number;
+        page: number;
+      }>("/customer/orders?page=" + (orderPage + 1));
+      if (!result.data) return;
+
+      const next = result.data;
+      setAccount((previous) =>
+        previous
+          ? {
+              ...previous,
+              orders: [
+                ...previous.orders,
+                ...next.orders.filter(
+                  (order) =>
+                    !previous.orders.some((current) => current.id === order.id)
+                )
+              ],
+              orderCount: next.orderCount
+            }
+          : previous
+      );
+      setOrderPage(next.page);
+    });
+
   return (
-    <section className="business-page">
-      <h1>Tài khoản khách hàng</h1>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {!account ? (
-        <>
-          <div
-            className="account-mode-switch"
-            aria-label="Chọn hình thức tài khoản"
-          >
-            <button
-              type="button"
-              aria-pressed={purpose === "signin"}
-              onClick={() => {
-                setPurpose("signin");
-                setSent(false);
-                setError("");
-              }}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              aria-pressed={purpose === "signup"}
-              onClick={() => {
-                setPurpose("signup");
-                setSent(false);
-                setError("");
-              }}
-            >
-              Tạo tài khoản
-            </button>
+    <section className="business-page customer-account-page">
+      <header className="customer-account-page-heading">
+        <div>
+          <span className="customer-account-eyebrow">KHU VỰC KHÁCH HÀNG</span>
+          <h1>{account ? "Tài khoản của bạn" : "Tài khoản khách hàng"}</h1>
+          <p>
+            {account
+              ? "Quản lý thông tin và theo dõi hành trình của bạn."
+              : "Đăng nhập hoặc tạo tài khoản để quản lý các chuyến đi."}
+          </p>
+        </div>
+        {account && (
+          <div className="customer-account-welcome">
+            <span className="customer-account-avatar" aria-hidden="true">
+              {account.profile.fullName.trim().charAt(0).toLocaleUpperCase("vi-VN") || "K"}
+            </span>
+            <div>
+              <strong>Xin chào, {account.profile.fullName}</strong>
+              <span>{account.profile.email}</span>
+            </div>
           </div>
+        )}
+      </header>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="success" role="status">
+          {notice}
+        </p>
+      )}
+
+      {!account ? (
+        <section className="customer-auth-layout">
           <form
-            className="panel business-form"
-            onSubmit={login}
+            className="customer-auth-card"
+            onSubmit={submitAuth}
           >
-            <h2>{purpose === "signup" ? "Đăng ký tài khoản" : "Đăng nhập"}</h2>
-            <p>
-              {purpose === "signup"
-                ? "Nhập thông tin và xác nhận email bằng mã OTP 6 số."
-                : "Nhận mã OTP 6 số qua email để đăng nhập an toàn."}
-            </p>
-            {purpose === "signup" && !sent && (
-              <>
-                <label>
-                  Họ tên
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={80}
-                    value={profile.fullName}
-                    onChange={(event) =>
-                      setProfile({ ...profile, fullName: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Điện thoại
-                  <input
-                    inputMode="numeric"
-                    pattern="0[0-9]{9}"
-                    value={profile.phone}
-                    onChange={(event) =>
-                      setProfile({ ...profile, phone: event.target.value })
-                    }
-                  />
-                </label>
-              </>
-            )}
-            <label>
-              Email
-              <input
-                type="email"
-                required
-                value={email}
-                disabled={sent}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            {sent && (
+            <div className="account-mode-switch" aria-label="Chọn hình thức tài khoản">
+              <button
+                type="button"
+                aria-pressed={purpose === "signin"}
+                onClick={() => {
+                  setPurpose("signin");
+                  setSent(false);
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Đăng nhập
+              </button>
+              <button
+                type="button"
+                aria-pressed={purpose === "signup"}
+                onClick={() => {
+                  setPurpose("signup");
+                  setSent(false);
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Tạo tài khoản
+              </button>
+            </div>
+
+            <div className="customer-account-section-heading">
+              <h2>{purpose === "signup" ? "Tạo tài khoản mới" : "Đăng nhập"}</h2>
+              <p>
+                {purpose === "signup"
+                  ? "Nhập thông tin và xác nhận email bằng mã OTP 6 số."
+                  : "Nhận mã OTP 6 số qua email để đăng nhập an toàn."}
+              </p>
+            </div>
+
+            <div className="customer-auth-fields">
+              {purpose === "signup" && !sent && (
+                <>
+                  <label>
+                    Họ tên
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      autoComplete="name"
+                      value={profile.fullName}
+                      onChange={(event) =>
+                        setProfile({ ...profile, fullName: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Điện thoại <span className="customer-account-optional">(không bắt buộc)</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="0[0-9]{9}"
+                      autoComplete="tel"
+                      value={profile.phone}
+                      onChange={(event) =>
+                        setProfile({ ...profile, phone: event.target.value })
+                      }
+                    />
+                  </label>
+                </>
+              )}
+
               <label>
-                Mã xác minh
+                Email
                 <input
+                  type="email"
+                  autoComplete="email"
                   required
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
+                  value={email}
+                  disabled={sent}
+                  onChange={(event) => setEmail(event.target.value)}
                 />
               </label>
-            )}
-            <button
-              className="btn btn-primary"
-              disabled={busy}
-            >
-              {sent
-                ? purpose === "signup"
-                  ? "Xác nhận và tạo tài khoản"
-                  : "Đăng nhập"
-                : purpose === "signup"
-                  ? "Gửi mã OTP đăng ký"
-                  : "Gửi mã OTP đăng nhập"}
+              {sent && (
+                <label>
+                  Mã xác minh
+                  <input
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                  />
+                </label>
+              )}
+            </div>
+
+            <button className="btn btn-primary customer-auth-submit" disabled={busy}>
+              {busy
+                ? "Đang xử lý..."
+                : sent
+                  ? purpose === "signup"
+                    ? "Xác nhận và tạo tài khoản"
+                    : "Xác nhận đăng nhập"
+                  : purpose === "signup"
+                    ? "Gửi mã OTP đăng ký"
+                    : "Gửi mã OTP đăng nhập"}
             </button>
             {sent && (
               <button
+                className="customer-auth-resend"
                 type="button"
-                onClick={() => setSent(false)}
+                onClick={() => {
+                  setSent(false);
+                  setCode("");
+                  setNotice("");
+                }}
               >
-                Đổi thông tin hoặc gửi mã mới
+                Đổi email hoặc gửi mã mới
               </button>
             )}
           </form>
-        </>
+
+          <aside className="customer-auth-benefits">
+            <h2>Một tài khoản cho mọi chuyến đi</h2>
+            <p>
+              Lưu thông tin đặt tour, theo dõi thanh toán và nhận hỗ trợ thuận tiện.
+            </p>
+            <ul>
+              <li>Theo dõi trạng thái và lịch sử đơn đặt tour.</li>
+              <li>Nhận vé điện tử và cập nhật từ điều hành.</li>
+              <li>Gửi yêu cầu đổi lịch, hủy tour hoặc tư vấn riêng.</li>
+              <li>Tích điểm từ các đơn hàng đã thanh toán.</li>
+            </ul>
+          </aside>
+        </section>
       ) : (
-        <>
-          <form
-            className="panel business-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(async () => {
-                await api("/customer/profile", {
-                  method: "PATCH",
-                  body: JSON.stringify({
-                    fullName: profile.fullName,
-                    phone: profile.phone
-                  })
-                });
-                await load();
-                setNotice("Đã lưu hồ sơ.");
-              });
-            }}
-          >
-            <h2>Hồ sơ</h2>
-            <p>{account.profile.email}</p>
-            <label>
-              Họ tên
-              <input
-                required
-                minLength={2}
-                value={profile.fullName}
-                onChange={(event) =>
-                  setProfile({ ...profile, fullName: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              Điện thoại
-              <input
-                value={profile.phone}
-                onChange={(event) =>
-                  setProfile({ ...profile, phone: event.target.value })
-                }
-              />
-            </label>
-            <button disabled={busy}>Lưu hồ sơ</button>
+        <div className="customer-account-layout">
+          <aside className="customer-account-sidebar">
+            <div className="customer-account-sidebar-title">QUẢN LÝ TÀI KHOẢN</div>
+            <nav aria-label="Các mục tài khoản" className="customer-account-nav">
+              {accountSections.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.id === "overview" ? "/account" : "/account/" + item.id}
+                  aria-current={section === item.id ? "page" : undefined}
+                  className={section === item.id ? "active" : ""}
+                >
+                  <span>{item.label}</span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              ))}
+            </nav>
             <button
+              className="customer-account-logout"
               type="button"
-              onClick={() =>
-                void run(async () => {
-                  await post("logout");
-                  setAccount(null);
-                  window.dispatchEvent(
-                    new CustomEvent("customer-auth-changed", {
-                      detail: { fullName: "" }
-                    })
-                  );
-                })
-              }
+              disabled={busy}
+              onClick={logout}
             >
               Đăng xuất
             </button>
-          </form>
-          <section className="panel">
-            <h2>Điểm và voucher</h2>
-            <p>
-              Còn {account.balance.available} điểm. Mỗi 10.000 đồng đã thanh
-              toán được 1 điểm.
-            </p>
-            <button
-              disabled={busy || account.balance.available < 100}
-              onClick={() =>
-                void run(async () => {
-                  await post("voucher");
-                  await load();
-                  setNotice("Đã đổi 100 điểm lấy voucher.");
-                })
-              }
-            >
-              Đổi 100 điểm lấy voucher 5%
-            </button>
-            {account.vouchers.map((voucher) => (
-              <p key={voucher.id}>
-                {voucher.code} ·{" "}
-                {voucher.usedOrderId
-                  ? "Đã dùng"
-                  : "Hết hạn " + voucher.expiresAt.slice(0, 10)}
-              </p>
-            ))}
-          </section>
-          <ReviewPreference initial={!!account.profile.reviewOptIn} />
-          <TravelCenter orders={account.orders} />
-          <CustomerComplaints orders={account.orders} />
-          <section className="panel">
-            <h2>Lịch sử đặt tour</h2>
-            {!account.orders.length && <p>Chưa có đơn hàng.</p>}
-            {account.orders.map((order) => (
-              <article
-                key={order.id}
-                className="business-row"
-              >
-                <strong>{order.code}</strong>
-                <p>{order.items.map((item) => item.name).join(" · ")}</p>
+          </aside>
+
+          <div className="customer-account-main">
+            <header className="customer-account-section-heading">
+              <div>
+                <span className="customer-account-eyebrow">TÀI KHOẢN CỦA TÔI</span>
+                <h2>{sectionTitle(section)}</h2>
                 <p>
-                  {money(order.total)} · {order.status} · {order.paymentStatus}
+                  {accountSections.find((item) => item.id === section)?.description}
                 </p>
-              </article>
-            ))}
-            {account.orders.length < account.orderCount && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const result = await api<{
-                      orders: Order[];
-                      orderCount: number;
-                      page: number;
-                    }>("/customer/orders?page=" + (orderPage + 1));
-                    if (result.data) {
-                      const next = result.data;
-                      setAccount((previous) =>
-                        previous
-                          ? {
-                              ...previous,
-                              orders: [
-                                ...previous.orders,
-                                ...next.orders.filter(
-                                  (order) =>
-                                    !previous.orders.some(
-                                      (item) => item.id === order.id
-                                    )
-                                )
-                              ],
-                              orderCount: next.orderCount
-                            }
-                          : previous
-                      );
-                      setOrderPage(next.page);
-                    }
-                  })
-                }
-              >
-                Xem thêm đơn
-              </button>
+              </div>
+            </header>
+
+            {section === "overview" && <AccountOverview account={account} />}
+
+            {section === "profile" && (
+              <form className="customer-account-card customer-account-profile-form" onSubmit={saveProfile}>
+                <div className="customer-account-card-heading">
+                  <div>
+                    <h3>Thông tin cá nhân</h3>
+                    <p>Email đăng nhập: {account.profile.email}</p>
+                  </div>
+                </div>
+                <div className="customer-account-form-grid">
+                  <label>
+                    Họ tên
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      autoComplete="name"
+                      value={profile.fullName}
+                      onChange={(event) =>
+                        setProfile({ ...profile, fullName: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Điện thoại
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="0[0-9]{9}"
+                      autoComplete="tel"
+                      value={profile.phone}
+                      onChange={(event) =>
+                        setProfile({ ...profile, phone: event.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                <button className="btn btn-primary" disabled={busy}>
+                  {busy ? "Đang lưu..." : "Lưu thay đổi"}
+                </button>
+              </form>
             )}
-          </section>
-          <Link href="/saved">Tour yêu thích</Link>
-        </>
+
+            {section === "orders" && (
+              <section className="customer-account-card">
+                <div className="customer-account-card-heading">
+                  <div>
+                    <h3>Lịch sử đặt tour</h3>
+                    <p>{account.orderCount} đơn đặt tour</p>
+                  </div>
+                </div>
+                {!account.orders.length ? (
+                  <p className="customer-account-empty">Bạn chưa có đơn đặt tour nào.</p>
+                ) : (
+                  account.orders.map((order) => (
+                    <article className="customer-account-order-row" key={order.id}>
+                      <div>
+                        <strong>{order.code}</strong>
+                        <p>{order.items.map((item) => item.name).join(" · ")}</p>
+                      </div>
+                      <div className="customer-account-order-total">
+                        <strong>{money(order.total)}</strong>
+                        <span>{order.status} · {order.paymentStatus}</span>
+                      </div>
+                    </article>
+                  ))
+                )}
+                {account.orders.length < account.orderCount && (
+                  <button
+                    className="customer-account-secondary-button"
+                    type="button"
+                    disabled={busy}
+                    onClick={loadMoreOrders}
+                  >
+                    Xem thêm đơn
+                  </button>
+                )}
+              </section>
+            )}
+
+            {section === "rewards" && (
+              <div className="customer-account-rewards">
+                <div className="customer-account-stats">
+                  <article className="customer-account-stat">
+                    <span>Điểm hiện có</span>
+                    <strong>{account.balance.available}</strong>
+                    <small>Có thể dùng để đổi voucher</small>
+                  </article>
+                  <article className="customer-account-stat">
+                    <span>Tổng điểm tích lũy</span>
+                    <strong>{account.balance.earned}</strong>
+                    <small>Mỗi 10.000 đồng đã thanh toán được 1 điểm</small>
+                  </article>
+                  <article className="customer-account-stat">
+                    <span>Điểm đã sử dụng</span>
+                    <strong>{account.balance.spent}</strong>
+                    <small>Điểm đã đổi lấy ưu đãi</small>
+                  </article>
+                </div>
+                <section className="customer-account-card">
+                  <div className="customer-account-card-heading">
+                    <div>
+                      <h3>Voucher của bạn</h3>
+                      <p>Kiểm tra mã và tình trạng sử dụng.</p>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      type="button"
+                      disabled={busy || account.balance.available < 100}
+                      onClick={() =>
+                        void run(async () => {
+                          await post("voucher");
+                          await load();
+                          setNotice("Đã đổi 100 điểm lấy voucher.");
+                        })
+                      }
+                    >
+                      Đổi 100 điểm lấy voucher 5%
+                    </button>
+                  </div>
+                  {!account.vouchers.length ? (
+                    <p className="customer-account-empty">Bạn chưa có voucher.</p>
+                  ) : (
+                    account.vouchers.map((voucher) => (
+                      <article className="customer-account-order-row" key={voucher.id}>
+                        <div>
+                          <strong>{voucher.code}</strong>
+                          <p>
+                            {voucher.usedOrderId
+                              ? "Đã sử dụng"
+                              : "Chưa sử dụng"}
+                          </p>
+                        </div>
+                        <span>Hạn dùng: {voucher.expiresAt.slice(0, 10)}</span>
+                      </article>
+                    ))
+                  )}
+                </section>
+              </div>
+            )}
+
+            {section === "requests" && (
+              <TravelCenter orders={account.orders} view="requests" />
+            )}
+            {section === "tickets" && (
+              <TravelCenter orders={account.orders} view="tickets" />
+            )}
+            {section === "notifications" && (
+              <TravelCenter orders={account.orders} view="notifications" />
+            )}
+            {section === "support" && (
+              <div className="customer-account-support">
+                <ReviewPreference initial={!!account.profile.reviewOptIn} />
+                <CustomerComplaints orders={account.orders} />
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );

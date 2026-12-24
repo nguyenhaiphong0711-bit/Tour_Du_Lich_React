@@ -35,7 +35,13 @@ const labels: Record<string, string> = {
 const date = (value: string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
-export default function TravelCenter({ orders }: { orders: Order[] }) {
+export default function TravelCenter({
+  orders,
+  view = "all"
+}: {
+  orders: Order[];
+  view?: "all" | "requests" | "tickets" | "notifications";
+}) {
   const router = useRouter();
   const [requests, setRequests] = useState<Request[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -106,6 +112,7 @@ export default function TravelCenter({ orders }: { orders: Order[] }) {
   };
   return (
     <>
+      {(view === "all" || view === "requests") && (
       <section className="panel">
         <h2>Yêu cầu và báo giá</h2>
         <p>
@@ -269,6 +276,8 @@ export default function TravelCenter({ orders }: { orders: Order[] }) {
           </article>
         ))}
       </section>
+      )}
+      {(view === "all" || view === "tickets") && (
       <section className="panel">
         <h2>Vé điện tử</h2>
         {orders
@@ -286,6 +295,8 @@ export default function TravelCenter({ orders }: { orders: Order[] }) {
             ))
           )}
       </section>
+      )}
+      {(view === "all" || view === "notifications") && (
       <section className="panel">
         <h2>Thông báo</h2>
         {!notices.length && <p>Chưa có thông báo.</p>}
@@ -311,6 +322,7 @@ export default function TravelCenter({ orders }: { orders: Order[] }) {
           </article>
         ))}
       </section>
+      )}
     </>
   );
 }
