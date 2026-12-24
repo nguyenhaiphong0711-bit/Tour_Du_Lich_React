@@ -718,9 +718,9 @@ try {
   await phonePage.getByText("Đã gửi yêu cầu.", { exact: true }).waitFor();
   await phonePage.getByText("Tôi muốn đặt tour riêng cho gia đình", { exact: true }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/account/tickets");
-  await phonePage.getByRole("heading", { name: "Vé điện tử" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Vé điện tử" }).first().waitFor();
   await phonePage.goto("http://127.0.0.1:3000/account/notifications");
-  await phonePage.getByRole("heading", { name: "Thông báo" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Thông báo" }).first().waitFor();
   console.log("PASS: Khách gửi yêu cầu báo giá, xem vé và thông báo.");
   await phonePage.getByRole("button", { name: "Đăng xuất" }).click();
   await phonePage.getByRole("button", { name: "Gửi mã OTP đăng nhập" }).waitFor();
