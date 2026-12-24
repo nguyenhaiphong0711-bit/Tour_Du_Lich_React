@@ -185,6 +185,7 @@ export default function CustomerAccount({
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [account, setAccount] = useState<Account | null>(null);
+  const [accountLoading, setAccountLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [purpose, setPurpose] = useState<"signin" | "signup">(() =>
@@ -237,11 +238,19 @@ export default function CustomerAccount({
   };
 
   useEffect(() => {
-    void load().catch((loadError) => {
-      if (!(loadError instanceof ApiError) || loadError.status !== 401) {
-        setError(loadError.message);
-      }
-    });
+    let mounted = true;
+    void load()
+      .catch((loadError) => {
+        if (!(loadError instanceof ApiError) || loadError.status !== 401) {
+          setError(loadError.message);
+        }
+      })
+      .finally(() => {
+        if (mounted) setAccountLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const run = async (action: () => Promise<void>) => {
@@ -351,7 +360,13 @@ export default function CustomerAccount({
       <header className="customer-account-page-heading">
         <div>
           <span className="customer-account-eyebrow">KHU VỰC KHÁCH HÀNG</span>
-          <h1>{account ? "Tài khoản của bạn" : "Tài khoản khách hàng"}</h1>
+          <h1>
+            {accountLoading
+              ? "Đang tải tài khoản..."
+              : account
+                ? "Tài khoản của bạn"
+                : "Tài khoản khách hàng"}
+          </h1>
           <p>
             {account
               ? "Quản lý thông tin và theo dõi hành trình của bạn."
@@ -391,7 +406,20 @@ export default function CustomerAccount({
         </p>
       )}
 
-      {!account ? (
+      {accountLoading ? (
+        <div
+          className="customer-account-loading"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            className="customer-account-loading-indicator"
+            aria-hidden="true"
+          />
+          <strong>Đang kiểm tra tài khoản</strong>
+          <p>Vui lòng đợi trong giây lát.</p>
+        </div>
+      ) : !account ? (
         <section className="customer-auth-layout">
           <form
             className="customer-auth-card"
