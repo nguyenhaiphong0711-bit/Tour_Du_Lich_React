@@ -220,41 +220,162 @@ router.delete("/assignments/:id", async (req, res) => {
   ok(res);
 });
 
-// Công nợ khách hàng chỉ tính trên đơn còn hiệu lực.
-router.get("/receivables", async (req, res) => {
-  const page = Number(req.query.page || 1);
-  const filter = String(req.query.filter || "all");
-  if(!Number.isSafeInteger(page) || page < 1 || page > 10000 ||
-    !["all", "overdue"].includes(filter)) {
-    return fail(res, "Bộ lọc công nợ không hợp lệ.");
-  }
-  const Order = require("../../models/order.model");
-  const query: Record<string, unknown>[] = [
-    { $match: { deleted: false, status: { $ne: "cancel" }, paymentStatus: "unpaid" } },
-    { $addFields: {
-      balance: { $max: [0, { $subtract: [{ $ifNull: ["$total", 0] }, { $ifNull: ["$paidAmount", 0] }] }] }
-    } },
+// Công nợ khách hàng chỉ tính trên đơn còn hiệu lực, còn số dư phải thu.
+const receivableBase = () => {
+  const now = new Date();
+  const nextWeek = new Date(now.getTime() + 7 * 86400000);
+  return [
+    { $match: { deleted: false, status: { $ne: "cancel" }, paymentStatus: { $ne: "paid" } } },
+    {
+      $addFields: {
+        balance: {
+          $max: [
+            0,
+            {
+              $subtract: [
+                { $ifNull: ["$total", 0] },
+                { $ifNull: ["$paidAmount", 0] }
+              ]
+            }
+          ]
+        },
+        overdue: {
+          $and: [
+            { $ne: [{ $ifNull: ["$balanceDueAt", null] }, null] },
+            { $lt: ["$balanceDueAt", now] }
+          ]
+        },
+        dueSoon: {
+          $and: [
+            { $ne: [{ $ifNull: ["$balanceDueAt", null] }, null] },
+            { $gte: ["$balanceDueAt", now] },
+            { $lte: ["$balanceDueAt", nextWeek] }
+          ]
+        }
+      }
+    },
     { $match: { balance: { $gt: 0 } } }
   ];
-  if(filter === "overdue") {
-    query.push({ $match: { balanceDueAt: { $lt: new Date() } } });
+};
+
+const receivableFilters = (filter, search) => {
+  const stages = [];
+  if(filter === "overdue") stages.push({ $match: { overdue: true } });
+  if(filter === "due-soon") stages.push({ $match: { dueSoon: true } });
+  if(filter === "unpaid") stages.push({ $match: { $or: [{ paidAmount: { $exists: false } }, { paidAmount: 0 }] } });
+  if(filter === "partial") stages.push({ $match: { paidAmount: { $gt: 0 } } });
+  if(search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(escaped, "i");
+    stages.push({ $match: { $or: [{ code: pattern }, { fullName: pattern }, { phone: pattern }] } });
   }
+  return stages;
+};
+
+const receivableQuery = req => {
+  const page = Number(req.query.page || 1);
+  const filter = String(req.query.filter || "all");
+  const search = String(req.query.q || "").trim();
+  if(!Number.isSafeInteger(page) || page < 1 || page > 10000 ||
+    !["all", "overdue", "due-soon", "unpaid", "partial"].includes(filter) || search.length > 100) {
+    return null;
+  }
+  return { page, filter, search };
+};
+
+router.get("/receivables", async (req, res) => {
+  const input = receivableQuery(req);
+  if(!input) return fail(res, "Bộ lọc công nợ không hợp lệ.");
+  const Order = require("../../models/order.model");
+  const pageSize = 30;
   const [result] = await Order.aggregate([
-    ...query,
+    ...receivableBase(),
     { $facet: {
       items: [
+        ...receivableFilters(input.filter, input.search),
         { $sort: { balanceDueAt: 1, createdAt: -1 } },
-        { $skip: (page - 1) * 30 }, { $limit: 30 },
-        { $project: { code: 1, fullName: 1, phone: 1, total: 1, paidAmount: 1, balance: 1, balanceDueAt: 1 } }
+        { $skip: (input.page - 1) * pageSize },
+        { $limit: pageSize },
+        { $project: {
+          code: 1, fullName: 1, phone: 1, total: 1, paidAmount: 1, balance: 1,
+          balanceDueAt: 1, paymentPlan: 1, paymentMethod: 1
+        } }
       ],
-      summary: [{ $group: { _id: null, count: { $sum: 1 }, balance: { $sum: "$balance" } } }]
+      filteredSummary: [
+        ...receivableFilters(input.filter, input.search),
+        { $count: "count" }
+      ],
+      summary: [
+        { $group: {
+          _id: null,
+          count: { $sum: 1 },
+          balance: { $sum: "$balance" },
+          overdueCount: { $sum: { $cond: ["$overdue", 1, 0] } },
+          overdueBalance: { $sum: { $cond: ["$overdue", "$balance", 0] } },
+          dueSoonCount: { $sum: { $cond: ["$dueSoon", 1, 0] } },
+          dueSoonBalance: { $sum: { $cond: ["$dueSoon", "$balance", 0] } },
+          unpaidCount: { $sum: { $cond: [{ $or: [{ $eq: [{ $ifNull: ["$paidAmount", 0] }, 0] }] }, 1, 0] } },
+          partialCount: { $sum: { $cond: [{ $gt: [{ $ifNull: ["$paidAmount", 0] }, 0] }, 1, 0] } }
+        } }
+      ]
     } }
   ]);
-  const summary = result?.summary?.[0] || { count: 0, balance: 0 };
+  const summary = result?.summary?.[0] || {
+    count: 0, balance: 0, overdueCount: 0, overdueBalance: 0,
+    dueSoonCount: 0, dueSoonBalance: 0, unpaidCount: 0, partialCount: 0
+  };
+  const rows = result?.items || [];
+  const Payment = require("../../models/payment.model");
+  const payments = rows.length ? await Payment.find({ orderId: { $in: rows.map(item => item._id) } })
+    .select("orderId provider reference providerTransaction amount status createdAt paidAt")
+    .sort({ createdAt: -1 }).limit(1000).lean() : [];
+  const byOrder = new Map();
+  for(const item of payments) {
+    const key = String(item.orderId);
+    if(!byOrder.has(key)) byOrder.set(key, []);
+    byOrder.get(key).push({ ...item, id: String(item._id) });
+  }
+  const filteredCount = result?.filteredSummary?.[0]?.count || 0;
   ok(res, {
-    items: (result?.items || []).map(item => ({ ...item, id: String(item._id) })),
-    count: summary.count, balance: summary.balance, page
+    ...summary,
+    filteredCount,
+    page: input.page,
+    pageSize,
+    items: rows.map(item => ({
+      ...item,
+      id: String(item._id),
+      payments: byOrder.get(String(item._id)) || []
+    }))
   });
+});
+
+router.get("/receivables/export", async (req, res) => {
+  const input = receivableQuery(req);
+  if(!input) return fail(res, "Bộ lọc công nợ không hợp lệ.");
+  const Order = require("../../models/order.model");
+  const rows = await Order.aggregate([
+    ...receivableBase(),
+    ...receivableFilters(input.filter, input.search),
+    { $sort: { balanceDueAt: 1, createdAt: -1 } },
+    { $limit: 10000 },
+    { $project: {
+      code: 1, fullName: 1, phone: 1, total: 1, paidAmount: 1, balance: 1,
+      balanceDueAt: 1, paymentPlan: 1
+    } }
+  ]);
+  const csvCell = value => {
+    let text = value == null ? "" : String(value);
+    if(/^[=+@-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
+  const header = ["Mã đơn", "Khách hàng", "Điện thoại", "Tổng đơn", "Đã thu", "Còn nợ", "Hạn thanh toán", "Kỳ thanh toán"];
+  const lines = [header, ...rows.map(row => [
+    row.code, row.fullName, row.phone, row.total, row.paidAmount || 0, row.balance,
+    row.balanceDueAt ? new Date(row.balanceDueAt).toISOString() : "", row.paymentPlan || ""
+  ])].map(line => line.map(csvCell).join(","));
+  res.set("Content-Type", "text/csv; charset=utf-8");
+  res.set("Content-Disposition", 'attachment; filename="customer-receivables.csv"');
+  res.send("\uFEFF" + lines.join("\r\n"));
 });
 
 router.get("/report", async (req, res) => {

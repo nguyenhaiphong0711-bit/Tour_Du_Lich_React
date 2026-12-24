@@ -231,3 +231,206 @@
     padding: 14px;
   }
 }
+
+
+/* Customer receivables reconciliation */
+.original-admin .receivables-panel {
+  display: grid;
+  gap: 20px;
+}
+.original-admin .receivables-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.original-admin .receivables-eyebrow {
+  color: #6757dc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.original-admin .receivables-heading h2 {
+  margin: 5px 0;
+}
+.original-admin .receivables-heading p {
+  margin: 0;
+  color: #7b8494;
+}
+.original-admin .receivables-export,
+.original-admin .receivables-pagination button {
+  border: 1px solid #d9dce5;
+  border-radius: 9px;
+  background: #fff;
+  color: #322d53;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.original-admin .receivables-export:disabled,
+.original-admin .receivables-pagination button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.original-admin .receivables-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.original-admin .receivables-summary-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 17px 19px;
+  border: 1px solid #e8e9f0;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff, #f8f8ff);
+}
+.original-admin .receivables-summary-card span {
+  color: #747b8b;
+  font-size: 13px;
+}
+.original-admin .receivables-summary-card strong {
+  color: #22253a;
+  font-size: clamp(19px, 2vw, 25px);
+}
+.original-admin .receivables-summary-card small {
+  color: #8a91a0;
+}
+.original-admin .receivables-summary-card.is-overdue {
+  border-color: #f1d5d3;
+  background: #fffafa;
+}
+.original-admin .receivables-summary-card.is-overdue strong {
+  color: #b93838;
+}
+.original-admin .receivables-summary-card.is-due-soon {
+  border-color: #f2e2bd;
+  background: #fffdf7;
+}
+.original-admin .receivables-summary-card.is-due-soon strong {
+  color: #9a6500;
+}
+.original-admin .receivables-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.original-admin .receivables-search {
+  flex: 1;
+  min-width: 220px;
+}
+.original-admin .receivables-toolbar select {
+  min-width: 190px;
+}
+.original-admin .receivables-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e7e9f0;
+  border-radius: 12px;
+}
+.original-admin .receivables-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+}
+.original-admin .receivables-table th,
+.original-admin .receivables-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #eceef3;
+  text-align: left;
+  vertical-align: middle;
+}
+.original-admin .receivables-table th {
+  background: #f8f9fc;
+  color: #6c7484;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.original-admin .receivables-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.original-admin .receivables-order-code {
+  display: block;
+  color: #5545d4;
+  font-weight: 700;
+  text-decoration: none;
+}
+.original-admin .receivables-customer-name {
+  display: block;
+  margin-top: 4px;
+  color: #747b8b;
+  font-size: 12px;
+}
+.original-admin .receivables-balance {
+  color: #a83232;
+  font-weight: 700;
+}
+.original-admin .receivables-overdue-label {
+  display: inline-block;
+  margin-top: 5px;
+  color: #b93838;
+  font-size: 11px;
+  font-weight: 700;
+}
+.original-admin .receivables-row-actions {
+  display: flex;
+  gap: 8px;
+}
+.original-admin .receivables-row-actions button {
+  border: 1px solid #dedfeb;
+  border-radius: 7px;
+  background: white;
+  padding: 7px 10px;
+  color: #5045bf;
+  cursor: pointer;
+}
+.original-admin .receivables-payment-details td {
+  background: #fbfbfe;
+}
+.original-admin .receivables-payment-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(120px, .8fr) minmax(100px, .7fr) minmax(160px, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  color: #596173;
+  font-size: 13px;
+}
+.original-admin .receivables-empty,
+.original-admin .receivables-loading {
+  padding: 22px;
+  color: #747b8b;
+  text-align: center;
+}
+.original-admin .receivables-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #747b8b;
+  font-size: 13px;
+}
+.original-admin .receivables-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .original-admin .receivables-heading,
+  .original-admin .receivables-toolbar,
+  .original-admin .receivables-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .original-admin .receivables-summary {
+    grid-template-columns: 1fr;
+  }
+  .original-admin .receivables-search,
+  .original-admin .receivables-toolbar select {
+    width: 100%;
+    min-width: 0;
+  }
+  .original-admin .receivables-payment-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

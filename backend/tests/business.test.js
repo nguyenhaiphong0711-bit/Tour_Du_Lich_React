@@ -282,3 +282,70 @@ test("Lịch sử phân trang chỉ trả đơn của khách đang đăng nhập
   assert.equal(second.orders.length, 1);
   await request(app).get("/api/v1/customer/orders?page=-1").set("Cookie", owner).expect(400);
 });
+
+
+test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khách và xuất CSV", async () => {
+  const overdue = await Order.create({
+    code: "REC-OVER-001",
+    fullName: "Nguyễn An",
+    phone: "0901111111",
+    items: [],
+    total: 1000000,
+    paidAmount: 300000,
+    paymentStatus: "unpaid",
+    paymentMethod: "bank",
+    paymentPlan: "deposit",
+    balanceDueAt: new Date(Date.now() - 86400000)
+  });
+  await Payment.create({
+    orderId: overdue._id,
+    provider: "manual",
+    reference: "REC-PAY-001",
+    providerTransaction: "REC-PAY-001",
+    amount: 300000,
+    status: "paid",
+    paidAt: new Date()
+  });
+  await Order.create({
+    code: "REC-SOON-002",
+    fullName: "Trần Bình",
+    phone: "0902222222",
+    items: [],
+    total: 900000,
+    paymentStatus: "unpaid",
+    balanceDueAt: new Date(Date.now() + 3 * 86400000)
+  });
+  await Order.create({
+    code: "REC-CANCEL-003",
+    fullName: "Đơn đã hủy",
+    phone: "0903333333",
+    items: [],
+    total: 500000,
+    paymentStatus: "unpaid",
+    status: "cancel"
+  });
+
+  const all = (await admin("get", "receivables").expect(200)).body.data;
+  assert.equal(all.count, 2);
+  assert.equal(all.balance, 1600000);
+  assert.equal(all.overdueCount, 1);
+  assert.equal(all.overdueBalance, 700000);
+  assert.equal(all.dueSoonCount, 1);
+  assert.equal(all.dueSoonBalance, 900000);
+  assert.equal(all.unpaidCount, 1);
+  assert.equal(all.partialCount, 1);
+  assert.equal(all.items.find(item => item.code === "REC-OVER-001").payments.length, 1);
+
+  const filtered = (await admin("get", "receivables?filter=overdue&q=REC-OVER-001").expect(200)).body.data;
+  assert.equal(filtered.filteredCount, 1);
+  assert.equal(filtered.items[0].balance, 700000);
+  assert.equal((await admin("get", "receivables?filter=unpaid").expect(200)).body.data.filteredCount, 1);
+  assert.equal((await admin("get", "receivables?filter=due-soon").expect(200)).body.data.items[0].code, "REC-SOON-002");
+  await admin("get", "receivables?filter=unknown").expect(400);
+  await request(app).get("/api/v1/admin/business/receivables").expect(401);
+
+  const csv = await admin("get", "receivables/export?filter=overdue").expect(200);
+  assert.match(csv.headers["content-type"], /text\/csv/);
+  assert.match(csv.text, /REC-OVER-001/);
+  assert.doesNotMatch(csv.text, /REC-SOON-002/);
+});
