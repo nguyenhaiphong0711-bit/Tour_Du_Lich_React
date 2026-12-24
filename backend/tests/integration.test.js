@@ -28,13 +28,14 @@ const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
 const ForgotPassword = require("../models/forgot-password.model");
 const Coupon = require("../models/coupon.model");
+const Customer = require("../models/customer-account.model");
 const booking = require("../helpers/booking.helper");
 const payment = require("../helpers/payment.helper");
 const categories = require("../helpers/category.helper");
 const {
   permissionList
 } = require("../config/variable.config");
-let mongo, dbPath, city, root, child, leaf, tour, account, cookie;
+let mongo, dbPath, city, root, child, leaf, tour, account, cookie, customer, customerCookie;
 const payload = (overrides = {}) => ({
   fullName: "Khách kiểm thử",
   phone: "0901234567",
@@ -132,6 +133,8 @@ beforeEach(async () => {
     schedules: [],
     position: 1,
   });
+  customer = await Customer.create({ email: "integration-customer@example.com", fullName: "Khách kiểm thử", phone: "0901234567" });
+  customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
   const role = await Role.create({
     name: "Quản trị",
     permissions: permissionList.map((item) => item.value),
@@ -149,6 +152,7 @@ beforeEach(async () => {
 test("Đặt tour hợp lệ lưu giá server và trừ đúng chỗ", async () => {
   const response = await request(app)
     .post("/order/create")
+    .set("Cookie", customerCookie)
     .send(payload());
   assert.equal(response.body.code, "success");
   const order = await Order.findOne();
@@ -163,6 +167,7 @@ test("Số lượng âm, số lẻ, đơn rỗng và phương thức giả bị 
     body.items[0].quantityAdult = bad;
     const response = await request(app)
       .post("/order/create")
+      .set("Cookie", customerCookie)
       .send(body);
     assert.equal(response.status, 400);
   }
@@ -170,6 +175,7 @@ test("Số lượng âm, số lẻ, đơn rỗng và phương thức giả bị 
     (
       await request(app)
       .post("/order/create")
+      .set("Cookie", customerCookie)
       .send(payload({
         items: []
       }))
@@ -181,6 +187,7 @@ test("Số lượng âm, số lẻ, đơn rỗng và phương thức giả bị 
     (
       await request(app)
       .post("/order/create")
+      .set("Cookie", customerCookie)
       .send(payload({
         paymentMethod: "fake"
       }))
@@ -1353,7 +1360,7 @@ test("Xóa ảnh danh mục, hồ sơ và logo dùng cờ riêng, bỏ qua uploa
 test("Phân trang khách hàng quá giới hạn được đưa về trang cuối hợp lệ", async () => {
   await booking.create(payload({
     paymentMethod: "money"
-  }));
+  }), { customerId: customer.id, customerEmail: customer.email });
   const response = await request(app)
     .get("/admin/user/list?page=999999999999999999")
     .set("Cookie", cookie);

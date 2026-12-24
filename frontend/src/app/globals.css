@@ -775,3 +775,49 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 .customer-account-link {
   margin-right: 14px;
 }
+.customer-account-auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin-right: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--color-primary, #4f46e5);
+  border-radius: 8px;
+  color: var(--color-primary, #4f46e5);
+  font-weight: 600;
+}
+.customer-account-auth-link-primary {
+  color: #fff;
+  background: var(--color-primary, #4f46e5);
+}
+.account-mode-switch {
+  display: flex;
+  width: min(100%, 560px);
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.account-mode-switch button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-weight: 600;
+}
+.account-mode-switch button[aria-pressed="true"] {
+  border-color: var(--color-primary, #4f46e5);
+  background: #f3f2ff;
+  color: var(--color-primary, #4f46e5);
+}
+@media (max-width: 700px) {
+  .customer-account-auth-link {
+    min-height: 34px;
+    margin-right: 5px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .customer-account-link {
+    display: none;
+  }
+}

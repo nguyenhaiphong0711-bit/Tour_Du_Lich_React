@@ -1,13 +1,19 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { money } from "./tours";
 import TravelCenter from "./travel-center";
 import { CustomerComplaints } from "./complaint-center";
 import ReviewPreference from "./review-preference";
 
-type Profile = { email: string; fullName: string; phone: string; reviewOptIn?: boolean };
+type Profile = {
+  email: string;
+  fullName: string;
+  phone: string;
+  reviewOptIn?: boolean;
+};
 type Order = {
   id: string;
   code: string;
@@ -34,12 +40,26 @@ export default function CustomerAccount() {
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [purpose, setPurpose] = useState<"signin" | "signup">("signin");
+  const [returnTo, setReturnTo] = useState("/account");
   const [sent, setSent] = useState(false);
   const [profile, setProfile] = useState({ fullName: "", phone: "" });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [orderPage, setOrderPage] = useState(1);
+  const router = useRouter();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setPurpose(params.get("mode") === "signup" ? "signup" : "signin");
+    const requestedReturn = params.get("returnTo") || "/account";
+    setReturnTo(
+      requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
+        ? requestedReturn
+        : "/account"
+    );
+  }, []);
 
   const load = async () => {
     const result = await api<Account>("/customer/me");
@@ -81,14 +101,22 @@ export default function CustomerAccount() {
     event.preventDefault();
     void run(async () => {
       if (!sent) {
-        await post("code", { email });
+        await post("code", {
+          email,
+          purpose,
+          fullName: profile.fullName,
+          phone: profile.phone
+        });
         setSent(true);
-        setNotice("Đã gửi mã đến email của bạn.");
+        setNotice(
+          "Đã gửi mã OTP 6 số đến email của bạn. Mã có hiệu lực trong 10 phút."
+        );
       } else {
-        await post("verify", { email, code });
+        await post("verify", { email, code, purpose });
         await load();
         setCode("");
         setSent(false);
+        router.replace(returnTo);
       }
     });
   };
@@ -99,48 +127,116 @@ export default function CustomerAccount() {
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!account ? (
-        <form
-          className="panel business-form"
-          onSubmit={login}
-        >
-          <label>
-            Email
-            <input
-              type="email"
-              required
-              value={email}
-              disabled={sent}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          {sent && (
-            <label>
-              Mã xác minh
-              <input
-                required
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-            </label>
-          )}
-          <button
-            className="btn btn-primary"
-            disabled={busy}
+        <>
+          <div
+            className="account-mode-switch"
+            aria-label="Chọn hình thức tài khoản"
           >
-            {sent ? "Đăng nhập" : "Gửi mã đăng nhập"}
-          </button>
-          {sent && (
             <button
               type="button"
-              onClick={() => setSent(false)}
+              aria-pressed={purpose === "signin"}
+              onClick={() => {
+                setPurpose("signin");
+                setSent(false);
+                setError("");
+              }}
             >
-              Đổi email hoặc gửi lại
+              Đăng nhập
             </button>
-          )}
-        </form>
+            <button
+              type="button"
+              aria-pressed={purpose === "signup"}
+              onClick={() => {
+                setPurpose("signup");
+                setSent(false);
+                setError("");
+              }}
+            >
+              Tạo tài khoản
+            </button>
+          </div>
+          <form
+            className="panel business-form"
+            onSubmit={login}
+          >
+            <h2>{purpose === "signup" ? "Đăng ký tài khoản" : "Đăng nhập"}</h2>
+            <p>
+              {purpose === "signup"
+                ? "Nhập thông tin và xác nhận email bằng mã OTP 6 số."
+                : "Nhận mã OTP 6 số qua email để đăng nhập an toàn."}
+            </p>
+            {purpose === "signup" && !sent && (
+              <>
+                <label>
+                  Họ tên
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={profile.fullName}
+                    onChange={(event) =>
+                      setProfile({ ...profile, fullName: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Điện thoại
+                  <input
+                    inputMode="numeric"
+                    pattern="0[0-9]{9}"
+                    value={profile.phone}
+                    onChange={(event) =>
+                      setProfile({ ...profile, phone: event.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                value={email}
+                disabled={sent}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            {sent && (
+              <label>
+                Mã xác minh
+                <input
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+              </label>
+            )}
+            <button
+              className="btn btn-primary"
+              disabled={busy}
+            >
+              {sent
+                ? purpose === "signup"
+                  ? "Xác nhận và tạo tài khoản"
+                  : "Đăng nhập"
+                : purpose === "signup"
+                  ? "Gửi mã OTP đăng ký"
+                  : "Gửi mã OTP đăng nhập"}
+            </button>
+            {sent && (
+              <button
+                type="button"
+                onClick={() => setSent(false)}
+              >
+                Đổi thông tin hoặc gửi mã mới
+              </button>
+            )}
+          </form>
+        </>
       ) : (
         <>
           <form

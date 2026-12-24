@@ -79,7 +79,7 @@ export default function AdminFilters({
           : resource === "contact"
             ? "Tìm email nhận tin"
             : resource === "user"
-              ? "Tìm tên hoặc số điện thoại"
+              ? "Tìm tên, email hoặc số điện thoại"
               : "Tìm kiếm...";
   const searchInput = (
     <>

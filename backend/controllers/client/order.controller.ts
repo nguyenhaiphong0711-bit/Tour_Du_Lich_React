@@ -21,7 +21,10 @@ const qs = require("qs");
 module.exports.createPost = async (req: TourRequest, res: TourResponse) => {
   try {
     const customer = await require("../../helpers/customer-auth.helper").fromRequest(req);
-    const order = await bookingHelper.create(req.body, customer ? { customerId: customer.id, customerEmail: customer.email } : {});
+    if(!customer) {
+      return res.status(401).json({ code: "error", message: "Vui lòng đăng nhập hoặc đăng ký trước khi đặt tour." });
+    }
+    const order = await bookingHelper.create(req.body, { customerId: customer.id, customerEmail: customer.email });
     require("../../helpers/operations.helper").publish(req.app, "created", order);
     res.json({
       code: "success",

@@ -10,6 +10,8 @@ yarn install --frozen-lockfile
 yarn dev
 ```
 
+Nếu Next.js báo không tìm thấy `socket.io-client` khi chạy local, cài lại workspace từ thư mục gốc và xóa cache phát triển bằng `yarn install --frozen-lockfile` rồi `yarn dev:reset`. Lệnh reset chỉ xóa `frontend/.next` trên máy local; không đổi cấu hình hay dữ liệu production.
+
 ## Tài liệu nghiệp vụ gốc
 
 Các lệnh bên dưới áp dụng trong backend/ cho bản tương thích giai đoạn chuyển đổi.

@@ -19,6 +19,9 @@ export const createApp = () => {
   app.disable("x-powered-by");
   if(process.env.TRUST_PROXY) {
     app.set("trust proxy", Number(process.env.TRUST_PROXY));
+  } else if(process.env.VERCEL) {
+    // Vercel ghi đè X-Forwarded-For trước khi chuyển request tới Function.
+    app.set("trust proxy", 1);
   }
   app.use(cors({ origin: origins, credentials: true }));
   app.use(express.json({ limit: "256kb" }));

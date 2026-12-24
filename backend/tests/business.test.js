@@ -25,6 +25,7 @@ const City = require("../models/city.model");
 const Order = require("../models/order.model");
 const Payment = require("../models/payment.model");
 const Account = require("../models/account-admin.model");
+const CustomerAccount = require("../models/customer-account.model");
 const Role = require("../models/role.model");
 const ForgotPassword = require("../models/forgot-password.model");
 const Coupon = require("../models/coupon.model");
@@ -167,8 +168,9 @@ after(() => {
   if(originalPass === undefined) delete process.env.GMAIL_PASS; else process.env.GMAIL_PASS = originalPass;
 });
 const login = async email => {
-  await request(app).post("/api/v1/customer/code").send({ email }).expect(200);
-  const result = await request(app).post("/api/v1/customer/verify").send({ email, code: sentCode }).expect(200);
+  const purpose = await CustomerAccount.exists({ email }) ? "signin" : "signup";
+  await request(app).post("/api/v1/customer/code").send({ email, purpose, fullName: "Khách kiểm thử" }).expect(200);
+  const result = await request(app).post("/api/v1/customer/verify").send({ email, code: sentCode, purpose }).expect(200);
   return result.headers["set-cookie"][0].split(";")[0];
 };
 
@@ -186,6 +188,19 @@ test("Tài khoản chỉ xem đơn của email đã xác minh và mã chỉ dùn
   const other = await login("other@example.com");
   assert.equal((await request(app).get("/api/v1/customer/me").set("Cookie", other)).body.data.orders.length, 0);
 });
+test("Đăng ký và đăng nhập dùng OTP đúng mục đích, từ chối email trùng", async () => {
+  const email = "signup-purpose@example.com";
+  await request(app).post("/api/v1/customer/code").send({ email, purpose: "signin" }).expect(404);
+  await request(app).post("/api/v1/customer/code").send({ email, purpose: "signup", fullName: "Khách đăng ký", phone: "0901234567" }).expect(200);
+  const code = sentCode;
+  await request(app).post("/api/v1/customer/verify").send({ email, code, purpose: "signin" }).expect(400);
+  const registered = await request(app).post("/api/v1/customer/verify").send({ email, code, purpose: "signup" }).expect(200);
+  assert.equal(registered.body.data.fullName, "Khách đăng ký");
+  await request(app).post("/api/v1/customer/code").send({ email, purpose: "signup", fullName: "Trùng" }).expect(409);
+  await request(app).post("/api/v1/customer/code").send({ email, purpose: "signin" }).expect(200);
+  const signedIn = await request(app).post("/api/v1/customer/verify").send({ email, code: sentCode, purpose: "signin" }).expect(200);
+  assert.equal(signedIn.body.data.email, email);
+});
 test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
   const owner = await login("owner@example.com");
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(payload()).expect(200);
@@ -194,7 +209,7 @@ test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở h�
   assert.equal(me.balance.available, 100);
   const voucher = (await request(app).post("/api/v1/customer/voucher").set("Cookie", owner).expect(200)).body.data;
   const body = payload({ couponCode: voucher.code });
-  await request(app).post("/api/v1/order/create").send(body).expect(400);
+  await request(app).post("/api/v1/order/create").send(body).expect(401);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(200);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(400);
   assert.ok((await Voucher.findById(voucher.id)).usedOrderId);
@@ -213,7 +228,8 @@ test("Đối tác, phân công và chi phí được kiểm tra theo tour", asyn
   assert.equal(await Expense.countDocuments(), 1);
 });
 test("Báo cáo tính doanh thu sau giảm và trừ chi phí", async () => {
-  await request(app).post("/api/v1/order/create").send(payload()).expect(200);
+  const reportCustomer = await login("report-customer@example.com");
+  await request(app).post("/api/v1/order/create").set("Cookie", reportCustomer).send(payload()).expect(200);
   await Order.updateOne({}, { paymentStatus: "paid", paidAt: new Date("2027-01-15T05:00:00Z") });
   await admin("post", "expenses").send({ tourId: tour.id, title: "Xe", planned: 300000, actual: 250000, incurredAt: "2027-01-15" }).expect(200);
   const report = (await admin("get", "report?from=2027-01-01&to=2028-01-01").expect(200)).body.data;

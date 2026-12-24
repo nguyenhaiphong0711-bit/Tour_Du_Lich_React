@@ -22,8 +22,22 @@ const profile = customer => ({
 
 router.post("/code", limits.otp, async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
+  const purpose = req.body?.purpose === "signup" ? "signup" : "signin";
+  const fullName = String(req.body?.fullName || "").trim();
+  const phone = String(req.body?.phone || "").trim();
   if(Joi.string().email().max(254).validate(email).error) {
     return fail(res, "Email không hợp lệ.");
+  }
+  if(purpose === "signup" && (Joi.string().min(2).max(80).validate(fullName).error ||
+    (phone && Joi.string().pattern(/^0[0-9]{9}$/).validate(phone).error))) {
+    return fail(res, "Họ tên hoặc số điện thoại không hợp lệ.");
+  }
+  const existingCustomer = await Customer.findOne({ email });
+  if(purpose === "signup" && existingCustomer) {
+    return fail(res, "Email này đã có tài khoản. Vui lòng đăng nhập.", 409);
+  }
+  if(purpose === "signin" && !existingCustomer) {
+    return fail(res, "Email chưa đăng ký. Vui lòng tạo tài khoản.", 404);
   }
   if(!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
     return fail(res, "Chưa cấu hình gửi email. Vui lòng liên hệ hỗ trợ.", 503);
@@ -35,10 +49,11 @@ router.post("/code", limits.otp, async (req, res) => {
   const code = String(crypto.randomInt(100000, 1000000));
   const hash = hashCode(email, code);
   await LoginCode.updateOne({ email }, {
-    $set: { hash, expiresAt: new Date(Date.now() + 10 * 60000), attempts: 0 }
+    $set: { hash, purpose, fullName, phone, expiresAt: new Date(Date.now() + 10 * 60000), attempts: 0 }
   }, { upsert: true });
   try {
-    await mail.sendMail(email, "Mã đăng nhập Tour Du Lịch", "<p>Mã đăng nhập của bạn là <strong>" + code + "</strong>. Mã hết hạn sau 10 phút.</p>");
+    const action = purpose === "signup" ? "xác nhận đăng ký" : "đăng nhập";
+    await mail.sendMail(email, "Mã " + action + " Tour Du Lịch", "<p>Mã " + action + " của bạn là <strong>" + code + "</strong>. Mã hết hạn sau 10 phút.</p>");
   } catch {
     await LoginCode.deleteOne({ email, hash });
     return fail(res, "Không gửi được mã. Vui lòng thử lại.", 503);
@@ -49,6 +64,7 @@ router.post("/code", limits.otp, async (req, res) => {
 router.post("/verify", limits.login, async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const code = String(req.body?.code || "");
+  const purpose = req.body?.purpose === "signup" ? "signup" : "signin";
   if(Joi.string().email().max(254).validate(email).error || !/^\d{6}$/.test(code)) {
     return fail(res, "Email hoặc mã không hợp lệ.");
   }
@@ -58,13 +74,22 @@ router.post("/verify", limits.login, async (req, res) => {
   if(!attempt || attempt.hash !== hashCode(email, code)) {
     return fail(res, "Mã sai hoặc đã hết hạn.");
   }
+  if((attempt.purpose || "signin") !== purpose) {
+    return fail(res, "Mã xác nhận không đúng mục đích.");
+  }
   const consumed = await LoginCode.deleteOne({ _id: attempt.id, hash: attempt.hash });
   if(consumed.deletedCount !== 1) {
     return fail(res, "Mã đã được sử dụng.");
   }
-  const customer = await Customer.findOneAndUpdate({ email }, { $setOnInsert: { email } }, {
-    upsert: true, new: true
-  });
+  let customer;
+  if(purpose === "signup") {
+    customer = await Customer.findOneAndUpdate({ email }, {
+      $setOnInsert: { email, fullName: attempt.fullName, phone: attempt.phone }
+    }, { upsert: true, new: true });
+  } else {
+    customer = await Customer.findOne({ email });
+    if(!customer) return fail(res, "Tài khoản không còn tồn tại.", 404);
+  }
   // Chỉ liên kết đơn có email đã được xác minh.
   const { escapeRegex } = require("../../helpers/data.helper");
   await Order.updateMany({

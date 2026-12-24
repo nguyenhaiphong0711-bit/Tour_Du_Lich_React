@@ -13,6 +13,7 @@ const Category = require("../models/category.model");
 const City = require("../models/city.model");
 const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
+const Customer = require("../models/customer-account.model");
 const bcrypt = require("bcryptjs");
 process.env.JWT_SECRET = "api-test-secret-with-at-least-32-characters";
 process.env.CORS_ORIGINS = "http://localhost:3000";
@@ -44,6 +45,53 @@ after(async () => {
   }
   if(dbPath) {
     await rm(dbPath, { recursive: true, force: true });
+  }
+});
+
+test("Trust proxy một hop trên Vercel không làm rate limit báo lỗi", async () => {
+  const originalVercel = process.env.VERCEL;
+  const originalTrustProxy = process.env.TRUST_PROXY;
+
+  try {
+    process.env.VERCEL = "1";
+    delete process.env.TRUST_PROXY;
+    const vercelApp = createApp();
+    assert.equal(vercelApp.get("trust proxy"), 1);
+
+    const errors: string[] = [];
+    const originalConsoleError = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    };
+    try {
+      await request(vercelApp)
+        .post("/api/v1/admin/account/login")
+        .set("Origin", "http://localhost:3000")
+        .set("X-Forwarded-For", "203.0.113.10")
+        .set("Forwarded", "for=203.0.113.10")
+        .send({});
+    } finally {
+      console.error = originalConsoleError;
+    }
+    assert.equal(errors.some(message => message.includes("ERR_ERL_")), false);
+
+    process.env.TRUST_PROXY = "2";
+    assert.equal(createApp().get("trust proxy"), 2);
+
+    delete process.env.VERCEL;
+    delete process.env.TRUST_PROXY;
+    assert.equal(createApp().get("trust proxy"), false);
+  } finally {
+    if(originalVercel === undefined) {
+      delete process.env.VERCEL;
+    } else {
+      process.env.VERCEL = originalVercel;
+    }
+    if(originalTrustProxy === undefined) {
+      delete process.env.TRUST_PROXY;
+    } else {
+      process.env.TRUST_PROXY = originalTrustProxy;
+    }
   }
 });
 
@@ -82,12 +130,15 @@ test("Chặn origin lạ; cho phép preflight frontend", async () => {
 
 test("Đặt tour qua API giữ cách tính giá và không bán vượt số chỗ", async () => {
   const body = { fullName: "Khách API", phone: "0901234567", paymentMethod: "money", note: "", items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }] };
-  const response = await request(app).post("/api/v1/order/create").send(body).expect(200);
+  await request(app).post("/api/v1/order/create").send(body).expect(401);
+  const customer = await Customer.create({ email: "booking-api@example.com", fullName: "Khách API", phone: body.phone });
+  const customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
+  const response = await request(app).post("/api/v1/order/create").set("Cookie", customerCookie).send(body).expect(200);
   assert.equal(response.body.code, "success");
   const order = await request(app).get("/api/v1/order/success").query({ orderCode: response.body.orderCode, phone: response.body.phone }).expect(200);
   assert.equal(order.body.data.orderDetail.total, 900000);
   assert.equal((await Tour.findById(tourId)).stockAdult, 1);
-  const rejected = await request(app).post("/api/v1/order/create").send({ ...body, items: [{ ...body.items[0], quantityAdult: 2 }] }).expect(400);
+  const rejected = await request(app).post("/api/v1/order/create").set("Cookie", customerCookie).send({ ...body, items: [{ ...body.items[0], quantityAdult: 2 }] }).expect(400);
   assert.equal(rejected.body.code, "error");
   assert.equal((await Tour.findById(tourId)).stockAdult, 1);
 });

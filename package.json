@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n FE,BE \"yarn dev:fe\" \"yarn dev:be\"",
+    "dev:reset": "yarn workspace @tour/frontend dev:reset",
     "dev:fe": "yarn workspace @tour/frontend dev",
     "dev:be": "yarn workspace @tour/backend dev",
     "build": "yarn workspace @tour/backend build && yarn workspace @tour/frontend build",

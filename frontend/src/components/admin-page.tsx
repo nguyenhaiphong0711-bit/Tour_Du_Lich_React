@@ -184,7 +184,7 @@ export default function AdminPage({ path }: { path: string }) {
     ],
     "user/list": [
       "Khách hàng",
-      "Thông tin khách hàng được tổng hợp từ đơn đặt tour."
+      "Tài khoản khách hàng đã xác minh email, lịch sử đặt tour và tổng giá trị thanh toán."
     ],
     "contact/list": [
       "Thông tin liên hệ",

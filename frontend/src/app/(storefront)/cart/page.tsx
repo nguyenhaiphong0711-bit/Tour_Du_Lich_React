@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import {
   cartKey,
   cartPayload,
@@ -254,6 +254,10 @@ export default function CartPage() {
       );
     } catch (error) {
       invalidateQuote();
+      if (error instanceof ApiError && error.status === 401) {
+        router.push("/account?mode=signin&returnTo=%2Fcart");
+        return;
+      }
       setError(error instanceof Error ? error.message : "Chưa đặt được tour.");
     } finally {
       submitLock.current = false;

@@ -28,13 +28,14 @@ const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
 const ForgotPassword = require("../models/forgot-password.model");
 const Coupon = require("../models/coupon.model");
+const CustomerAccount = require("../models/customer-account.model");
 const booking = require("../helpers/booking.helper");
 const payment = require("../helpers/payment.helper");
 const categories = require("../helpers/category.helper");
 const {
   permissionList
 } = require("../config/variable.config");
-let mongo, dbPath, city, root, child, leaf, tour, account, cookie;
+let mongo, dbPath, city, root, child, leaf, tour, account, cookie, customerCookie;
 const payload = (overrides = {}) => ({
   fullName: "Khách kiểm thử",
   phone: "0901234567",
@@ -51,6 +52,7 @@ const payload = (overrides = {}) => ({
 });
 const token = (user) =>
   `token=${jwt.sign({ id: user.id, email: user.email, tokenVersion: user.tokenVersion || 0, purpose: "login" }, process.env.JWT_SECRET)}`;
+const placeOrder = body => request(app).post("/api/v1/order/create").set("Cookie", customerCookie).send(body);
 
 before(async () => {
   dbPath = require("node:fs")
@@ -132,6 +134,8 @@ beforeEach(async () => {
     schedules: [],
     position: 1,
   });
+  const customer = await CustomerAccount.create({ email: "operations-customer@example.com", fullName: "Khách kiểm thử", phone: "0901234567" });
+  customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
   const role = await Role.create({
     name: "Quản trị",
     permissions: permissionList.map((item) => item.value),
@@ -160,7 +164,7 @@ test("Lịch khởi hành dùng giá và tồn riêng, hủy trả đúng lịch
   const d = await Departure.findOne();
   const body = payload({ email: "guest@example.com", reminderOptIn: true });
   body.items[0].departureId = d.id;
-  const result = await request(app).post("/api/v1/order/create").send(body);
+  const result = await placeOrder(body);
   assert.equal(result.body.code, "success");
   const order = await Order.findOne();
   assert.equal(order.total, 1500000);
@@ -173,12 +177,12 @@ test("Lịch khởi hành dùng giá và tồn riêng, hủy trả đúng lịch
 test("Không chọn lịch hoặc vượt chỗ không tạo đơn", async () => {
   await admin("post", "departure/create").send(departure());
   const d = await Departure.findOne();
-  const missing = await request(app).post("/api/v1/order/create").send(payload());
+  const missing = await placeOrder(payload());
   assert.equal(missing.status, 400);
   const body = payload();
   body.items[0].departureId = d.id;
   body.items[0].quantityAdult = 3;
-  assert.equal((await request(app).post("/api/v1/order/create").send(body)).status, 400);
+  assert.equal((await placeOrder(body)).status, 400);
   assert.equal(await Order.countDocuments(), 0);
 });
 test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
@@ -192,7 +196,7 @@ test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   assert.equal((await Customer.findOne()).notes, "Gọi lại");
 });
 test("Đoàn khách không vượt số lượng đã đặt", async () => {
-  await request(app).post("/api/v1/order/create").send(payload());
+  await placeOrder(payload());
   const order = await Order.findOne();
   const passenger = { name: "Nguyễn An", type: "adult", pickup: "" };
   assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger, passenger] })).status, 400);
@@ -200,7 +204,7 @@ test("Đoàn khách không vượt số lượng đã đặt", async () => {
   assert.equal((await Passenger.findOne()).passengers.length, 1);
 });
 test("Hoàn tiền chỉ cho đơn hủy đã trả và phải có mã đối soát", async () => {
-  await request(app).post("/api/v1/order/create").send(payload());
+  await placeOrder(payload());
   const order = await Order.findOne();
   const body = { orderId: order.id, amount: 500000, reason: "Khách hủy" };
   assert.equal((await admin("post", "operations/refund").send(body)).status, 400);
@@ -228,7 +232,7 @@ test("Khám phá chỉ trả tour hiển thị và giữ thứ tự yêu thích"
 });
 
 test("Đơn cũ đang giữ chỗ chặn chuyển lịch, đơn đã kết thúc không chặn", async () => {
-  await request(app).post("/api/v1/order/create").send(payload()).expect(200);
+  await placeOrder(payload()).expect(200);
   const order = await Order.findOne();
   assert.equal((await admin("post", "departure/create").send(departure())).status, 400);
   assert.notEqual((await Tour.findById(tour.id)).managedDepartures, true);
@@ -243,9 +247,9 @@ test("Hai lịch cùng tour không dùng chung tồn và không cho bán lịch 
   const second = await Departure.findOne({ status: "inactive" });
   const body = payload();
   body.items[0].departureId = second.id;
-  await request(app).post("/api/v1/order/create").send(body).expect(400);
+  await placeOrder(body).expect(400);
   body.items[0].departureId = first.id;
-  await request(app).post("/api/v1/order/create").send(body).expect(200);
+  await placeOrder(body).expect(200);
   assert.equal((await Departure.findById(first.id)).stockAdult, 1);
   assert.equal((await Departure.findById(second.id)).stockAdult, 2);
 });

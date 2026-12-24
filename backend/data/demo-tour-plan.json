@@ -1,0 +1,2795 @@
+{
+  "database": "project-5",
+  "runId": "demo-20261223-ye1op3",
+  "seedVersion": "tour-demo-v1",
+  "categories": [
+    {
+      "_id": {
+        "$oid": "6a63966c058f7b6e9ff47572"
+      },
+      "name": "Tour miền Bắc",
+      "parent": "",
+      "position": 100,
+      "status": "active",
+      "deleted": false,
+      "slug": "tour-mien-bac",
+      "avatar": "/assets/images/banner-10.jpg",
+      "description": "<p>Di sản văn hóa, vịnh biển và những cung đường vùng cao.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "north"
+    },
+    {
+      "_id": {
+        "$oid": "6a639676058f7b6e9ff47579"
+      },
+      "name": "Di sản miền Bắc",
+      "parent": "6a63966c058f7b6e9ff47572",
+      "position": 10,
+      "status": "active",
+      "deleted": false,
+      "slug": "di-san-mien-bac",
+      "avatar": "/assets/images/banner-14.jpg",
+      "description": "<p>Hà Nội, Hạ Long và Ninh Bình: hành trình kết nối văn hóa với thiên nhiên.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "heritage"
+    },
+    {
+      "_id": {
+        "$oid": "6a639685058f7b6e9ff47580"
+      },
+      "name": "Tour miền Trung",
+      "parent": "",
+      "position": 90,
+      "status": "active",
+      "deleted": false,
+      "slug": "tour-mien-trung",
+      "avatar": "/assets/images/banner-16.png",
+      "description": "<p>Khám phá phố cổ, kinh thành, hang động và dải biển miền Trung.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "central"
+    },
+    {
+      "_id": {
+        "$oid": "6a8d4017fd1ee83c3afac731"
+      },
+      "name": "Biển đảo miền Trung",
+      "parent": "6a639685058f7b6e9ff47580",
+      "position": 10,
+      "status": "active",
+      "deleted": false,
+      "slug": "bien-dao-mien-trung",
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Nha_Trang_%2C_Vietnam_-_panoramio_%2835%29.jpg",
+      "description": "<p>Nghỉ dưỡng biển và trải nghiệm văn hóa duyên hải.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "beach"
+    },
+    {
+      "_id": {
+        "$oid": "21917b145df5abd2da23645e"
+      },
+      "name": "Tour miền Nam",
+      "parent": "",
+      "position": 80,
+      "status": "active",
+      "deleted": false,
+      "slug": "tour-mien-nam",
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg/1280px-Bai-sao-phu-quoc-tuonglamphotos.jpg",
+      "description": "<p>Sông nước miền Tây, nhịp sống Sài Gòn và những hòn đảo xanh.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "south",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "562c74ab6c2fa3c82875f2ee"
+      },
+      "name": "Tour quốc tế",
+      "parent": "",
+      "position": 70,
+      "status": "active",
+      "deleted": false,
+      "slug": "tour-quoc-te",
+      "avatar": "/assets/images/product-3.jpg",
+      "description": "<p>Những hành trình khám phá châu Á và châu Âu được thiết kế theo nhóm nhỏ.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "international",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "68479c4163530a0530cabbbf"
+      },
+      "name": "Đông Nam Á",
+      "parent": "562c74ab6c2fa3c82875f2ee",
+      "position": 30,
+      "status": "active",
+      "deleted": false,
+      "slug": "dong-nam-a",
+      "avatar": "/assets/images/blog-2.jpg",
+      "description": "<p>Khám phá Bangkok, Singapore và Malaysia với lịch trình cân bằng.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "sea",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "44c705816672d41ece6ee8f2"
+      },
+      "name": "Đông Bắc Á",
+      "parent": "562c74ab6c2fa3c82875f2ee",
+      "position": 20,
+      "status": "active",
+      "deleted": false,
+      "slug": "dong-bac-a",
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg",
+      "description": "<p>Nhật Bản, Hàn Quốc và Đài Loan: cảnh quan, ẩm thực và văn hóa.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "nea",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "dff1310e9e1aa91d205db5a3"
+      },
+      "name": "Châu Âu",
+      "parent": "562c74ab6c2fa3c82875f2ee",
+      "position": 10,
+      "status": "active",
+      "deleted": false,
+      "slug": "chau-au",
+      "avatar": "/assets/images/product-3.jpg",
+      "description": "<p>Những biểu tượng kiến trúc và di sản nổi tiếng của Pháp, Ý.</p>",
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "europe",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    }
+  ],
+  "tours": [
+    {
+      "_id": {
+        "$oid": "6a6a46b9e8f48b3b44ef3fa7"
+      },
+      "name": "Phú Quốc: biển xanh, đảo ngọc và hoàng hôn 4N3Đ",
+      "slug": "phu-quoc-4n3d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 240,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg/1280px-Bai-sao-phu-quoc-tuonglamphotos.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg/1280px-Bai-sao-phu-quoc-tuonglamphotos.jpg"
+      ],
+      "priceAdult": 6990000,
+      "priceChildren": 5240000,
+      "priceBaby": 700000,
+      "priceNewAdult": 6290000,
+      "priceNewChildren": 4720000,
+      "priceNewBaby": 630000,
+      "stockAdult": 28,
+      "stockChildren": 11,
+      "stockBaby": 5,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-06T01:00:00Z"
+      },
+      "information": "<h2>Phú Quốc: biển xanh, đảo ngọc và hoàng hôn 4N3Đ</h2><p>Hành trình 4 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>tham quan Dinh Cậu – dạo chợ đêm.</li><li>Bãi Sao – tham quan Sunset Town.</li><li>làng chài – trải nghiệm ẩm thực địa phương.</li><li>mua đặc sản – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>6.290.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>4.720.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>630.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Phú Quốc – tham quan Dinh Cậu – dạo chợ đêm",
+          "description": "<h3>Đến Phú Quốc – tham quan Dinh Cậu – dạo chợ đêm</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Phú Quốc – tham quan Dinh Cậu – dạo chợ đêm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Nam đảo – Bãi Sao – tham quan Sunset Town",
+          "description": "<h3>Nam đảo – Bãi Sao – tham quan Sunset Town</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Nam đảo – Bãi Sao – tham quan Sunset Town. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Bắc đảo – làng chài – trải nghiệm ẩm thực địa phương",
+          "description": "<h3>Bắc đảo – làng chài – trải nghiệm ẩm thực địa phương</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Bắc đảo – làng chài – trải nghiệm ẩm thực địa phương. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn",
+          "description": "<h3>Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "phu-quoc-4n3d"
+    },
+    {
+      "_id": {
+        "$oid": "6a6a472d9a4088be2f04a53b"
+      },
+      "name": "Đà Nẵng – Hội An – Bà Nà Hills 4N3Đ",
+      "slug": "da-nang-hoi-an-4n3d",
+      "category": "6a8d4017fd1ee83c3afac731",
+      "position": 235,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/banner-16.png",
+      "images": [
+        "/assets/images/banner-16.png",
+        "https://upload.wikimedia.org/wikipedia/commons/5/52/Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg"
+      ],
+      "priceAdult": 6100000,
+      "priceChildren": 4580000,
+      "priceBaby": 610000,
+      "priceNewAdult": 5490000,
+      "priceNewChildren": 4120000,
+      "priceNewBaby": 550000,
+      "stockAdult": 27,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-08T01:00:00Z"
+      },
+      "information": "<h2>Đà Nẵng – Hội An – Bà Nà Hills 4N3Đ</h2><p>Hành trình 4 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>bán đảo Sơn Trà – biển Mỹ Khê.</li><li>Cầu Vàng – vườn hoa.</li><li>phố cổ Hội An – dạo sông Hoài.</li><li>tự do nghỉ ngơi – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>5.490.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>4.120.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>550.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Đà Nẵng – bán đảo Sơn Trà – biển Mỹ Khê",
+          "description": "<h3>Đến Đà Nẵng – bán đảo Sơn Trà – biển Mỹ Khê</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Đà Nẵng – bán đảo Sơn Trà – biển Mỹ Khê. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Bà Nà Hills – Cầu Vàng – vườn hoa",
+          "description": "<h3>Bà Nà Hills – Cầu Vàng – vườn hoa</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Bà Nà Hills – Cầu Vàng – vườn hoa. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Ngũ Hành Sơn – phố cổ Hội An – dạo sông Hoài",
+          "description": "<h3>Ngũ Hành Sơn – phố cổ Hội An – dạo sông Hoài</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Ngũ Hành Sơn – phố cổ Hội An – dạo sông Hoài. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Chợ Hàn – tự do nghỉ ngơi – về điểm hẹn",
+          "description": "<h3>Chợ Hàn – tự do nghỉ ngơi – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chợ Hàn – tự do nghỉ ngơi – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "da-nang-hoi-an-4n3d"
+    },
+    {
+      "_id": {
+        "$oid": "6a745684ae95bf0e35f7b8d6"
+      },
+      "name": "Hà Nội: phố cổ, di sản và ẩm thực 2N1Đ",
+      "slug": "ha-noi-2n1d",
+      "category": "6a639676058f7b6e9ff47579",
+      "position": 230,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/banner-14.jpg",
+      "images": [
+        "/assets/images/banner-14.jpg",
+        "/assets/images/banner-15.png",
+        "/assets/images/banner-9.jpg"
+      ],
+      "priceAdult": 2100000,
+      "priceChildren": 1580000,
+      "priceBaby": 210000,
+      "priceNewAdult": 1890000,
+      "priceNewChildren": 1420000,
+      "priceNewBaby": 190000,
+      "stockAdult": 28,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-10T01:00:00Z"
+      },
+      "information": "<h2>Hà Nội: phố cổ, di sản và ẩm thực 2N1Đ</h2><p>Hành trình 2 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Hoàn Kiếm – khám phá phố cổ.</li><li>làng gốm Bát Tràng – kết thúc.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>1.890.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>1.420.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>190.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Văn Miếu – Hoàn Kiếm – khám phá phố cổ",
+          "description": "<h3>Văn Miếu – Hoàn Kiếm – khám phá phố cổ</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Văn Miếu – Hoàn Kiếm – khám phá phố cổ. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Quảng trường Ba Đình – làng gốm Bát Tràng – kết thúc",
+          "description": "<h3>Quảng trường Ba Đình – làng gốm Bát Tràng – kết thúc</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Quảng trường Ba Đình – làng gốm Bát Tràng – kết thúc. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "ha-noi-2n1d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f16935a186142e9dd1240"
+      },
+      "name": "Nha Trang: thành phố biển và vịnh xanh 4N3Đ",
+      "slug": "nha-trang-4n3d",
+      "category": "6a8d4017fd1ee83c3afac731",
+      "position": 225,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Nha_Trang_%2C_Vietnam_-_panoramio_%2835%29.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/9c/Nha_Trang_%2C_Vietnam_-_panoramio_%2835%29.jpg"
+      ],
+      "priceAdult": 6430000,
+      "priceChildren": 4820000,
+      "priceBaby": 640000,
+      "priceNewAdult": 5790000,
+      "priceNewChildren": 4340000,
+      "priceNewBaby": 580000,
+      "stockAdult": 27,
+      "stockChildren": 11,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-12T01:00:00Z"
+      },
+      "information": "<h2>Nha Trang: thành phố biển và vịnh xanh 4N3Đ</h2><p>Hành trình 4 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>nhận phòng – dạo biển Trần Phú.</li><li>tắm biển – dùng bữa hải sản.</li><li>trải nghiệm tắm khoáng – chợ đêm.</li><li>thưởng thức đặc sản – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>5.790.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>4.340.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>580.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Nha_Trang_%2C_Vietnam_-_panoramio_%2835%29.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Nha Trang – nhận phòng – dạo biển Trần Phú",
+          "description": "<h3>Đến Nha Trang – nhận phòng – dạo biển Trần Phú</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Nha Trang – nhận phòng – dạo biển Trần Phú. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Khám phá vịnh – tắm biển – dùng bữa hải sản",
+          "description": "<h3>Khám phá vịnh – tắm biển – dùng bữa hải sản</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Khám phá vịnh – tắm biển – dùng bữa hải sản. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Tháp Bà Ponagar – trải nghiệm tắm khoáng – chợ đêm",
+          "description": "<h3>Tháp Bà Ponagar – trải nghiệm tắm khoáng – chợ đêm</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tháp Bà Ponagar – trải nghiệm tắm khoáng – chợ đêm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Tự do mua sắm – thưởng thức đặc sản – về điểm hẹn",
+          "description": "<h3>Tự do mua sắm – thưởng thức đặc sản – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tự do mua sắm – thưởng thức đặc sản – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "nha-trang-4n3d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1a22c4cb828460949280"
+      },
+      "name": "Sài Gòn – Củ Chi: nhịp sống và dấu ấn lịch sử 2N1Đ",
+      "slug": "sai-gon-cu-chi-2n1d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 220,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/8/86/Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/8/86/Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg"
+      ],
+      "priceAdult": 2430000,
+      "priceChildren": 1820000,
+      "priceBaby": 240000,
+      "priceNewAdult": 2190000,
+      "priceNewChildren": 1640000,
+      "priceNewBaby": 220000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-14T01:00:00Z"
+      },
+      "information": "<h2>Sài Gòn – Củ Chi: nhịp sống và dấu ấn lịch sử 2N1Đ</h2><p>Hành trình 2 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Bưu điện – phố đi bộ Nguyễn Huệ.</li><li>tìm hiểu làng nghề – kết thúc.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>2.190.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>1.640.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>220.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Dinh Độc Lập – Bưu điện – phố đi bộ Nguyễn Huệ",
+          "description": "<h3>Dinh Độc Lập – Bưu điện – phố đi bộ Nguyễn Huệ</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Dinh Độc Lập – Bưu điện – phố đi bộ Nguyễn Huệ. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Địa đạo Củ Chi – tìm hiểu làng nghề – kết thúc",
+          "description": "<h3>Địa đạo Củ Chi – tìm hiểu làng nghề – kết thúc</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Địa đạo Củ Chi – tìm hiểu làng nghề – kết thúc. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "sai-gon-cu-chi-2n1d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1b64a2c775f8221fffc3"
+      },
+      "name": "Hạ Long: nghỉ đêm du thuyền giữa lòng di sản 2N1Đ",
+      "slug": "ha-long-du-thuyen-2n1d",
+      "category": "6a639676058f7b6e9ff47579",
+      "position": 215,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/banner-10.jpg",
+      "images": [
+        "/assets/images/banner-10.jpg",
+        "/assets/images/banner-11.jpg",
+        "/assets/images/banner-12.jpg"
+      ],
+      "priceAdult": 4100000,
+      "priceChildren": 3080000,
+      "priceBaby": 410000,
+      "priceNewAdult": 3690000,
+      "priceNewChildren": 2770000,
+      "priceNewBaby": 370000,
+      "stockAdult": 27,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-16T01:00:00Z"
+      },
+      "information": "<h2>Hạ Long: nghỉ đêm du thuyền giữa lòng di sản 2N1Đ</h2><p>Hành trình 2 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Hạ Long – lên du thuyền – ngắm hoàng hôn.</li><li>tham quan vịnh – trở về Hà Nội.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.690.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.770.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>370.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hà Nội – Hạ Long – lên du thuyền – ngắm hoàng hôn",
+          "description": "<h3>Hà Nội – Hạ Long – lên du thuyền – ngắm hoàng hôn</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hà Nội – Hạ Long – lên du thuyền – ngắm hoàng hôn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Đón bình minh – tham quan vịnh – trở về Hà Nội",
+          "description": "<h3>Đón bình minh – tham quan vịnh – trở về Hà Nội</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Đón bình minh – tham quan vịnh – trở về Hà Nội. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "ha-long-du-thuyen-2n1d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1b9370bec64ec5223111"
+      },
+      "name": "Ninh Bình – Tràng An – Hang Múa 2N1Đ",
+      "slug": "ninh-binh-2n1d",
+      "category": "6a639676058f7b6e9ff47579",
+      "position": 210,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/0/08/Muaxuantamcoc.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/08/Muaxuantamcoc.jpg"
+      ],
+      "priceAdult": 2880000,
+      "priceChildren": 2160000,
+      "priceBaby": 290000,
+      "priceNewAdult": 2590000,
+      "priceNewChildren": 1940000,
+      "priceNewBaby": 260000,
+      "stockAdult": 28,
+      "stockChildren": 11,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-18T01:00:00Z"
+      },
+      "information": "<h2>Ninh Bình – Tràng An – Hang Múa 2N1Đ</h2><p>Hành trình 2 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Hoa Lư – du thuyền Tràng An.</li><li>đạp xe làng quê – về Hà Nội.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>2.590.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>1.940.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>260.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Muaxuantamcoc.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hà Nội – Hoa Lư – du thuyền Tràng An",
+          "description": "<h3>Hà Nội – Hoa Lư – du thuyền Tràng An</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hà Nội – Hoa Lư – du thuyền Tràng An. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Hang Múa – đạp xe làng quê – về Hà Nội",
+          "description": "<h3>Hang Múa – đạp xe làng quê – về Hà Nội</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Hang Múa – đạp xe làng quê – về Hà Nội. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "ninh-binh-2n1d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1ba970bec64ec522311d"
+      },
+      "name": "Sa Pa – Fansipan – bản Cát Cát 3N2Đ",
+      "slug": "sapa-fansipan-3n2d",
+      "category": "6a63966c058f7b6e9ff47572",
+      "position": 205,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/banner-13.jpg",
+      "images": [
+        "/assets/images/banner-13.jpg"
+      ],
+      "priceAdult": 3990000,
+      "priceChildren": 2990000,
+      "priceBaby": 400000,
+      "priceNewAdult": 3590000,
+      "priceNewChildren": 2690000,
+      "priceNewBaby": 360000,
+      "stockAdult": 27,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-20T01:00:00Z"
+      },
+      "information": "<h2>Sa Pa – Fansipan – bản Cát Cát 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Sa Pa – quảng trường – nhà thờ đá.</li><li>tham quan bản Cát Cát.</li><li>đồi chè – trở về Hà Nội.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.590.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.690.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>360.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hà Nội – Sa Pa – quảng trường – nhà thờ đá",
+          "description": "<h3>Hà Nội – Sa Pa – quảng trường – nhà thờ đá</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hà Nội – Sa Pa – quảng trường – nhà thờ đá. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Fansipan – tham quan bản Cát Cát",
+          "description": "<h3>Fansipan – tham quan bản Cát Cát</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Fansipan – tham quan bản Cát Cát. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Chợ Sa Pa – đồi chè – trở về Hà Nội",
+          "description": "<h3>Chợ Sa Pa – đồi chè – trở về Hà Nội</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chợ Sa Pa – đồi chè – trở về Hà Nội. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "sapa-fansipan-3n2d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1d1718a73b624e53e78b"
+      },
+      "name": "Hà Giang – Đồng Văn – Mã Pí Lèng 3N2Đ",
+      "slug": "ha-giang-3n2d",
+      "category": "6a63966c058f7b6e9ff47572",
+      "position": 200,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg/1280px-Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg/1280px-Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg"
+      ],
+      "priceAdult": 4320000,
+      "priceChildren": 3240000,
+      "priceBaby": 430000,
+      "priceNewAdult": 3890000,
+      "priceNewChildren": 2920000,
+      "priceNewBaby": 390000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-22T01:00:00Z"
+      },
+      "information": "<h2>Hà Giang – Đồng Văn – Mã Pí Lèng 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Hà Giang – Quản Bạ – Yên Minh.</li><li>Lũng Cú – phố cổ Đồng Văn.</li><li>ngắm sông Nho Quế – về Hà Nội.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.890.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.920.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>390.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hà Nội – Hà Giang – Quản Bạ – Yên Minh",
+          "description": "<h3>Hà Nội – Hà Giang – Quản Bạ – Yên Minh</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hà Nội – Hà Giang – Quản Bạ – Yên Minh. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Dinh thự họ Vương – Lũng Cú – phố cổ Đồng Văn",
+          "description": "<h3>Dinh thự họ Vương – Lũng Cú – phố cổ Đồng Văn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Dinh thự họ Vương – Lũng Cú – phố cổ Đồng Văn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Đèo Mã Pí Lèng – ngắm sông Nho Quế – về Hà Nội",
+          "description": "<h3>Đèo Mã Pí Lèng – ngắm sông Nho Quế – về Hà Nội</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Đèo Mã Pí Lèng – ngắm sông Nho Quế – về Hà Nội. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "ha-giang-3n2d"
+    },
+    {
+      "_id": {
+        "$oid": "6a7f1e4718a73b624e53e7cb"
+      },
+      "name": "Quy Nhơn – Phú Yên: cung đường biển xanh 4N3Đ",
+      "slug": "quy-nhon-phu-yen-4n3d",
+      "category": "6a8d4017fd1ee83c3afac731",
+      "position": 195,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Skyline_of_Quy_Nhon.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/5/5a/Skyline_of_Quy_Nhon.jpg"
+      ],
+      "priceAdult": 6540000,
+      "priceChildren": 4910000,
+      "priceBaby": 660000,
+      "priceNewAdult": 5890000,
+      "priceNewChildren": 4420000,
+      "priceNewBaby": 590000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-24T01:00:00Z"
+      },
+      "information": "<h2>Quy Nhơn – Phú Yên: cung đường biển xanh 4N3Đ</h2><p>Hành trình 4 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>tháp Đôi – dạo phố biển.</li><li>Eo Gió – trải nghiệm làng chài.</li><li>Gành Đá Đĩa – nhà thờ Mằng Lăng.</li><li>thưởng thức đặc sản – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>5.890.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>4.420.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>590.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Skyline_of_Quy_Nhon.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Quy Nhơn – tháp Đôi – dạo phố biển",
+          "description": "<h3>Đến Quy Nhơn – tháp Đôi – dạo phố biển</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Quy Nhơn – tháp Đôi – dạo phố biển. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Kỳ Co – Eo Gió – trải nghiệm làng chài",
+          "description": "<h3>Kỳ Co – Eo Gió – trải nghiệm làng chài</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Kỳ Co – Eo Gió – trải nghiệm làng chài. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Phú Yên – Gành Đá Đĩa – nhà thờ Mằng Lăng",
+          "description": "<h3>Phú Yên – Gành Đá Đĩa – nhà thờ Mằng Lăng</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Phú Yên – Gành Đá Đĩa – nhà thờ Mằng Lăng. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Chợ địa phương – thưởng thức đặc sản – về điểm hẹn",
+          "description": "<h3>Chợ địa phương – thưởng thức đặc sản – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chợ địa phương – thưởng thức đặc sản – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "quy-nhon-phu-yen-4n3d"
+    },
+    {
+      "_id": {
+        "$oid": "6b0929ab13ea6362d1a24d03"
+      },
+      "name": "Thái Lan – Bangkok – Pattaya 5N4Đ",
+      "slug": "thai-lan-5n4d",
+      "category": "68479c4163530a0530cabbbf",
+      "position": 190,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/7/7d/4Y1A1159_Bangkok_%2833536795515%29.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/7/7d/4Y1A1159_Bangkok_%2833536795515%29.jpg"
+      ],
+      "priceAdult": 9990000,
+      "priceChildren": 7490000,
+      "priceBaby": 1000000,
+      "priceNewAdult": 8990000,
+      "priceNewChildren": 6740000,
+      "priceNewBaby": 900000,
+      "stockAdult": 22,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-26T01:00:00Z"
+      },
+      "information": "<h2>Thái Lan – Bangkok – Pattaya 5N4Đ</h2><p>Hành trình 5 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>tham quan thành phố – nhận phòng.</li><li>di chuyển Pattaya – vườn nhiệt đới.</li><li>nghỉ biển – khám phá ẩm thực.</li><li>tham quan chùa – du thuyền sông.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>8.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>6.740.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>900.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:4Y1A1159_Bangkok_%2833536795515%29.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Bangkok – tham quan thành phố – nhận phòng",
+          "description": "<h3>Đến Bangkok – tham quan thành phố – nhận phòng</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Bangkok – tham quan thành phố – nhận phòng. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Bangkok – di chuyển Pattaya – vườn nhiệt đới",
+          "description": "<h3>Bangkok – di chuyển Pattaya – vườn nhiệt đới</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Bangkok – di chuyển Pattaya – vườn nhiệt đới. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Đảo Coral – nghỉ biển – khám phá ẩm thực",
+          "description": "<h3>Đảo Coral – nghỉ biển – khám phá ẩm thực</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Đảo Coral – nghỉ biển – khám phá ẩm thực. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Trở lại Bangkok – tham quan chùa – du thuyền sông",
+          "description": "<h3>Trở lại Bangkok – tham quan chùa – du thuyền sông</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Trở lại Bangkok – tham quan chùa – du thuyền sông. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Tự do mua sắm – ra sân bay – về Việt Nam",
+          "description": "<h3>Tự do mua sắm – ra sân bay – về Việt Nam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tự do mua sắm – ra sân bay – về Việt Nam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "thai-lan-5n4d"
+    },
+    {
+      "_id": {
+        "$oid": "6b092f07c38bf6b11079506f"
+      },
+      "name": "Huế – Đà Nẵng: di sản và biển miền Trung 3N2Đ",
+      "slug": "hue-da-nang-3n2d",
+      "category": "6a639685058f7b6e9ff47580",
+      "position": 185,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/5/52/Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/5/52/Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg"
+      ],
+      "priceAdult": 4990000,
+      "priceChildren": 3740000,
+      "priceBaby": 500000,
+      "priceNewAdult": 4490000,
+      "priceNewChildren": 3370000,
+      "priceNewBaby": 450000,
+      "stockAdult": 27,
+      "stockChildren": 12,
+      "stockBaby": 5,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-01-28T01:00:00Z"
+      },
+      "information": "<h2>Huế – Đà Nẵng: di sản và biển miền Trung 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Đại Nội – ngắm sông Hương.</li><li>đèo Hải Vân – Đà Nẵng.</li><li>biển Mỹ Khê – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>4.490.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>3.370.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>450.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Huế – Đại Nội – ngắm sông Hương",
+          "description": "<h3>Đến Huế – Đại Nội – ngắm sông Hương</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Huế – Đại Nội – ngắm sông Hương. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Chùa Thiên Mụ – đèo Hải Vân – Đà Nẵng",
+          "description": "<h3>Chùa Thiên Mụ – đèo Hải Vân – Đà Nẵng</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chùa Thiên Mụ – đèo Hải Vân – Đà Nẵng. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Sơn Trà – biển Mỹ Khê – về điểm hẹn",
+          "description": "<h3>Sơn Trà – biển Mỹ Khê – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Sơn Trà – biển Mỹ Khê – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "hue-da-nang-3n2d"
+    },
+    {
+      "_id": {
+        "$oid": "170197de9a5971fcc2ca9d62"
+      },
+      "name": "Cao Bằng – Bản Giốc – Pác Bó 3N2Đ",
+      "slug": "cao-bang-3n2d",
+      "category": "6a63966c058f7b6e9ff47572",
+      "position": 180,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Bangioc9tam.jpg/1280px-Bangioc9tam.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Bangioc9tam.jpg/1280px-Bangioc9tam.jpg"
+      ],
+      "priceAdult": 4100000,
+      "priceChildren": 3080000,
+      "priceBaby": 410000,
+      "priceNewAdult": 3690000,
+      "priceNewChildren": 2770000,
+      "priceNewBaby": 370000,
+      "stockAdult": 28,
+      "stockChildren": 11,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-01-30T01:00:00Z"
+      },
+      "information": "<h2>Cao Bằng – Bản Giốc – Pác Bó 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Cao Bằng – khám phá trung tâm thành phố.</li><li>động Ngườm Ngao – làng đá.</li><li>suối Lê Nin – trở về Hà Nội.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.690.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.770.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>370.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Bangioc9tam.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hà Nội – Cao Bằng – khám phá trung tâm thành phố",
+          "description": "<h3>Hà Nội – Cao Bằng – khám phá trung tâm thành phố</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hà Nội – Cao Bằng – khám phá trung tâm thành phố. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Thác Bản Giốc – động Ngườm Ngao – làng đá",
+          "description": "<h3>Thác Bản Giốc – động Ngườm Ngao – làng đá</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Thác Bản Giốc – động Ngườm Ngao – làng đá. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Pác Bó – suối Lê Nin – trở về Hà Nội",
+          "description": "<h3>Pác Bó – suối Lê Nin – trở về Hà Nội</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Pác Bó – suối Lê Nin – trở về Hà Nội. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "cao-bang-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "65fde86cc87146f2e4cf0361"
+      },
+      "name": "Quảng Bình – Phong Nha – sông Son 3N2Đ",
+      "slug": "quang-binh-3n2d",
+      "category": "6a639685058f7b6e9ff47580",
+      "position": 175,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Phongnhakebang6.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c9/Phongnhakebang6.jpg"
+      ],
+      "priceAdult": 5210000,
+      "priceChildren": 3910000,
+      "priceBaby": 520000,
+      "priceNewAdult": 4690000,
+      "priceNewChildren": 3520000,
+      "priceNewBaby": 470000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-01T01:00:00Z"
+      },
+      "information": "<h2>Quảng Bình – Phong Nha – sông Son 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>biển Nhật Lệ – nghỉ dưỡng.</li><li>động Phong Nha.</li><li>mua đặc sản – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>4.690.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>3.520.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>470.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Phongnhakebang6.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Đồng Hới – biển Nhật Lệ – nghỉ dưỡng",
+          "description": "<h3>Đến Đồng Hới – biển Nhật Lệ – nghỉ dưỡng</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Đồng Hới – biển Nhật Lệ – nghỉ dưỡng. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Du thuyền sông Son – động Phong Nha",
+          "description": "<h3>Du thuyền sông Son – động Phong Nha</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Du thuyền sông Son – động Phong Nha. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Tham quan địa phương – mua đặc sản – về điểm hẹn",
+          "description": "<h3>Tham quan địa phương – mua đặc sản – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tham quan địa phương – mua đặc sản – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "quang-binh-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "d9a48a597a5923929e45f92e"
+      },
+      "name": "Đà Lạt: phố núi, đồi thông và vườn hoa 3N2Đ",
+      "slug": "da-lat-3n2d",
+      "category": "6a639685058f7b6e9ff47580",
+      "position": 170,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Xuan_Huong_Lake_11.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/a2/Xuan_Huong_Lake_11.jpg",
+        "/assets/images/blog-1.jpg",
+        "/assets/images/blog-5.jpg"
+      ],
+      "priceAdult": 4660000,
+      "priceChildren": 3490000,
+      "priceBaby": 470000,
+      "priceNewAdult": 4190000,
+      "priceNewChildren": 3140000,
+      "priceNewBaby": 420000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-03T01:00:00Z"
+      },
+      "information": "<h2>Đà Lạt: phố núi, đồi thông và vườn hoa 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>hồ Xuân Hương – quảng trường Lâm Viên.</li><li>vườn hoa – trải nghiệm nông trại.</li><li>chợ Đà Lạt – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>4.190.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>3.140.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>420.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Xuan_Huong_Lake_11.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Đà Lạt – hồ Xuân Hương – quảng trường Lâm Viên",
+          "description": "<h3>Đến Đà Lạt – hồ Xuân Hương – quảng trường Lâm Viên</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Đà Lạt – hồ Xuân Hương – quảng trường Lâm Viên. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Đồi thông – vườn hoa – trải nghiệm nông trại",
+          "description": "<h3>Đồi thông – vườn hoa – trải nghiệm nông trại</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Đồi thông – vườn hoa – trải nghiệm nông trại. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Tham quan kiến trúc – chợ Đà Lạt – về điểm hẹn",
+          "description": "<h3>Tham quan kiến trúc – chợ Đà Lạt – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tham quan kiến trúc – chợ Đà Lạt – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "da-lat-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "b44bc2c9f65fa6b7c5e337c7"
+      },
+      "name": "Cần Thơ – Cái Răng: nhịp sống sông nước 2N1Đ",
+      "slug": "can-tho-2n1d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 165,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg"
+      ],
+      "priceAdult": 2540000,
+      "priceChildren": 1910000,
+      "priceBaby": 260000,
+      "priceNewAdult": 2290000,
+      "priceNewChildren": 1720000,
+      "priceNewBaby": 230000,
+      "stockAdult": 27,
+      "stockChildren": 11,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-02-05T01:00:00Z"
+      },
+      "information": "<h2>Cần Thơ – Cái Răng: nhịp sống sông nước 2N1Đ</h2><p>Hành trình 2 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Cần Thơ – bến Ninh Kiều.</li><li>vườn trái cây – về Hồ Chí Minh.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>2.290.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>1.720.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>230.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Can-tho-tuonglamphotos.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hồ Chí Minh – Cần Thơ – bến Ninh Kiều",
+          "description": "<h3>Hồ Chí Minh – Cần Thơ – bến Ninh Kiều</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hồ Chí Minh – Cần Thơ – bến Ninh Kiều. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Chợ nổi Cái Răng – vườn trái cây – về Hồ Chí Minh",
+          "description": "<h3>Chợ nổi Cái Răng – vườn trái cây – về Hồ Chí Minh</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chợ nổi Cái Răng – vườn trái cây – về Hồ Chí Minh. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "can-tho-2n1d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "2908e62c8ba9e499fdd980d5"
+      },
+      "name": "Cần Thơ – Châu Đốc – Trà Sư 3N2Đ",
+      "slug": "mien-tay-chau-doc-3n2d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 160,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg"
+      ],
+      "priceAdult": 3660000,
+      "priceChildren": 2740000,
+      "priceBaby": 370000,
+      "priceNewAdult": 3290000,
+      "priceNewChildren": 2470000,
+      "priceNewBaby": 330000,
+      "stockAdult": 28,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô du lịch đời mới",
+      "departureDate": {
+        "$date": "2027-02-07T01:00:00Z"
+      },
+      "information": "<h2>Cần Thơ – Châu Đốc – Trà Sư 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Cần Thơ – bến Ninh Kiều.</li><li>Châu Đốc – núi Sam.</li><li>tìm hiểu đời sống miền Tây – trở về.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.290.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.470.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>330.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Can-tho-tuonglamphotos.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hồ Chí Minh – Cần Thơ – bến Ninh Kiều",
+          "description": "<h3>Hồ Chí Minh – Cần Thơ – bến Ninh Kiều</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hồ Chí Minh – Cần Thơ – bến Ninh Kiều. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Chợ nổi Cái Răng – Châu Đốc – núi Sam",
+          "description": "<h3>Chợ nổi Cái Răng – Châu Đốc – núi Sam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Chợ nổi Cái Răng – Châu Đốc – núi Sam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Rừng tràm Trà Sư – tìm hiểu đời sống miền Tây – trở về",
+          "description": "<h3>Rừng tràm Trà Sư – tìm hiểu đời sống miền Tây – trở về</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Rừng tràm Trà Sư – tìm hiểu đời sống miền Tây – trở về. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "mien-tay-chau-doc-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "581658a980e8601a8b35d93b"
+      },
+      "name": "Côn Đảo: biển xanh và hành trình di sản 3N2Đ",
+      "slug": "con-dao-3n2d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 155,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/ConDao_park_dam.jpg/1280px-ConDao_park_dam.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/ConDao_park_dam.jpg/1280px-ConDao_park_dam.jpg"
+      ],
+      "priceAdult": 7770000,
+      "priceChildren": 5820000,
+      "priceBaby": 780000,
+      "priceNewAdult": 6990000,
+      "priceNewChildren": 5240000,
+      "priceNewBaby": 700000,
+      "stockAdult": 27,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-09T01:00:00Z"
+      },
+      "information": "<h2>Côn Đảo: biển xanh và hành trình di sản 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>tham quan thị trấn – dạo biển.</li><li>bảo tàng – nghĩa trang Hàng Dương.</li><li>mua đặc sản – về điểm hẹn.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>6.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>5.240.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>700.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:ConDao_park_dam.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Côn Đảo – tham quan thị trấn – dạo biển",
+          "description": "<h3>Đến Côn Đảo – tham quan thị trấn – dạo biển</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Côn Đảo – tham quan thị trấn – dạo biển. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Tìm hiểu di tích lịch sử – bảo tàng – nghĩa trang Hàng Dương",
+          "description": "<h3>Tìm hiểu di tích lịch sử – bảo tàng – nghĩa trang Hàng Dương</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tìm hiểu di tích lịch sử – bảo tàng – nghĩa trang Hàng Dương. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn",
+          "description": "<h3>Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tự do nghỉ dưỡng – mua đặc sản – về điểm hẹn. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "con-dao-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "ea949e2095cdf124c5de4c70"
+      },
+      "name": "Phú Quý: khám phá đảo nhỏ giữa biển xanh 3N2Đ",
+      "slug": "phu-quy-3n2d",
+      "category": "21917b145df5abd2da23645e",
+      "position": 150,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/blog-4.jpg",
+      "images": [
+        "/assets/images/blog-4.jpg"
+      ],
+      "priceAdult": 3990000,
+      "priceChildren": 2990000,
+      "priceBaby": 400000,
+      "priceNewAdult": 3590000,
+      "priceNewChildren": 2690000,
+      "priceNewBaby": 360000,
+      "stockAdult": 30,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô du lịch và tàu cao tốc",
+      "departureDate": {
+        "$date": "2027-02-11T01:00:00Z"
+      },
+      "information": "<h2>Phú Quý: khám phá đảo nhỏ giữa biển xanh 3N2Đ</h2><p>Hành trình 3 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>Phan Thiết – tàu ra đảo Phú Quý.</li><li>Bãi Nhỏ – làng chài.</li><li>về Phan Thiết – Hồ Chí Minh.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>3.590.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>2.690.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>360.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Hồ Chí Minh – Phan Thiết – tàu ra đảo Phú Quý",
+          "description": "<h3>Hồ Chí Minh – Phan Thiết – tàu ra đảo Phú Quý</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Hồ Chí Minh – Phan Thiết – tàu ra đảo Phú Quý. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Khám phá Gành Hang – Bãi Nhỏ – làng chài",
+          "description": "<h3>Khám phá Gành Hang – Bãi Nhỏ – làng chài</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Khám phá Gành Hang – Bãi Nhỏ – làng chài. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Ngắm bình minh – về Phan Thiết – Hồ Chí Minh",
+          "description": "<h3>Ngắm bình minh – về Phan Thiết – Hồ Chí Minh</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Ngắm bình minh – về Phan Thiết – Hồ Chí Minh. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "phu-quy-3n2d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "7156b3f9dc4fe0a203e31207"
+      },
+      "name": "Singapore – Malaysia: hai sắc màu châu Á 6N5Đ",
+      "slug": "singapore-malaysia-6n5d",
+      "category": "68479c4163530a0530cabbbf",
+      "position": 145,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/blog-2.jpg",
+      "images": [
+        "/assets/images/blog-2.jpg"
+      ],
+      "priceAdult": 16660000,
+      "priceChildren": 12490000,
+      "priceBaby": 1670000,
+      "priceNewAdult": 14990000,
+      "priceNewChildren": 11240000,
+      "priceNewBaby": 1500000,
+      "stockAdult": 24,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "6 ngày 5 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-13T01:00:00Z"
+      },
+      "information": "<h2>Singapore – Malaysia: hai sắc màu châu Á 6N5Đ</h2><p>Hành trình 6 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>công viên Sư Tử – Marina Bay.</li><li>khu phố văn hóa.</li><li>Malacca – tìm hiểu phố cổ.</li><li>quảng trường Độc Lập – tháp đôi.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>14.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>11.240.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>1.500.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Singapore – công viên Sư Tử – Marina Bay",
+          "description": "<h3>Đến Singapore – công viên Sư Tử – Marina Bay</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Singapore – công viên Sư Tử – Marina Bay. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Gardens by the Bay – khu phố văn hóa",
+          "description": "<h3>Gardens by the Bay – khu phố văn hóa</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Gardens by the Bay – khu phố văn hóa. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Singapore – Malacca – tìm hiểu phố cổ",
+          "description": "<h3>Singapore – Malacca – tìm hiểu phố cổ</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Singapore – Malacca – tìm hiểu phố cổ. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Kuala Lumpur – quảng trường Độc Lập – tháp đôi",
+          "description": "<h3>Kuala Lumpur – quảng trường Độc Lập – tháp đôi</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Kuala Lumpur – quảng trường Độc Lập – tháp đôi. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Tham quan ngoại ô – tự do mua sắm",
+          "description": "<h3>Tham quan ngoại ô – tự do mua sắm</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tham quan ngoại ô – tự do mua sắm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 6: Mua đặc sản – ra sân bay – về Việt Nam",
+          "description": "<h3>Mua đặc sản – ra sân bay – về Việt Nam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Mua đặc sản – ra sân bay – về Việt Nam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "singapore-malaysia-6n5d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "3d36e153c00571e353d2524b"
+      },
+      "name": "Nhật Bản – Tokyo – Phú Sĩ 6N5Đ",
+      "slug": "nhat-ban-tokyo-fuji-6n5d",
+      "category": "44c705816672d41ece6ee8f2",
+      "position": 140,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg",
+      "images": [
+        "https://upload.wikimedia.org/wikipedia/commons/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg"
+      ],
+      "priceAdult": 33320000,
+      "priceChildren": 24990000,
+      "priceBaby": 3330000,
+      "priceNewAdult": 29990000,
+      "priceNewChildren": 22490000,
+      "priceNewBaby": 3000000,
+      "stockAdult": 22,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "6 ngày 5 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-15T01:00:00Z"
+      },
+      "information": "<h2>Nhật Bản – Tokyo – Phú Sĩ 6N5Đ</h2><p>Hành trình 6 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>nhận phòng – khám phá khu phố địa phương.</li><li>công viên Ueno – khu phố mua sắm.</li><li>hồ Kawaguchi.</li><li>tham quan ngoại ô.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>29.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>22.490.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>3.000.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Tokyo – nhận phòng – khám phá khu phố địa phương",
+          "description": "<h3>Đến Tokyo – nhận phòng – khám phá khu phố địa phương</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Tokyo – nhận phòng – khám phá khu phố địa phương. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Asakusa – công viên Ueno – khu phố mua sắm",
+          "description": "<h3>Asakusa – công viên Ueno – khu phố mua sắm</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Asakusa – công viên Ueno – khu phố mua sắm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Khu vực núi Phú Sĩ – hồ Kawaguchi",
+          "description": "<h3>Khu vực núi Phú Sĩ – hồ Kawaguchi</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Khu vực núi Phú Sĩ – hồ Kawaguchi. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Trải nghiệm văn hóa – tham quan ngoại ô",
+          "description": "<h3>Trải nghiệm văn hóa – tham quan ngoại ô</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Trải nghiệm văn hóa – tham quan ngoại ô. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Tokyo – các khu phố hiện đại – mua quà",
+          "description": "<h3>Tokyo – các khu phố hiện đại – mua quà</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tokyo – các khu phố hiện đại – mua quà. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 6: Tự do nghỉ ngơi – sân bay – về Việt Nam",
+          "description": "<h3>Tự do nghỉ ngơi – sân bay – về Việt Nam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tự do nghỉ ngơi – sân bay – về Việt Nam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "nhat-ban-tokyo-fuji-6n5d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6f23e5beed36661df669ff1b"
+      },
+      "name": "Hàn Quốc – Seoul – đảo Nami 5N4Đ",
+      "slug": "han-quoc-seoul-nami-5n4d",
+      "category": "44c705816672d41ece6ee8f2",
+      "position": 135,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg/1280px-%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg/1280px-%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg"
+      ],
+      "priceAdult": 18880000,
+      "priceChildren": 14160000,
+      "priceBaby": 1890000,
+      "priceNewAdult": 16990000,
+      "priceNewChildren": 12740000,
+      "priceNewBaby": 1700000,
+      "stockAdult": 21,
+      "stockChildren": 11,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-17T01:00:00Z"
+      },
+      "information": "<h2>Hàn Quốc – Seoul – đảo Nami 5N4Đ</h2><p>Hành trình 5 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>nhận phòng – đi bộ khám phá thành phố.</li><li>làng hanok – chợ truyền thống.</li><li>trải nghiệm cảnh quan ngoại ô.</li><li>khu phố mua sắm – ẩm thực.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>16.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>12.740.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>1.700.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Seoul – nhận phòng – đi bộ khám phá thành phố",
+          "description": "<h3>Đến Seoul – nhận phòng – đi bộ khám phá thành phố</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Seoul – nhận phòng – đi bộ khám phá thành phố. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Cung điện – làng hanok – chợ truyền thống",
+          "description": "<h3>Cung điện – làng hanok – chợ truyền thống</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Cung điện – làng hanok – chợ truyền thống. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Đảo Nami – trải nghiệm cảnh quan ngoại ô",
+          "description": "<h3>Đảo Nami – trải nghiệm cảnh quan ngoại ô</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Đảo Nami – trải nghiệm cảnh quan ngoại ô. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Tháp N Seoul – khu phố mua sắm – ẩm thực",
+          "description": "<h3>Tháp N Seoul – khu phố mua sắm – ẩm thực</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tháp N Seoul – khu phố mua sắm – ẩm thực. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Mua đặc sản – sân bay – về Việt Nam",
+          "description": "<h3>Mua đặc sản – sân bay – về Việt Nam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Mua đặc sản – sân bay – về Việt Nam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "han-quoc-seoul-nami-5n4d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "a03746e67b266ba75bc7b660"
+      },
+      "name": "Đài Loan – Đài Bắc – Đài Trung 5N4Đ",
+      "slug": "dai-loan-5n4d",
+      "category": "44c705816672d41ece6ee8f2",
+      "position": 130,
+      "status": "active",
+      "deleted": false,
+      "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Taipei_Skyline_2022.06.29.jpg/1280px-Taipei_Skyline_2022.06.29.jpg",
+      "images": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Taipei_Skyline_2022.06.29.jpg/1280px-Taipei_Skyline_2022.06.29.jpg"
+      ],
+      "priceAdult": 16660000,
+      "priceChildren": 12490000,
+      "priceBaby": 1670000,
+      "priceNewAdult": 14990000,
+      "priceNewChildren": 11240000,
+      "priceNewBaby": 1500000,
+      "stockAdult": 22,
+      "stockChildren": 12,
+      "stockBaby": 5,
+      "locations": [
+        "6a68d97873a06bdec0b3c40f"
+      ],
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-19T01:00:00Z"
+      },
+      "information": "<h2>Đài Loan – Đài Bắc – Đài Trung 5N4Đ</h2><p>Hành trình 5 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>nhận phòng – khám phá chợ đêm.</li><li>Thập Phần – tham quan ngoại ô.</li><li>khám phá thành phố.</li><li>trải nghiệm văn hóa.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>14.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>11.240.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>1.500.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh: <a href=\"https://commons.wikimedia.org/wiki/File:Taipei_Skyline_2022.06.29.jpg\">Wikimedia Commons — tác giả và giấy phép tại trang nguồn</a>.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Đến Đài Bắc – nhận phòng – khám phá chợ đêm",
+          "description": "<h3>Đến Đài Bắc – nhận phòng – khám phá chợ đêm</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Đến Đài Bắc – nhận phòng – khám phá chợ đêm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Cửu Phần – Thập Phần – tham quan ngoại ô",
+          "description": "<h3>Cửu Phần – Thập Phần – tham quan ngoại ô</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Cửu Phần – Thập Phần – tham quan ngoại ô. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Di chuyển Đài Trung – khám phá thành phố",
+          "description": "<h3>Di chuyển Đài Trung – khám phá thành phố</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Di chuyển Đài Trung – khám phá thành phố. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Tham quan hồ Nhật Nguyệt – trải nghiệm văn hóa",
+          "description": "<h3>Tham quan hồ Nhật Nguyệt – trải nghiệm văn hóa</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Tham quan hồ Nhật Nguyệt – trải nghiệm văn hóa. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Trở lại sân bay – về Việt Nam",
+          "description": "<h3>Trở lại sân bay – về Việt Nam</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Trở lại sân bay – về Việt Nam. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "dai-loan-5n4d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "5df0f029e0dde3a343a7d557"
+      },
+      "name": "Pháp – Ý: Paris, Florence và Rome 8N7Đ",
+      "slug": "phap-y-8n7d",
+      "category": "dff1310e9e1aa91d205db5a3",
+      "position": 125,
+      "status": "active",
+      "deleted": false,
+      "avatar": "/assets/images/product-3.jpg",
+      "images": [
+        "/assets/images/product-3.jpg",
+        "/assets/images/product-2.jpg"
+      ],
+      "priceAdult": 62210000,
+      "priceChildren": 46660000,
+      "priceBaby": 6220000,
+      "priceNewAdult": 55990000,
+      "priceNewChildren": 41990000,
+      "priceNewBaby": 5600000,
+      "stockAdult": 24,
+      "stockChildren": 12,
+      "stockBaby": 6,
+      "locations": [
+        "6a68d97873a06bdec0b3c40e"
+      ],
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô du lịch",
+      "departureDate": {
+        "$date": "2027-02-21T01:00:00Z"
+      },
+      "information": "<h2>Pháp – Ý: Paris, Florence và Rome 8N7Đ</h2><p>Hành trình 8 ngày với nhịp tham quan cân bằng giữa khám phá, trải nghiệm văn hóa và thời gian nghỉ ngơi. Phù hợp nhóm bạn, gia đình và khách đi theo đoàn nhỏ.</p><h3>Điểm nổi bật</h3><ul><li>bay đến Paris.</li><li>tháp Eiffel – du thuyền sông Seine.</li><li>bảo tàng theo lịch trình.</li><li>bay đến Rome – tham quan trung tâm.</li></ul><h3>Dịch vụ bao gồm</h3><ul><li>Di chuyển theo chương trình; hướng dẫn viên đồng hành cùng đoàn.</li><li>Lưu trú khách sạn tiêu chuẩn 3–4 sao hoặc du thuyền theo hành trình, phòng ghép 2 khách.</li><li>Các bữa ăn, nước uống và vé tham quan được mô tả trong lịch trình.</li></ul><h3>Chưa bao gồm</h3><p>Chi tiêu cá nhân, dịch vụ ngoài chương trình, phụ thu phòng đơn và dịch vụ tự chọn. Visa và các khoản phát sinh quốc tế được xác nhận riêng trước khi đặt.</p><h3>Giá theo độ tuổi</h3><table><tbody><tr><th>Nhóm khách</th><th>Giá minh họa</th></tr><tr><td>Người lớn từ 12 tuổi</td><td>55.990.000 đồng</td></tr><tr><td>Trẻ em từ 2 đến 11 tuổi</td><td>41.990.000 đồng</td></tr><tr><td>Em bé dưới 2 tuổi</td><td>5.600.000 đồng</td></tr></tbody></table><h3>Lưu ý trước chuyến đi</h3><p>Chuẩn bị giấy tờ tùy thân còn hiệu lực; thông báo nhu cầu ăn uống và hỗ trợ đặc biệt khi đặt. Thứ tự tham quan có thể điều chỉnh theo thời tiết và tình hình thực tế, vẫn giữ các nội dung chính của chương trình.</p><h3>Đổi lịch và hủy dịch vụ</h3><p>Liên hệ bộ phận tư vấn trước khởi hành để kiểm tra khả năng đổi lịch. Điều kiện và chi phí phát sinh cần được xác nhận trong từng đơn đặt.</p><p><strong>Dữ liệu DEMO:</strong> giá, ngày khởi hành và dịch vụ trong bộ dữ liệu này dùng để trình diễn chức năng website, không phải báo giá hoặc cam kết dịch vụ thật.</p><p><small>Ảnh minh họa từ bộ tài nguyên của dự án.</small></p>",
+      "schedules": [
+        {
+          "title": "Ngày 1: Khởi hành Việt Nam – bay đến Paris",
+          "description": "<h3>Khởi hành Việt Nam – bay đến Paris</h3><p><strong>Buổi sáng:</strong> Đoàn tập trung theo điểm hẹn, kiểm tra hành lý và bắt đầu chuyến đi.</p><p><strong>Trải nghiệm chính:</strong> Khởi hành Việt Nam – bay đến Paris. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 2: Paris – tháp Eiffel – du thuyền sông Seine",
+          "description": "<h3>Paris – tháp Eiffel – du thuyền sông Seine</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Paris – tháp Eiffel – du thuyền sông Seine. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 3: Khám phá các khu phố – bảo tàng theo lịch trình",
+          "description": "<h3>Khám phá các khu phố – bảo tàng theo lịch trình</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Khám phá các khu phố – bảo tàng theo lịch trình. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 4: Paris – bay đến Rome – tham quan trung tâm",
+          "description": "<h3>Paris – bay đến Rome – tham quan trung tâm</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Paris – bay đến Rome – tham quan trung tâm. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 5: Rome – di sản kiến trúc – quảng trường cổ",
+          "description": "<h3>Rome – di sản kiến trúc – quảng trường cổ</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Rome – di sản kiến trúc – quảng trường cổ. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 6: Rome – Florence – trải nghiệm nghệ thuật",
+          "description": "<h3>Rome – Florence – trải nghiệm nghệ thuật</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Rome – Florence – trải nghiệm nghệ thuật. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 7: Florence – mua sắm – trở về Rome",
+          "description": "<h3>Florence – mua sắm – trở về Rome</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Florence – mua sắm – trở về Rome. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Dùng bữa tối, tự do khám phá và nghỉ ngơi tại nơi lưu trú theo chương trình.</p>"
+        },
+        {
+          "title": "Ngày 8: Sân bay – bay về Việt Nam – kết thúc",
+          "description": "<h3>Sân bay – bay về Việt Nam – kết thúc</h3><p><strong>Buổi sáng:</strong> Dùng bữa sáng và chuẩn bị cho các hoạt động trong ngày.</p><p><strong>Trải nghiệm chính:</strong> Sân bay – bay về Việt Nam – kết thúc. Hướng dẫn viên giới thiệu văn hóa địa phương; đoàn có thời gian chụp ảnh và nghỉ ngơi phù hợp.</p><p><strong>Buổi trưa:</strong> dùng bữa theo tiêu chuẩn đoàn, ưu tiên món ăn địa phương và lưu ý nhu cầu ăn uống đã đăng ký.</p><p><strong>Buổi chiều và tối:</strong> Hướng dẫn viên hỗ trợ hoàn tất hành trình và chia tay đoàn tại điểm hẹn.</p>"
+        }
+      ],
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "demoKey": "phap-y-8n7d",
+      "createdBy": "6a7303938a59cd407a7becfe",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      }
+    }
+  ],
+  "orders": [
+    {
+      "_id": {
+        "$oid": "21b78741a88bb26131b483e1"
+      },
+      "code": "DEMO-2026-001",
+      "fullName": "Khách Demo 01",
+      "phone": "0000000001",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a6a46b9e8f48b3b44ef3fa7",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 1,
+          "quantityBaby": 1,
+          "priceNewAdult": 6290000,
+          "priceNewChildren": 4720000,
+          "priceNewBaby": 630000,
+          "departureDate": {
+            "$date": "2027-01-06T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Bai-sao-phu-quoc-tuonglamphotos.jpg/1280px-Bai-sao-phu-quoc-tuonglamphotos.jpg",
+          "name": "Phú Quốc: biển xanh, đảo ngọc và hoàng hôn 4N3Đ",
+          "slug": "phu-quoc-4n3d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 17930000,
+      "discount": 300000,
+      "total": 17630000,
+      "couponCode": "DEMO10",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-21T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-22T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-21T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "791e928ed127a8ae2759382d"
+      },
+      "code": "DEMO-2026-002",
+      "fullName": "Khách Demo 02",
+      "phone": "0000000002",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a7f1b64a2c775f8221fffc3",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 3690000,
+          "priceNewChildren": 2770000,
+          "priceNewBaby": 370000,
+          "departureDate": {
+            "$date": "2027-01-16T01:00:00Z"
+          },
+          "avatar": "/assets/images/banner-10.jpg",
+          "name": "Hạ Long: nghỉ đêm du thuyền giữa lòng di sản 2N1Đ",
+          "slug": "ha-long-du-thuyen-2n1d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 11070000,
+      "discount": 0,
+      "total": 11070000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-18T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-19T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-18T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "47ddc99c533cd2bc95392f65"
+      },
+      "code": "DEMO-2026-003",
+      "fullName": "Khách Demo 03",
+      "phone": "0000000003",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6b0929ab13ea6362d1a24d03",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 8990000,
+          "priceNewChildren": 6740000,
+          "priceNewBaby": 900000,
+          "departureDate": {
+            "$date": "2027-01-26T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/7/7d/4Y1A1159_Bangkok_%2833536795515%29.jpg",
+          "name": "Thái Lan – Bangkok – Pattaya 5N4Đ",
+          "slug": "thai-lan-5n4d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 17980000,
+      "discount": 0,
+      "total": 17980000,
+      "couponCode": "",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-15T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-16T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-15T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "29dadded08b7f9ac89d4e824"
+      },
+      "code": "DEMO-2026-004",
+      "fullName": "Khách Demo 04",
+      "phone": "0000000004",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "b44bc2c9f65fa6b7c5e337c7",
+          "locationFrom": "6a68d97873a06bdec0b3c40f",
+          "quantityAdult": 3,
+          "quantityChildren": 1,
+          "quantityBaby": 0,
+          "priceNewAdult": 2290000,
+          "priceNewChildren": 1720000,
+          "priceNewBaby": 230000,
+          "departureDate": {
+            "$date": "2027-02-05T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg",
+          "name": "Cần Thơ – Cái Răng: nhịp sống sông nước 2N1Đ",
+          "slug": "can-tho-2n1d",
+          "cityName": "Hồ Chí Minh"
+        }
+      ],
+      "subTotal": 8590000,
+      "discount": 0,
+      "total": 8590000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-12T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-13T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-12T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "a42853b68cf656835f386060"
+      },
+      "code": "DEMO-2026-005",
+      "fullName": "Khách Demo 05",
+      "phone": "0000000005",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "3d36e153c00571e353d2524b",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 29990000,
+          "priceNewChildren": 22490000,
+          "priceNewBaby": 3000000,
+          "departureDate": {
+            "$date": "2027-02-15T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg",
+          "name": "Nhật Bản – Tokyo – Phú Sĩ 6N5Đ",
+          "slug": "nhat-ban-tokyo-fuji-6n5d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 59980000,
+      "discount": 300000,
+      "total": 59680000,
+      "couponCode": "DEMO10",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-09T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-10T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-09T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "972f72f0de2c25ad5300c3c3"
+      },
+      "code": "DEMO-2026-006",
+      "fullName": "Khách Demo 06",
+      "phone": "0000000006",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a6a472d9a4088be2f04a53b",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 5490000,
+          "priceNewChildren": 4120000,
+          "priceNewBaby": 550000,
+          "departureDate": {
+            "$date": "2027-01-08T01:00:00Z"
+          },
+          "avatar": "/assets/images/banner-16.png",
+          "name": "Đà Nẵng – Hội An – Bà Nà Hills 4N3Đ",
+          "slug": "da-nang-hoi-an-4n3d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 16470000,
+      "discount": 0,
+      "total": 16470000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-06T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-07T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-06T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "8548e67379c84892d449fb27"
+      },
+      "code": "DEMO-2026-007",
+      "fullName": "Khách Demo 07",
+      "phone": "0000000007",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a7f1b9370bec64ec5223111",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 1,
+          "quantityBaby": 0,
+          "priceNewAdult": 2590000,
+          "priceNewChildren": 1940000,
+          "priceNewBaby": 260000,
+          "departureDate": {
+            "$date": "2027-01-18T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/0/08/Muaxuantamcoc.jpg",
+          "name": "Ninh Bình – Tràng An – Hang Múa 2N1Đ",
+          "slug": "ninh-binh-2n1d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 7120000,
+      "discount": 0,
+      "total": 7120000,
+      "couponCode": "",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-03T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-04T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-12-03T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "f79250e06646bb12de628bec"
+      },
+      "code": "DEMO-2026-008",
+      "fullName": "Khách Demo 08",
+      "phone": "0000000008",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6b092f07c38bf6b11079506f",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 1,
+          "priceNewAdult": 4490000,
+          "priceNewChildren": 3370000,
+          "priceNewBaby": 450000,
+          "departureDate": {
+            "$date": "2027-01-28T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/5/52/Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg",
+          "name": "Huế – Đà Nẵng: di sản và biển miền Trung 3N2Đ",
+          "slug": "hue-da-nang-3n2d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 13920000,
+      "discount": 0,
+      "total": 13920000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "done",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-30T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-01T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-11-30T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "0f794b0a9af375bdad9bb885"
+      },
+      "code": "DEMO-2026-009",
+      "fullName": "Khách Demo 09",
+      "phone": "0000000009",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "2908e62c8ba9e499fdd980d5",
+          "locationFrom": "6a68d97873a06bdec0b3c40f",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 3290000,
+          "priceNewChildren": 2470000,
+          "priceNewBaby": 330000,
+          "departureDate": {
+            "$date": "2027-02-07T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Can-tho-tuonglamphotos.jpg/1280px-Can-tho-tuonglamphotos.jpg",
+          "name": "Cần Thơ – Châu Đốc – Trà Sư 3N2Đ",
+          "slug": "mien-tay-chau-doc-3n2d",
+          "cityName": "Hồ Chí Minh"
+        }
+      ],
+      "subTotal": 6580000,
+      "discount": 300000,
+      "total": 6280000,
+      "couponCode": "DEMO10",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-27T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-28T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-11-27T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "5e2d36bc946513c28921cb82"
+      },
+      "code": "DEMO-2026-010",
+      "fullName": "Khách Demo 10",
+      "phone": "0000000010",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6f23e5beed36661df669ff1b",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 1,
+          "quantityBaby": 0,
+          "priceNewAdult": 16990000,
+          "priceNewChildren": 12740000,
+          "priceNewBaby": 1700000,
+          "departureDate": {
+            "$date": "2027-02-17T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg/1280px-%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg",
+          "name": "Hàn Quốc – Seoul – đảo Nami 5N4Đ",
+          "slug": "han-quoc-seoul-nami-5n4d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 63710000,
+      "discount": 0,
+      "total": 63710000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-24T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-25T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-11-24T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "f0a33c593257532d1b21f714"
+      },
+      "code": "DEMO-2026-011",
+      "fullName": "Khách Demo 11",
+      "phone": "0000000011",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a745684ae95bf0e35f7b8d6",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 1890000,
+          "priceNewChildren": 1420000,
+          "priceNewBaby": 190000,
+          "departureDate": {
+            "$date": "2027-01-10T01:00:00Z"
+          },
+          "avatar": "/assets/images/banner-14.jpg",
+          "name": "Hà Nội: phố cổ, di sản và ẩm thực 2N1Đ",
+          "slug": "ha-noi-2n1d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 3780000,
+      "discount": 0,
+      "total": 3780000,
+      "couponCode": "",
+      "paymentMethod": "money",
+      "paymentStatus": "paid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-21T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-22T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-11-21T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "04f153eb1d4f978f18098d5b"
+      },
+      "code": "DEMO-2026-012",
+      "fullName": "Khách Demo 12",
+      "phone": "0000000012",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a7f1ba970bec64ec522311d",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 3590000,
+          "priceNewChildren": 2690000,
+          "priceNewBaby": 360000,
+          "departureDate": {
+            "$date": "2027-01-20T01:00:00Z"
+          },
+          "avatar": "/assets/images/banner-13.jpg",
+          "name": "Sa Pa – Fansipan – bản Cát Cát 3N2Đ",
+          "slug": "sapa-fansipan-3n2d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 10770000,
+      "discount": 0,
+      "total": 10770000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "paid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-18T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-19T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3",
+      "paidAt": {
+        "$date": "2026-11-18T23:00:00Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "226acba77c406203b19054e5"
+      },
+      "code": "DEMO-2026-013",
+      "fullName": "Khách Demo 01",
+      "phone": "0000000001",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "170197de9a5971fcc2ca9d62",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 1,
+          "quantityBaby": 0,
+          "priceNewAdult": 3690000,
+          "priceNewChildren": 2770000,
+          "priceNewBaby": 370000,
+          "departureDate": {
+            "$date": "2027-01-30T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Bangioc9tam.jpg/1280px-Bangioc9tam.jpg",
+          "name": "Cao Bằng – Bản Giốc – Pác Bó 3N2Đ",
+          "slug": "cao-bang-3n2d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 10150000,
+      "discount": 300000,
+      "total": 9850000,
+      "couponCode": "DEMO10",
+      "paymentMethod": "money",
+      "paymentStatus": "unpaid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-15T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-16T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "37ddb73e4c4cd1181b429f60"
+      },
+      "code": "DEMO-2026-014",
+      "fullName": "Khách Demo 02",
+      "phone": "0000000002",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "581658a980e8601a8b35d93b",
+          "locationFrom": "6a68d97873a06bdec0b3c40f",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 6990000,
+          "priceNewChildren": 5240000,
+          "priceNewBaby": 700000,
+          "departureDate": {
+            "$date": "2027-02-09T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/ConDao_park_dam.jpg/1280px-ConDao_park_dam.jpg",
+          "name": "Côn Đảo: biển xanh và hành trình di sản 3N2Đ",
+          "slug": "con-dao-3n2d",
+          "cityName": "Hồ Chí Minh"
+        }
+      ],
+      "subTotal": 20970000,
+      "discount": 0,
+      "total": 20970000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "unpaid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-12T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-13T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "3822ffe9da919c6f5f7c5646"
+      },
+      "code": "DEMO-2026-015",
+      "fullName": "Khách Demo 03",
+      "phone": "0000000003",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "a03746e67b266ba75bc7b660",
+          "locationFrom": "6a68d97873a06bdec0b3c40f",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 1,
+          "priceNewAdult": 14990000,
+          "priceNewChildren": 11240000,
+          "priceNewBaby": 1500000,
+          "departureDate": {
+            "$date": "2027-02-19T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Taipei_Skyline_2022.06.29.jpg/1280px-Taipei_Skyline_2022.06.29.jpg",
+          "name": "Đài Loan – Đài Bắc – Đài Trung 5N4Đ",
+          "slug": "dai-loan-5n4d",
+          "cityName": "Hồ Chí Minh"
+        }
+      ],
+      "subTotal": 31480000,
+      "discount": 0,
+      "total": 31480000,
+      "couponCode": "",
+      "paymentMethod": "money",
+      "paymentStatus": "unpaid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-09T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-10T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "f0dd955a2bff6b02516b1eb3"
+      },
+      "code": "DEMO-2026-016",
+      "fullName": "Khách Demo 04",
+      "phone": "0000000004",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a7f16935a186142e9dd1240",
+          "locationFrom": "6a68d97873a06bdec0b3c40f",
+          "quantityAdult": 3,
+          "quantityChildren": 1,
+          "quantityBaby": 0,
+          "priceNewAdult": 5790000,
+          "priceNewChildren": 4340000,
+          "priceNewBaby": 580000,
+          "departureDate": {
+            "$date": "2027-01-12T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Nha_Trang_%2C_Vietnam_-_panoramio_%2835%29.jpg",
+          "name": "Nha Trang: thành phố biển và vịnh xanh 4N3Đ",
+          "slug": "nha-trang-4n3d",
+          "cityName": "Hồ Chí Minh"
+        }
+      ],
+      "subTotal": 21710000,
+      "discount": 0,
+      "total": 21710000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "unpaid",
+      "status": "initial",
+      "reservationExpiresAt": null,
+      "stockReleased": false,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-06T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-07T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "5aacc70fae6abc39440e91e5"
+      },
+      "code": "DEMO-2026-017",
+      "fullName": "Khách Demo 05",
+      "phone": "0000000005",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "6a7f1d1718a73b624e53e78b",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 2,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 3890000,
+          "priceNewChildren": 2920000,
+          "priceNewBaby": 390000,
+          "departureDate": {
+            "$date": "2027-01-22T01:00:00Z"
+          },
+          "avatar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg/1280px-Ma_Pi_Leng_Pass_winding_road_Ha_Giang_Vietnam.jpg",
+          "name": "Hà Giang – Đồng Văn – Mã Pí Lèng 3N2Đ",
+          "slug": "ha-giang-3n2d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 7780000,
+      "discount": 300000,
+      "total": 7480000,
+      "couponCode": "DEMO10",
+      "paymentMethod": "money",
+      "paymentStatus": "unpaid",
+      "status": "cancel",
+      "reservationExpiresAt": null,
+      "stockReleased": true,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-11-03T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-04T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "c470cddaa181d920cf95a901"
+      },
+      "code": "DEMO-2026-018",
+      "fullName": "Khách Demo 06",
+      "phone": "0000000006",
+      "note": "ĐƠN DEMO – dữ liệu giả lập để trình diễn, không phải thanh toán/giao dịch thật.",
+      "items": [
+        {
+          "tourId": "65fde86cc87146f2e4cf0361",
+          "locationFrom": "6a68d97873a06bdec0b3c40e",
+          "quantityAdult": 3,
+          "quantityChildren": 0,
+          "quantityBaby": 0,
+          "priceNewAdult": 4690000,
+          "priceNewChildren": 3520000,
+          "priceNewBaby": 470000,
+          "departureDate": {
+            "$date": "2027-02-01T01:00:00Z"
+          },
+          "avatar": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Phongnhakebang6.jpg",
+          "name": "Quảng Bình – Phong Nha – sông Son 3N2Đ",
+          "slug": "quang-binh-3n2d",
+          "cityName": "Hà Nội"
+        }
+      ],
+      "subTotal": 14070000,
+      "discount": 0,
+      "total": 14070000,
+      "couponCode": "",
+      "paymentMethod": "bank",
+      "paymentStatus": "unpaid",
+      "status": "cancel",
+      "reservationExpiresAt": null,
+      "stockReleased": true,
+      "paymentReview": false,
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-19T22:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-20T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    }
+  ],
+  "coupons": [
+    {
+      "_id": {
+        "$oid": "747cfc98f8ab61d34093c383"
+      },
+      "code": "DEMO10",
+      "percent": 10,
+      "minTotal": 2000000,
+      "maxDiscount": 300000,
+      "expiresAt": {
+        "$date": "2027-06-21T00:00:00Z"
+      },
+      "status": "active",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "a9af6663da93f23b0548cbe3"
+      },
+      "code": "DEMOFAMILY",
+      "percent": 8,
+      "minTotal": 5000000,
+      "maxDiscount": 600000,
+      "expiresAt": {
+        "$date": "2027-06-21T00:00:00Z"
+      },
+      "status": "active",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "7226ac2d5e2ecdf99d261ea8"
+      },
+      "code": "DEMOQUOCTE",
+      "percent": 5,
+      "minTotal": 15000000,
+      "maxDiscount": 1500000,
+      "expiresAt": {
+        "$date": "2027-06-21T00:00:00Z"
+      },
+      "status": "active",
+      "createdAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "updatedBy": "6a7303938a59cd407a7becfe",
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    }
+  ],
+  "contacts": [
+    {
+      "_id": {
+        "$oid": "f1218a3466ed9c66cb98d354"
+      },
+      "email": "demo01@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-22T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "1a1cc8cb72e19b9bc4c5c1aa"
+      },
+      "email": "demo02@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-21T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "789d7099a7e365ad7cd06100"
+      },
+      "email": "demo03@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-20T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "1468016085cbc194c16bf85f"
+      },
+      "email": "demo04@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-19T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "d299f3bd0f4059dc6a75642c"
+      },
+      "email": "demo05@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-18T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "4e91e3d23d437f9ddf024e09"
+      },
+      "email": "demo06@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-17T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "9b4d2d81e3a6a86a4ad4438f"
+      },
+      "email": "demo07@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-16T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "1674738580edc3ee82e02c26"
+      },
+      "email": "demo08@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-15T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "260faf7aae6198df19036c03"
+      },
+      "email": "demo09@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-14T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "ea17b70d1be719ceeac01b5a"
+      },
+      "email": "demo10@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-13T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "e1b5738fbd11633cc233f65f"
+      },
+      "email": "demo11@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-12T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "75088d959b8c189faf53e9a4"
+      },
+      "email": "demo12@example.com",
+      "deleted": false,
+      "createdAt": {
+        "$date": "2026-12-11T00:00:00Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T00:00:00Z"
+      },
+      "demoSeed": "tour-demo-v1",
+      "demoRun": "demo-20261223-ye1op3"
+    }
+  ],
+  "archiveOrders": [
+    {
+      "_id": {
+        "$oid": "6b092f8f742ba3f3de83111c"
+      },
+      "deleted": true,
+      "demoArchivedReason": "Đơn thử nghiệm cũ 4 đồng, đã hủy; giữ nguyên nội dung gốc trong database và bản sao lưu.",
+      "demoArchiveRun": "demo-20261223-ye1op3"
+    },
+    {
+      "_id": {
+        "$oid": "6b093285154f5c2146527cd5"
+      },
+      "deleted": true,
+      "demoArchivedReason": "Đơn thử nghiệm cũ 4 đồng, đã hủy; giữ nguyên nội dung gốc trong database và bản sao lưu.",
+      "demoArchiveRun": "demo-20261223-ye1op3"
+    }
+  ]
+}

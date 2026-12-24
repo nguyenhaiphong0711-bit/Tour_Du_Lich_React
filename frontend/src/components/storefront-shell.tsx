@@ -107,6 +107,18 @@ export default function StorefrontShell({
               >
                 Tài khoản
               </Link>
+              <Link
+                href="/account?mode=signin"
+                className="customer-account-auth-link"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/account?mode=signup"
+                className="customer-account-auth-link customer-account-auth-link-primary"
+              >
+                Đăng ký
+              </Link>
               <CartLink />
             </div>
           </div>
@@ -114,9 +126,7 @@ export default function StorefrontShell({
       </header>
       <div className="storefront-body">
         <StorefrontIndex categories={data.categoryList || []} />
-        <div className="storefront-content">
-          {children}
-        </div>
+        <div className="storefront-content">{children}</div>
       </div>
       <footer
         className="footer"

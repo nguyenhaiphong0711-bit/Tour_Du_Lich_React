@@ -674,17 +674,28 @@ try {
   process.env.GMAIL_USER = "test@example.com";
   process.env.GMAIL_PASS = "test";
   await phonePage.goto("http://127.0.0.1:3000/account");
+  await phonePage.getByRole("button", { name: "Tạo tài khoản", exact: true }).click();
+  await phonePage.getByLabel("Họ tên", { exact: true }).fill("Khách kiểm thử");
   await phonePage.getByLabel("Email", { exact: true }).fill("customer-browser@example.com");
-  await phonePage.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
+  await phonePage.getByRole("button", { name: "Gửi mã OTP đăng ký" }).click();
   await phonePage.getByLabel("Mã xác minh").waitFor();
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
-  await phonePage.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await phonePage.getByRole("button", { name: "Xác nhận và tạo tài khoản", exact: true }).click();
   await phonePage.getByRole("heading", { name: "Lịch sử đặt tour" }).waitFor();
   await phonePage.getByLabel("Họ tên", { exact: true }).fill("Khách kiểm thử");
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu hồ sơ" }).waitFor();
   await phonePage.getByRole("heading", { name: "Yêu cầu và báo giá" }).waitFor();
-  await phonePage.getByLabel("Nội dung", { exact: true }).fill("Tôi muốn đặt tour riêng cho gia đình");
+  const quoteForm = phonePage
+    .locator("section")
+    .filter({
+      has: phonePage.getByRole("heading", { name: "Yêu cầu và báo giá" })
+    })
+    .locator("form");
+  await quoteForm
+    .getByLabel("Nội dung", { exact: true })
+    .first()
+    .fill("Tôi muốn đặt tour riêng cho gia đình");
   await phonePage.getByRole("button", { name: "Gửi yêu cầu" }).click();
   await phonePage.getByText("Đã gửi yêu cầu.", { exact: true }).waitFor();
   await phonePage.getByText("Tôi muốn đặt tour riêng cho gia đình", { exact: true }).waitFor();
