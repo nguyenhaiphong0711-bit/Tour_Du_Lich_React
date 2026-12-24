@@ -113,215 +113,215 @@ export default function TravelCenter({
   return (
     <>
       {(view === "all" || view === "requests") && (
-      <section className="panel">
-        <h2>Yêu cầu và báo giá</h2>
-        <p>
-          Hủy trước 48 giờ được hoàn 100% khoản đã thu, từ 24 đến dưới 48 giờ
-          được hoàn 50%. Dưới 24 giờ vui lòng liên hệ điều hành.
-        </p>
-        {message && <p role="status">{message}</p>}
-        <form
-          className="business-form"
-          onSubmit={submit}
-        >
-          <label>
-            Loại yêu cầu
-            <select
-              value={kind}
-              onChange={(event) => setKind(event.target.value)}
-            >
-              {["quote", "cancel", "reschedule"].map((value) => (
-                <option
-                  key={value}
-                  value={value}
-                >
-                  {labels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {kind !== "quote" && (
+        <section className="panel">
+          <h2>Yêu cầu và báo giá</h2>
+          <p>
+            Hủy trước 48 giờ được hoàn 100% khoản đã thu, từ 24 đến dưới 48 giờ
+            được hoàn 50%. Dưới 24 giờ vui lòng liên hệ điều hành.
+          </p>
+          {message && <p role="status">{message}</p>}
+          <form
+            className="business-form"
+            onSubmit={submit}
+          >
             <label>
-              Đơn hàng
+              Loại yêu cầu
               <select
-                required
-                value={orderId}
-                onChange={(event) => {
-                  setOrderId(event.target.value);
-                  setIndex(0);
-                }}
+                value={kind}
+                onChange={(event) => setKind(event.target.value)}
               >
-                <option value="">Chọn đơn</option>
-                {orders
-                  .filter((order) => order.status === "initial")
-                  .map((order) => (
-                    <option
-                      key={order.id}
-                      value={order.id}
-                    >
-                      {order.code}
-                    </option>
-                  ))}
+                {["quote", "cancel", "reschedule"].map((value) => (
+                  <option
+                    key={value}
+                    value={value}
+                  >
+                    {labels[value]}
+                  </option>
+                ))}
               </select>
             </label>
-          )}
-          {kind === "reschedule" && orderId && (
-            <>
+            {kind !== "quote" && (
               <label>
-                Tour
+                Đơn hàng
                 <select
-                  value={index}
-                  onChange={(event) => setIndex(Number(event.target.value))}
+                  required
+                  value={orderId}
+                  onChange={(event) => {
+                    setOrderId(event.target.value);
+                    setIndex(0);
+                  }}
                 >
+                  <option value="">Chọn đơn</option>
                   {orders
-                    .find((order) => order.id === orderId)
-                    ?.items.map((item, i) => (
+                    .filter((order) => order.status === "initial")
+                    .map((order) => (
                       <option
-                        key={i}
-                        value={i}
+                        key={order.id}
+                        value={order.id}
                       >
-                        {item.name}
+                        {order.code}
                       </option>
                     ))}
                 </select>
               </label>
+            )}
+            {kind === "reschedule" && orderId && (
+              <>
+                <label>
+                  Tour
+                  <select
+                    value={index}
+                    onChange={(event) => setIndex(Number(event.target.value))}
+                  >
+                    {orders
+                      .find((order) => order.id === orderId)
+                      ?.items.map((item, i) => (
+                        <option
+                          key={i}
+                          value={i}
+                        >
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Lịch mới
+                  <select
+                    required
+                    value={departureId}
+                    onChange={(event) => setDepartureId(event.target.value)}
+                  >
+                    <option value="">Chọn lịch còn chỗ</option>
+                    {schedules.map((row) => (
+                      <option
+                        key={row.id}
+                        value={row.id}
+                      >
+                        {date(row.departureDate)} · {money(row.priceNewAdult)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {kind === "quote" && (
               <label>
-                Lịch mới
-                <select
+                Số khách người lớn
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
                   required
-                  value={departureId}
-                  onChange={(event) => setDepartureId(event.target.value)}
-                >
-                  <option value="">Chọn lịch còn chỗ</option>
-                  {schedules.map((row) => (
-                    <option
-                      key={row.id}
-                      value={row.id}
-                    >
-                      {date(row.departureDate)} · {money(row.priceNewAdult)}
-                    </option>
-                  ))}
-                </select>
+                  value={guests}
+                  onChange={(event) => setGuests(Number(event.target.value))}
+                />
               </label>
-            </>
-          )}
-          {kind === "quote" && (
+            )}
             <label>
-              Số khách người lớn
-              <input
-                type="number"
-                min={1}
-                max={100}
+              Nội dung
+              <textarea
                 required
-                value={guests}
-                onChange={(event) => setGuests(Number(event.target.value))}
+                minLength={5}
+                maxLength={2000}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
               />
             </label>
-          )}
-          <label>
-            Nội dung
-            <textarea
-              required
-              minLength={5}
-              maxLength={2000}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <button disabled={busy}>Gửi yêu cầu</button>
-        </form>
-        {requests.map((row) => (
-          <article
-            className="business-row"
-            key={row.id}
-          >
-            <strong>
-              {labels[row.kind]} · {labels[row.status]}
-            </strong>
-            <p>{row.reason}</p>
-            {row.amount > 0 && (
-              <p>
-                {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"} ·{" "}
-                {money(row.amount)}
-              </p>
-            )}
-            {row.note && <p>{row.note}</p>}
-            {row.itinerary && (
-              <p style={{ whiteSpace: "pre-wrap" }}>{row.itinerary}</p>
-            )}
-            {row.status === "quoted" && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const result = await api<{ code: string; phone: string }>(
-                      "/travel/requests/" + row.id + "/accept",
-                      { method: "POST" }
-                    );
-                    if (result.data?.code && result.data?.phone) {
-                      router.push(
-                        "/order/success?" +
-                          new URLSearchParams({
-                            orderCode: result.data.code,
-                            phone: result.data.phone
-                          })
+            <button disabled={busy}>Gửi yêu cầu</button>
+          </form>
+          {requests.map((row) => (
+            <article
+              className="business-row"
+              key={row.id}
+            >
+              <strong>
+                {labels[row.kind]} · {labels[row.status]}
+              </strong>
+              <p>{row.reason}</p>
+              {row.amount > 0 && (
+                <p>
+                  {row.kind === "quote" ? "Giá mỗi người" : "Dự kiến hoàn"} ·{" "}
+                  {money(row.amount)}
+                </p>
+              )}
+              {row.note && <p>{row.note}</p>}
+              {row.itinerary && (
+                <p style={{ whiteSpace: "pre-wrap" }}>{row.itinerary}</p>
+              )}
+              {row.status === "quoted" && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await api<{ code: string; phone: string }>(
+                        "/travel/requests/" + row.id + "/accept",
+                        { method: "POST" }
                       );
-                    }
-                  })
-                }
-              >
-                Chấp nhận báo giá
-              </button>
-            )}
-          </article>
-        ))}
-      </section>
+                      if (result.data?.code && result.data?.phone) {
+                        router.push(
+                          "/order/success?" +
+                            new URLSearchParams({
+                              orderCode: result.data.code,
+                              phone: result.data.phone
+                            })
+                        );
+                      }
+                    })
+                  }
+                >
+                  Chấp nhận báo giá
+                </button>
+              )}
+            </article>
+          ))}
+        </section>
       )}
       {(view === "all" || view === "tickets") && (
-      <section className="panel">
-        <h2>Vé điện tử</h2>
-        {orders
-          .filter(
-            (order) =>
-              order.paymentStatus === "paid" && order.status !== "cancel"
-          )
-          .flatMap((order) =>
-            order.items.map((item, index) => (
-              <p key={order.id + index}>
-                <a href={"/api/v1/travel/tickets/" + order.id + "/" + index}>
-                  {order.code} · {item.name} · Tải vé PDF
-                </a>
-              </p>
-            ))
-          )}
-      </section>
+        <section className="panel">
+          <h2>Vé điện tử</h2>
+          {orders
+            .filter(
+              (order) =>
+                order.paymentStatus === "paid" && order.status !== "cancel"
+            )
+            .flatMap((order) =>
+              order.items.map((item, index) => (
+                <p key={order.id + index}>
+                  <a href={"/api/v1/travel/tickets/" + order.id + "/" + index}>
+                    {order.code} · {item.name} · Tải vé PDF
+                  </a>
+                </p>
+              ))
+            )}
+        </section>
       )}
       {(view === "all" || view === "notifications") && (
-      <section className="panel">
-        <h2>Thông báo</h2>
-        {!notices.length && <p>Chưa có thông báo.</p>}
-        {notices.map((row) => (
-          <article
-            className="business-row"
-            key={row.id}
-          >
-            <strong>{row.title}</strong>
-            <p>{row.message}</p>
-            {!row.readAt && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await api("/travel/notices/" + row.id, { method: "PATCH" });
-                  })
-                }
-              >
-                Đánh dấu đã đọc
-              </button>
-            )}
-          </article>
-        ))}
-      </section>
+        <section className="panel">
+          <h2>Thông báo</h2>
+          {!notices.length && <p>Chưa có thông báo.</p>}
+          {notices.map((row) => (
+            <article
+              className="business-row"
+              key={row.id}
+            >
+              <strong>{row.title}</strong>
+              <p>{row.message}</p>
+              {!row.readAt && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await api("/travel/notices/" + row.id, { method: "PATCH" });
+                    })
+                  }
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </article>
+          ))}
+        </section>
       )}
     </>
   );
