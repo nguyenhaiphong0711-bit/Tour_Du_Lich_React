@@ -232,7 +232,12 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       {tab === "customers" && (
         <section className="panel workflow-panel">
           <h2>Hồ sơ và lịch gọi lại</h2>
-          {customer.phone && <CustomerHistory key={customer.phone} phone={customer.phone} />}
+          {customer.phone && (
+            <CustomerHistory
+              key={customer.phone}
+              phone={customer.phone}
+            />
+          )}
           <select
             aria-label="Chọn khách"
             value={customer.phone}

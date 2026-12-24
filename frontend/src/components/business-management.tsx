@@ -493,7 +493,11 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "calendar" && (
-        <OperationCalendar assignments={data.assignments} tours={data.tours} partners={data.partners} />
+        <OperationCalendar
+          assignments={data.assignments}
+          tours={data.tours}
+          partners={data.partners}
+        />
       )}
       {tab === "assignments" && (
         <section className="panel workflow-panel">
@@ -664,7 +668,12 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         </section>
       )}
       {tab === "receivables" && <Receivables />}
-      {tab === "payables" && <PartnerPayables partners={data.partners} tours={data.tours} />}
+      {tab === "payables" && (
+        <PartnerPayables
+          partners={data.partners}
+          tours={data.tours}
+        />
+      )}
       {tab === "report" && (
         <section className="panel workflow-panel">
           <h2>Báo cáo kinh doanh</h2>

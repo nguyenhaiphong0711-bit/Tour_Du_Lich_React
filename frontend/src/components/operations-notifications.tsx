@@ -26,7 +26,8 @@ export default function OperationsNotifications({
           const result = await api<{ notices: Notice[] }>(
             "/admin/operations/notices?since=" + encodeURIComponent(since)
           );
-          if (active && result.data?.notices.length) setNotice(result.data.notices[0]);
+          if (active && result.data?.notices.length)
+            setNotice(result.data.notices[0]);
           since = started;
         } catch {
           // Giữ mốc cũ để thử lại khi kết nối phục hồi.

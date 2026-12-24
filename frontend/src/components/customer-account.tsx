@@ -59,7 +59,8 @@ export default function CustomerAccount() {
   const router = useRouter();
 
   useEffect(() => {
-    const nextPurpose = searchParams.get("mode") === "signup" ? "signup" : "signin";
+    const nextPurpose =
+      searchParams.get("mode") === "signup" ? "signup" : "signin";
     const requestedReturn = searchParams.get("returnTo") || "/account";
     setReturnTo(
       requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")

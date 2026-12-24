@@ -70,8 +70,9 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_CHAT_POLLING !== "true") return;
     const heartbeat = () => {
-      void api("/admin/chat/heartbeat", { method: "POST", body: "{}" })
-        .catch(() => {});
+      void api("/admin/chat/heartbeat", { method: "POST", body: "{}" }).catch(
+        () => {}
+      );
     };
     heartbeat();
     const timer = setInterval(heartbeat, 15000);
@@ -100,10 +101,13 @@ export default function ChatAdmin({ initial }: { initial: unknown }) {
     if (selected) {
       void refreshMessages(selected).then(refreshList);
     }
-    const timer = setInterval(() => {
-      void refreshList();
-      void refreshMessages(selectedRef.current);
-    }, process.env.NEXT_PUBLIC_CHAT_POLLING === "true" ? 5000 : 20000);
+    const timer = setInterval(
+      () => {
+        void refreshList();
+        void refreshMessages(selectedRef.current);
+      },
+      process.env.NEXT_PUBLIC_CHAT_POLLING === "true" ? 5000 : 20000
+    );
     return () => clearInterval(timer);
   }, [selected, refreshList, refreshMessages]);
 

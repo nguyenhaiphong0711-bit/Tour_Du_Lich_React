@@ -85,7 +85,10 @@ export default function ChatWidget({
       return;
     }
     void load();
-    const timer = setInterval(() => void load(), process.env.NEXT_PUBLIC_CHAT_POLLING === "true" ? 5000 : 20000);
+    const timer = setInterval(
+      () => void load(),
+      process.env.NEXT_PUBLIC_CHAT_POLLING === "true" ? 5000 : 20000
+    );
     return () => clearInterval(timer);
   }, [open, key, load]);
 
