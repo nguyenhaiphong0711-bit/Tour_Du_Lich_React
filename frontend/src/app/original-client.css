@@ -2895,6 +2895,84 @@
 .original-client .site-logo-image[hidden] {
   display: none !important;
 }
+
+/* Giữ menu và nhóm tài khoản thẳng hàng trên header desktop. */
+.original-client .header .inner-wrap {
+  gap: 24px;
+}
+.original-client .header .inner-logo {
+  flex: 0 0 180px;
+}
+.original-client .header .inner-menu {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.original-client .header .inner-menu > ul {
+  display: flex;
+  justify-content: space-around;
+  gap: clamp(14px, 1.5vw, 28px);
+}
+.original-client .header .inner-menu > ul > li > a {
+  white-space: nowrap;
+}
+.original-client .header .inner-cart {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.original-client .customer-account-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.original-client .customer-account-link,
+.original-client .customer-account-auth-link {
+  margin: 0;
+}
+
+@media (max-width: 1199.98px) and (min-width: 992px) {
+  .original-client .header .inner-wrap {
+    gap: 14px;
+  }
+  .original-client .header .inner-logo {
+    flex-basis: 140px;
+  }
+  .original-client .header .inner-logo a {
+    width: 140px;
+  }
+  .original-client .header .inner-menu > ul {
+    gap: 12px;
+  }
+  .original-client .customer-account-auth-link {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .original-client .header .inner-wrap {
+    gap: 12px;
+  }
+  .original-client .header .inner-logo {
+    flex: 0 1 180px;
+    min-width: 0;
+  }
+  .original-client .header .inner-menu {
+    flex: initial;
+  }
+  .original-client .header .inner-cart {
+    margin-left: auto;
+    gap: 6px;
+  }
+  .original-client .customer-account-actions {
+    gap: 5px;
+  }
+}
+
 @media (max-width: 575.98px) {
   .original-client .header .inner-logo a,
   .original-client .footer .inner-logo a {
@@ -2903,5 +2981,19 @@
   }
   .original-client .site-logo-name {
     font-size: 16px;
+  }
+  .original-client .header .inner-logo {
+    flex-basis: 100px;
+  }
+  .original-client .header .inner-logo a {
+    width: 100px;
+  }
+  .original-client .customer-account-link {
+    display: none;
+  }
+  .original-client .customer-account-auth-link {
+    min-height: 34px;
+    padding: 0 7px;
+    font-size: 11px;
   }
 }
