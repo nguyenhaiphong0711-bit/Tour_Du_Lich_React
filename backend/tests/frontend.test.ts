@@ -736,7 +736,7 @@ try {
   await phonePage.getByLabel("Mã xác minh").waitFor();
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
   await phonePage.getByRole("button", { name: "Xác nhận đăng nhập", exact: true }).click();
-  await phonePage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  await phonePage.getByRole("heading", { name: "Thông báo", exact: true }).first().waitFor();
   console.log("PASS: Tài khoản khách, sửa đối tác, chi phí và báo cáo tài chính.");
   await phoneContext.close();
   console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");
