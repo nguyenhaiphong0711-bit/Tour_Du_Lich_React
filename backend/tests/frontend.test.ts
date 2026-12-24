@@ -23,6 +23,8 @@ const bcrypt = require("bcryptjs");
 const permissions = require("../config/variable.config").permissionList.map((item: { value: string }) => item.value);
 process.env.JWT_SECRET = "frontend-test-secret-with-at-least-32-characters";
 process.env.CORS_ORIGINS = "http://127.0.0.1:3000";
+process.env.GMAIL_USER = "test@example.com";
+process.env.GMAIL_PASS = "test";
 const run = async () => {
 const dbPath = await mkdtemp(path.join(process.cwd(), ".test-db-fe-"));
 let mongo: MongoMemoryReplSet | undefined;
