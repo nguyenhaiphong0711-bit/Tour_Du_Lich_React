@@ -44,6 +44,7 @@ export type AccountSection =
   | "overview"
   | "profile"
   | "orders"
+  | "payments"
   | "rewards"
   | "requests"
   | "tickets"
@@ -69,6 +70,11 @@ const accountSections: {
     id: "orders",
     label: "Đơn đặt tour",
     description: "Theo dõi trạng thái thanh toán và các đơn đã đặt."
+  },
+  {
+    id: "payments",
+    label: "Thanh toán",
+    description: "Xem lịch sử giao dịch và mở biên nhận cho khoản đã xác nhận."
   },
   {
     id: "rewards",
@@ -681,6 +687,13 @@ export default function CustomerAccount({
                   </button>
                 )}
               </section>
+            )}
+
+            {section === "payments" && (
+              <TravelCenter
+                orders={account.orders}
+                view="payments"
+              />
             )}
 
             {section === "rewards" && (

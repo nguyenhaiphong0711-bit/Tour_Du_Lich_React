@@ -8,6 +8,7 @@ const sections: AccountSection[] = [
   "overview",
   "profile",
   "orders",
+  "payments",
   "rewards",
   "requests",
   "tickets",

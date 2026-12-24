@@ -19,8 +19,11 @@ type Departure = { id: string; tourId: string; departureDate: string };
 type Installment = {
   id: string;
   code: string;
+  fullName: string;
   total: number;
   paidAmount: number;
+  paymentPlan: string;
+  paymentMethod: string;
   balanceDueAt?: string;
 };
 type Refund = {
@@ -365,12 +368,16 @@ export default function TravelAdmin() {
       </section>
       <section className="panel workflow-panel">
         <h2>Ghi nhận khoản thu tiền mặt / chuyển khoản</h2>
+        <p>
+          Chọn đơn còn công nợ, nhập đúng khoản đã nhận và mã chứng từ để lưu
+          dấu vết giao dịch.
+        </p>
         <form
           className="business-form"
           onSubmit={record}
         >
           <label>
-            Đơn đặt cọc
+            Đơn còn khoản phải thu
             <select
               required
               value={orderId}
@@ -382,7 +389,8 @@ export default function TravelAdmin() {
                   key={row.id}
                   value={row.id}
                 >
-                  {row.code} · Còn {money(row.total - (row.paidAmount || 0))}
+                  {row.code} · {row.fullName} · Còn{" "}
+                  {money(row.total - (row.paidAmount || 0))}
                 </option>
               ))}
             </select>

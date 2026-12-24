@@ -41,3 +41,11 @@
   Thanh toán trực tuyến được xác nhận qua cổng thanh toán.
 - Thông báo chỉ hiển thị cho chủ tài khoản. Hệ thống kiểm tra hạn thanh toán
   theo chu kỳ một phút khi backend hoạt động.
+
+
+## Lịch sử thanh toán và biên nhận
+
+- Khách đã đăng nhập chỉ xem được giao dịch của đơn gắn với tài khoản đó; API không nhận mã đơn do khách truyền để truy vấn lịch sử.
+- Mỗi lần xác nhận khoản thu lưu thành một giao dịch thanh toán riêng có mã chứng từ duy nhất. Giao dịch đã xác nhận không được sửa/xóa để giữ dấu vết đối soát.
+- Biên nhận chỉ được tạo từ giao dịch có trạng thái đã thanh toán và hiển thị mã đơn, mã giao dịch, hình thức, thời gian, số tiền lần thu và tổng đã thu. Biên nhận hệ thống không thay thế hóa đơn tài chính.
+- Nhân viên ghi nhận tiền mặt/chuyển khoản qua cùng hàm quyết toán thanh toán; đơn đặt cọc có thể thu nhiều lần, lần đầu tối thiểu 30%, còn đơn thanh toán đủ phải thu đúng toàn bộ số dư còn lại.

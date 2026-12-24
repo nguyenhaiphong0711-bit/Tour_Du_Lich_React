@@ -34,6 +34,36 @@ type Refund = {
   completedAt?: string;
 };
 type Notice = { id: string; title: string; message: string; readAt?: string };
+type PaymentEntry = {
+  id: string;
+  orderId: string;
+  orderCode: string;
+  orderTotal: number;
+  paidAmount: number;
+  balanceDueAt?: string | null;
+  orderPaymentStatus: string;
+  orderStatus: string;
+  paymentPlan: string;
+  amount: number;
+  status: "pending" | "paid" | "failed";
+  provider: "vnpay" | "zalopay" | "manual";
+  reference: string;
+  providerTransaction?: string;
+  createdAt: string;
+  paidAt?: string | null;
+};
+const paymentStatus = (status: PaymentEntry["status"]) =>
+  status === "paid"
+    ? "Đã xác nhận"
+    : status === "failed"
+      ? "Thất bại"
+      : "Đang xử lý";
+const paymentMethod = (provider: PaymentEntry["provider"]) =>
+  provider === "manual"
+    ? "Tiền mặt / chuyển khoản"
+    : provider === "vnpay"
+      ? "VNPay"
+      : "ZaloPay";
 type Schedule = { id: string; departureDate: string; priceNewAdult: number };
 const labels: Record<string, string> = {
   cancel: "Hủy đơn",
@@ -53,12 +83,16 @@ export default function TravelCenter({
   view = "all"
 }: {
   orders: Order[];
-  view?: "all" | "requests" | "tickets" | "notifications";
+  view?: "all" | "requests" | "tickets" | "notifications" | "payments";
 }) {
   const router = useRouter();
   const [requests, setRequests] = useState<Request[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refunds, setRefunds] = useState<Refund[]>([]);
+  const [payments, setPayments] = useState<PaymentEntry[]>([]);
+  const [receiptPayment, setReceiptPayment] = useState<PaymentEntry | null>(
+    null
+  );
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [kind, setKind] = useState("quote");
   const [orderId, setOrderId] = useState("");
@@ -69,14 +103,16 @@ export default function TravelCenter({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const [r, n, f] = await Promise.all([
+    const [r, n, f, p] = await Promise.all([
       api<Request[]>("/travel/requests"),
       api<Notice[]>("/travel/notices"),
-      api<Refund[]>("/travel/refunds")
+      api<Refund[]>("/travel/refunds"),
+      api<PaymentEntry[]>("/customer/payments")
     ]);
     setRequests(r.data || []);
     setNotices(n.data || []);
     setRefunds(f.data || []);
+    setPayments(p.data || []);
   }, []);
   useEffect(() => {
     void load().catch((error) => setMessage(error.message));
@@ -366,6 +402,172 @@ export default function TravelCenter({
             </article>
           ))}
         </section>
+      )}
+      {(view === "all" || view === "payments") && (
+        <section className="customer-payments">
+          <div className="customer-payments-heading">
+            <div>
+              <span className="customer-payments-eyebrow">
+                GIAO DỊCH CỦA BẠN
+              </span>
+              <h2>Lịch sử thanh toán</h2>
+              <p>Theo dõi từng khoản đã ghi nhận cho các đơn đặt tour.</p>
+            </div>
+            <span className="customer-payments-count">
+              {payments.length} giao dịch
+            </span>
+          </div>
+          {!payments.length ? (
+            <div className="customer-payments-empty">
+              <strong>Chưa có giao dịch thanh toán</strong>
+              <p>
+                Khi bạn thanh toán hoặc nhân viên xác nhận khoản thu, giao dịch
+                sẽ xuất hiện tại đây.
+              </p>
+            </div>
+          ) : (
+            <div className="customer-payments-list">
+              {payments.map((payment) => (
+                <article
+                  className="customer-payment-card"
+                  key={payment.id}
+                >
+                  <div className="customer-payment-card-top">
+                    <div>
+                      <span className="customer-payment-label">
+                        ĐƠN ĐẶT TOUR
+                      </span>
+                      <h3>{payment.orderCode || "Đơn tour"}</h3>
+                    </div>
+                    <span
+                      className={"customer-payment-status is-" + payment.status}
+                    >
+                      {paymentStatus(payment.status)}
+                    </span>
+                  </div>
+                  <div className="customer-payment-facts">
+                    <div>
+                      <span>Khoản thanh toán</span>
+                      <strong>{money(payment.amount)}</strong>
+                    </div>
+                    <div>
+                      <span>Hình thức</span>
+                      <strong>{paymentMethod(payment.provider)}</strong>
+                    </div>
+                    <div>
+                      <span>Thời gian ghi nhận</span>
+                      <strong>
+                        {date(payment.paidAt || payment.createdAt)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Mã giao dịch</span>
+                      <strong>
+                        {payment.providerTransaction || payment.reference}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="customer-payment-footer">
+                    <span>
+                      Đã thanh toán {money(payment.paidAmount)} /{" "}
+                      {money(payment.orderTotal)}
+                    </span>
+                    {payment.status === "paid" && (
+                      <button
+                        type="button"
+                        className="customer-payment-receipt-button"
+                        onClick={() => setReceiptPayment(payment)}
+                      >
+                        Xem biên nhận
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {receiptPayment && (
+        <div
+          className="customer-receipt-overlay"
+          role="presentation"
+          onClick={() => setReceiptPayment(null)}
+        >
+          <section
+            className="payment-receipt-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-receipt-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="customer-receipt-close"
+              onClick={() => setReceiptPayment(null)}
+              aria-label="Đóng biên nhận"
+            >
+              ×
+            </button>
+            <span className="customer-payments-eyebrow">TOUR DU LỊCH</span>
+            <h2 id="payment-receipt-title">Biên nhận thanh toán</h2>
+            <p className="customer-receipt-subtitle">
+              Xác nhận khoản thanh toán đã được hệ thống ghi nhận.
+            </p>
+            <dl className="customer-receipt-details">
+              <div>
+                <dt>Mã biên nhận</dt>
+                <dd>{receiptPayment.reference}</dd>
+              </div>
+              <div>
+                <dt>Mã đơn tour</dt>
+                <dd>{receiptPayment.orderCode}</dd>
+              </div>
+              <div>
+                <dt>Hình thức</dt>
+                <dd>{paymentMethod(receiptPayment.provider)}</dd>
+              </div>
+              <div>
+                <dt>Thời gian xác nhận</dt>
+                <dd>
+                  {date(receiptPayment.paidAt || receiptPayment.createdAt)}
+                </dd>
+              </div>
+              <div>
+                <dt>Tổng giá trị đơn</dt>
+                <dd>{money(receiptPayment.orderTotal)}</dd>
+              </div>
+              <div>
+                <dt>Đã thu đến hiện tại</dt>
+                <dd>{money(receiptPayment.paidAmount)}</dd>
+              </div>
+            </dl>
+            <div className="customer-receipt-total">
+              <span>Khoản thanh toán này</span>
+              <strong>{money(receiptPayment.amount)}</strong>
+            </div>
+            <p className="customer-receipt-note">
+              Biên nhận xác nhận giao dịch trong hệ thống, không thay thế hóa
+              đơn tài chính.
+            </p>
+            <div className="customer-receipt-actions">
+              <button
+                type="button"
+                className="customer-payment-receipt-button"
+                onClick={() => window.print()}
+              >
+                In / lưu PDF
+              </button>
+              <button
+                type="button"
+                className="customer-account-secondary-button"
+                onClick={() => setReceiptPayment(null)}
+              >
+                Đóng
+              </button>
+            </div>
+          </section>
+        </div>
       )}
       {(view === "all" || view === "tickets") && (
         <section className="panel">

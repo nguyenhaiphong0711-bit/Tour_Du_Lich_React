@@ -197,6 +197,39 @@ test("Yêu cầu cần đăng nhập và kiểm tra quyền sở hữu", async (
   assert.ok(await Notice.exists({ customerId: first.customer.id }));
 });
 
+test("Lịch sử thanh toán chỉ lộ giao dịch của khách sở hữu và ghi nhận đơn thanh toán đủ", async () => {
+  const owner = await makeCustomer();
+  const other = await Customer.create({ email: "payment-other@example.com", fullName: "Khách khác" });
+  const order = await booking.create(payload({
+    paymentMethod: "bank",
+    paymentPlan: "full"
+  }), {
+    customerId: owner.customer.id,
+    customerEmail: owner.customer.email
+  });
+  await adminTravel("post", "installments/" + order.id)
+    .send({ amount: order.total - 1, reference: "PAYFULL1" })
+    .expect(400);
+  assert.equal(await Payment.countDocuments({ orderId: order.id }), 0);
+  await adminTravel("post", "installments/" + order.id)
+    .send({ amount: order.total, reference: "PAYFULL2" })
+    .expect(200);
+  const history = await request(app).get("/api/v1/customer/payments")
+    .set("Cookie", owner.cookie)
+    .expect(200);
+  assert.equal(history.body.data.length, 1);
+  assert.equal(history.body.data[0].orderCode, order.code);
+  assert.equal(history.body.data[0].amount, order.total);
+  assert.equal(history.body.data[0].status, "paid");
+  assert.equal(history.body.data[0].paidAmount, order.total);
+  assert.equal(history.body.data[0].orderPaymentStatus, "paid");
+  const hidden = await request(app).get("/api/v1/customer/payments")
+    .set("Cookie", "customer_token=" + auth.sign(other))
+    .expect(200);
+  assert.deepEqual(hidden.body.data, []);
+  await request(app).get("/api/v1/customer/payments").expect(401);
+});
+
 test("Cọc được ghi nhận từng phần và chỉ cấp vé khi thanh toán đủ", async () => {
   const { customer, cookie: customerCookie } = await makeCustomer();
   const order = await makeOrder(customer);

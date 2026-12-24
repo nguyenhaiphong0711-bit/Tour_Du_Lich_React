@@ -28,7 +28,14 @@ router.get("/list", async (req, res) => {
     Request.find({}).sort({ createdAt: -1 }).limit(200),
     Tour.find({ deleted: false }).select("name locations managedDepartures").sort({ name: 1 }),
     require("../../models/departure.model").find({ status: "active" }).sort({ departureDate: 1 }),
-    Order.find({ paymentPlan: "deposit", paymentMethod: { $in: ["money", "bank"] }, status: "initial", paymentStatus: "unpaid", deleted: false }).select("code total paidAmount balanceDueAt").limit(200),
+    Order.find({
+      paymentMethod: { $in: ["money", "bank"] },
+      status: "initial",
+      paymentStatus: "unpaid",
+      deleted: false,
+      $expr: { $lt: [{ $ifNull: ["$paidAmount", 0] }, "$total"] }
+    }).select("code fullName total paidAmount balanceDueAt paymentPlan paymentMethod")
+      .sort({ createdAt: -1 }).limit(200),
     Refund.find({}).sort({ updatedAt: -1 }).limit(200)
   ]);
   const refundOrders = await Order.find({ _id: { $in: refunds.map(refund => refund.orderId) } }).select("code");
@@ -48,7 +55,7 @@ router.post("/installments/:id", async (req, res) => {
   const reference = "MANUAL-" + value.reference;
   try {
     const order = await Order.findOne({ _id: req.params.id, deleted: false, status: "initial",
-      paymentPlan: "deposit", paymentStatus: "unpaid", paymentMethod: { $in: ["money", "bank"] } });
+      paymentStatus: "unpaid", paymentMethod: { $in: ["money", "bank"] } });
     const existing = await Payment.findOne({ reference });
     if(existing && (String(existing.orderId) !== req.params.id || existing.amount !== value.amount)) {
       return fail(res, "Mã chứng từ đã được sử dụng.", 409);
@@ -56,8 +63,12 @@ router.post("/installments/:id", async (req, res) => {
     if(existing?.status === "paid") return ok(res);
     if(!order) return fail(res, "Đơn không nhận khoản thu.", 409);
     const remaining = order.total - (order.paidAmount || 0);
-    if(value.amount > remaining || (!order.paidAmount && value.amount < Math.ceil(order.total * 0.3))) {
+    if(value.amount > remaining || (!order.paidAmount && order.paymentPlan === "deposit" &&
+      value.amount < Math.ceil(order.total * 0.3))) {
       return fail(res, "Khoản đầu tối thiểu 30%, tổng thu không vượt giá trị đơn.");
+    }
+    if(order.paymentPlan !== "deposit" && value.amount !== remaining) {
+      return fail(res, "Đơn thanh toán đủ cần ghi nhận đúng số tiền còn phải thu.");
     }
     await Payment.findOneAndUpdate({ reference }, { $setOnInsert: {
       orderId: order.id, provider: "manual", amount: value.amount
