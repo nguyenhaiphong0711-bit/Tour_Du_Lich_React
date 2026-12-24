@@ -211,6 +211,12 @@ try {
   await page.getByLabel("Mã xác minh").fill(latestOtp);
   await page.getByRole("button", { name: "Xác nhận và tạo tài khoản" }).click();
   await page.waitForURL(/\/cart$/);
+  await page.getByLabel("Mã giảm giá", { exact: true }).fill("HELLO10");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/v1/cart/coupon")),
+    page.getByRole("button", { name: "Áp dụng mã", exact: true }).click()
+  ]);
+  await page.getByTestId("cart-discount").filter({ hasText: "180.000" }).waitFor();
   await page.getByLabel("Họ và tên", { exact: true }).fill("Khách trình duyệt");
   await page.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
   await page.getByRole("button", { name: "Xác nhận đặt tour" }).click();
