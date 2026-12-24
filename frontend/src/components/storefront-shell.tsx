@@ -103,12 +103,6 @@ export default function StorefrontShell({
             <div className="inner-cart">
               <div className="customer-account-actions">
                 <Link
-                  href="/account"
-                  className="customer-account-link"
-                >
-                  Tài khoản
-                </Link>
-                <Link
                   href="/account?mode=signin"
                   className="customer-account-auth-link"
                 >

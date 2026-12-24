@@ -3060,3 +3060,36 @@
     font-size: 12px;
   }
 }
+
+
+/* Hai nút xác thực đã bao gồm lối vào tài khoản; không chiếm chỗ menu. */
+.original-client .customer-account-actions > .customer-account-link {
+  display: none !important;
+}
+
+@media (min-width: 992px) {
+  .original-client .header .inner-wrap {
+    display: grid !important;
+    grid-template-columns: 120px minmax(0, 1fr) auto !important;
+    column-gap: clamp(8px, 1vw, 16px) !important;
+  }
+
+  .original-client .header .inner-menu > ul {
+    justify-content: space-between !important;
+    gap: clamp(7px, 0.8vw, 12px) !important;
+  }
+
+  .original-client .header .inner-cart,
+  .original-client .customer-account-actions {
+    flex-wrap: nowrap !important;
+  }
+
+  .original-client .header .inner-logo,
+  .original-client .header .inner-menu {
+    min-width: 0 !important;
+  }
+
+  .original-client .header .inner-logo a {
+    width: 120px !important;
+  }
+}
