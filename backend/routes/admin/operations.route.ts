@@ -5,6 +5,7 @@ const Joi = require("joi");
 const Order = require("../../models/order.model");
 const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
 const operations = require("../../helpers/operations.helper");
+const refundPolicy = require("../../helpers/refund-policy.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
 router.use((req, res, next) => {
@@ -115,8 +116,9 @@ router.post("/refund", async (req, res) => {
   const { orderId, amount, reason } = req.body || {};
   if(!validId(orderId) || !Number.isSafeInteger(amount) || amount < 1 || typeof reason !== "string" ||
     !reason.trim() || reason.length > 1000) return fail(res, "Thông tin hoàn tiền không hợp lệ.");
-  const order = await Order.findOne({ _id: orderId, paymentStatus: "paid", status: "cancel", deleted: false });
-  if(!order || amount > order.total) return fail(res, "Chỉ lập hoàn tiền cho đơn đã hủy và đã thanh toán, trong giới hạn tổng tiền.");
+  const order = await Order.findOne({ _id: orderId, status: "cancel", deleted: false });
+  const captured = order ? refundPolicy.capturedAmount(order) : 0;
+  if(!order || amount > captured) return fail(res, "Chỉ lập hoàn tiền cho đơn đã hủy; số tiền không được vượt khoản thực thu.");
   try {
     await Refund.create({ orderId, amount, reason: reason.trim(), updatedBy: req.account.id });
   } catch(error) {
@@ -129,17 +131,31 @@ router.post("/refund", async (req, res) => {
 
 router.patch("/refund/:id", async (req, res) => {
   if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
-  const { status, reference } = req.body || {};
-  if(!["approved", "completed", "rejected"].includes(status) ||
-    (status === "completed" && (typeof reference !== "string" || !reference.trim() || reference.length > 100))) {
-    return fail(res, "Cần trạng thái và mã đối soát khi hoàn tất.");
+  const { error, value } = Joi.object({
+    status: Joi.string().valid("approved", "completed", "rejected").required(),
+    reference: Joi.string().trim().max(100).allow("").default(""),
+    note: Joi.string().trim().max(1000).allow("").default("")
+  }).validate(req.body);
+  if(error || (value.status === "completed" && !value.reference)) {
+    return fail(res, "Khi ghi nhận đã hoàn cần có mã giao dịch hoặc chứng từ.");
   }
-  const from = status === "completed" ? "approved" : "requested";
-  const refund = await Refund.findOneAndUpdate({ _id: req.params.id, status: from }, {
-    $set: { status, reference: reference || "", updatedBy: req.account.id }
-  }, { new: true });
+  const from = value.status === "completed" ? "approved" : "requested";
+  const update = {
+    status: value.status,
+    note: value.note,
+    updatedBy: req.account.id,
+    ...(value.status === "approved" ? { approvedAt: new Date() } : {}),
+    ...(value.status === "completed" ? { reference: value.reference, completedAt: new Date() } : {})
+  };
+  let refund;
+  try {
+    refund = await Refund.findOneAndUpdate({ _id: req.params.id, status: from }, { $set: update }, { new: true });
+  } catch(error) {
+    if(error.code === 11000) return fail(res, "Mã giao dịch hoàn tiền đã được ghi nhận.", 409);
+    throw error;
+  }
   if(!refund) return fail(res, "Trạng thái hoàn tiền không cho phép.", 409);
-  await operations.audit("refund." + status, req.account.id, refund.orderId, reference || "");
+  await operations.audit("refund." + value.status, req.account.id, refund.orderId, value.reference || value.note || "");
   reply(res, {});
 });
 

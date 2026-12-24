@@ -19,8 +19,12 @@
 
 - Khách đăng nhập chỉ gửi yêu cầu hủy hoặc đổi lịch của đơn mình. Đơn phải ở
   trạng thái mới và còn ít nhất 24 giờ trước lịch khởi hành sớm nhất.
-- Hủy trước ít nhất 48 giờ ghi nhận hoàn 100% số tiền đã thu. Từ 24 đến dưới
-  48 giờ ghi nhận 50%. Điều hành đối soát khoản hoàn riêng.
+- Hủy trước ít nhất 48 giờ ghi nhận hoàn 100% số tiền đã thu; từ 24 đến dưới
+  48 giờ ghi nhận 50%. Dưới 24 giờ không tự tính khoản hoàn, khách liên hệ điều hành.
+- Hồ sơ hoàn tiền hiển thị cho chủ đơn và điều hành theo các bước: chờ duyệt,
+  đã duyệt, đã hoàn hoặc từ chối. Điều hành ghi nhận mã chuyển khoản/chứng từ
+  sau khi thực hiện hoàn tiền thực tế; hệ thống không tự chuyển tiền. Số hoàn
+  không được vượt khoản đã thu. Mọi cập nhật trạng thái được ghi vào nhật ký.
 - Đổi lịch chỉ áp dụng cho tour quản lý lịch. Giữ chỗ lịch mới và trả chỗ lịch
   cũ trong cùng giao dịch. Đơn đã thu tiền chỉ đổi lịch cùng tổng giá trị.
 - Báo giá áp dụng cho tour hiện có, theo số khách người lớn. Giá theo người

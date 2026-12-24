@@ -8,6 +8,7 @@ const Notice = require("../../models/customer-notice.model");
 const Order = require("../../models/order.model");
 const tickets = require("../../helpers/ticket.helper");
 const booking = require("../../helpers/booking.helper");
+const refundPolicy = require("../../helpers/refund-policy.helper");
 
 const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 router.use(async (req, res, next) => {
@@ -22,6 +23,19 @@ router.use(async (req, res, next) => {
 router.get("/requests", async (req, res) => {
   const requests = await Request.find({ customerId: res.locals.customer.id }).sort({ createdAt: -1 }).limit(100);
   res.json({ code: "success", data: requests });
+});
+
+router.get("/refunds", async (req, res) => {
+  const orders = await Order.find({ customerId: res.locals.customer.id, deleted: false }).select("_id code");
+  const byId = new Map(orders.map(order => [String(order.id), order.code]));
+  const Refund = require("../../models/operations.model").Refund;
+  const refunds = await Refund.find({ orderId: { $in: orders.map(order => order.id) } }).sort({ updatedAt: -1 }).limit(100);
+  res.json({ code: "success", data: refunds.map(refund => ({
+    id: refund.id, orderId: String(refund.orderId), orderCode: byId.get(String(refund.orderId)) || "",
+    amount: refund.amount, reason: refund.reason, status: refund.status,
+    reference: refund.reference || "", note: refund.note || "", createdAt: refund.createdAt,
+    updatedAt: refund.updatedAt, completedAt: refund.completedAt
+  })) });
 });
 
 router.post("/requests", require("../../middlewares/admin/rate-limit.middleware").order, async (req, res) => {
@@ -49,8 +63,7 @@ router.post("/requests", require("../../middlewares/admin/rate-limit.middleware"
       return fail(res, "Cần liên hệ điều hành khi còn dưới 24 giờ.");
     }
     if(value.kind === "cancel") {
-      const paid = order.paymentStatus === "paid" ? order.total : order.paidAmount || 0;
-      amount = Math.floor(paid * (first - Date.now() >= 2 * 86400000 ? 1 : 0.5));
+      amount = refundPolicy.assess(order).refundAmount;
     } else if(!value.departureId || !order.items[value.itemIndex]) {
       return fail(res, "Chọn dòng tour và lịch mới.");
     }

@@ -11,6 +11,7 @@ const departure = require("../../helpers/departure.helper");
 const category = require("../../helpers/category.helper");
 const notice = require("../../helpers/travel-notice.helper");
 const operations = require("../../helpers/operations.helper");
+const refundPolicy = require("../../helpers/refund-policy.helper");
 const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const ok = (res, data = {}) => res.json({ code: "success", data });
 
@@ -23,13 +24,17 @@ router.use((req, res, next) => {
 
 router.get("/list", async (req, res) => {
   const { contextDto } = require("../../src/helpers/dto");
-  const [requests, tours, departures, installments] = await Promise.all([
+  const [requests, tours, departures, installments, refunds] = await Promise.all([
     Request.find({}).sort({ createdAt: -1 }).limit(200),
     Tour.find({ deleted: false }).select("name locations managedDepartures").sort({ name: 1 }),
     require("../../models/departure.model").find({ status: "active" }).sort({ departureDate: 1 }),
-    Order.find({ paymentPlan: "deposit", paymentMethod: { $in: ["money", "bank"] }, status: "initial", paymentStatus: "unpaid", deleted: false }).select("code total paidAmount balanceDueAt").limit(200)
+    Order.find({ paymentPlan: "deposit", paymentMethod: { $in: ["money", "bank"] }, status: "initial", paymentStatus: "unpaid", deleted: false }).select("code total paidAmount balanceDueAt").limit(200),
+    Refund.find({}).sort({ updatedAt: -1 }).limit(200)
   ]);
-  ok(res, { ...contextDto(res.locals), requests, tours, departures, installments });
+  const refundOrders = await Order.find({ _id: { $in: refunds.map(refund => refund.orderId) } }).select("code");
+  const orderCodes = new Map(refundOrders.map(order => [String(order.id), order.code]));
+  const refundRows = refunds.map(refund => ({ ...refund.toObject(), id: String(refund.id), orderCode: orderCodes.get(String(refund.orderId)) || "" }));
+  ok(res, { ...contextDto(res.locals), requests, tours, departures, installments, refunds: refundRows });
 });
 
 router.post("/installments/:id", async (req, res) => {
@@ -120,14 +125,15 @@ router.post("/:id/decision", async (req, res) => {
           throw new Error("Đơn đã quá hạn điều chỉnh.");
         }
         if(request.kind === "cancel") {
-          const paid = order.paymentStatus === "paid" ? order.total : order.paidAmount || 0;
-          const refund = Math.floor(paid * (first - Date.now() >= 2 * 86400000 ? 1 : 0.5));
+          const assessment = refundPolicy.assess(order);
+          const paid = assessment.capturedAmount;
+          const refund = assessment.refundAmount;
           await booking.release(order, session);
           order.status = "cancel";
           order.paymentReview = paid > 0;
           await order.save({ session });
           if(refund > 0) {
-            await Refund.create([{ orderId: order.id, amount: refund, reason: request.reason, updatedBy: req.account.id }], { session });
+            await Refund.create([{ orderId: order.id, amount: refund, reason: request.reason, note: value.note, updatedBy: req.account.id }], { session });
           }
           request.amount = refund;
           await operations.notify(order, "cancelled", session);

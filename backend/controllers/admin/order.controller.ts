@@ -3,6 +3,7 @@ const responseHelper = require("../../helpers/response.helper");
 const mongoose = require("mongoose");
 const Joi = require("joi");
 const bookingHelper = require("../../helpers/booking.helper");
+const refundPolicy = require("../../helpers/refund-policy.helper");
 const {
   pick,
   pagination,
@@ -193,8 +194,21 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       }
       if(data.status === "cancel" && order.status !== "cancel") {
         await bookingHelper.release(order, session);
+        const assessment = refundPolicy.assess(order);
+        if(assessment.refundAmount > 0) {
+          const { Refund } = require("../../models/operations.model");
+          const existingRefund = await Refund.findOne({ orderId: order.id }).session(session);
+          if(!existingRefund) {
+            await Refund.create([{
+              orderId: order.id,
+              amount: assessment.refundAmount,
+              reason: "Hủy đơn do điều hành",
+              updatedBy: req.account.id
+            }], { session });
+          }
+        }
       }
-      if(data.status === "cancel" && data.paymentStatus === "paid") {
+      if(data.status === "cancel" && (order.paymentStatus === "paid" || (order.paidAmount || 0) > 0)) {
         order.paymentReview = true;
       }
       const newlyPaid = order.paymentStatus !== "paid" && data.paymentStatus === "paid";

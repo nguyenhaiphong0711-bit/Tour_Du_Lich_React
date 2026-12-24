@@ -203,17 +203,20 @@ test("Đoàn khách không vượt số lượng đã đặt", async () => {
   assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger] })).status, 200);
   assert.equal((await Passenger.findOne()).passengers.length, 1);
 });
-test("Hoàn tiền chỉ cho đơn hủy đã trả và phải có mã đối soát", async () => {
+test("Hoàn tiền dựa trên số thực thu của đơn đã hủy và cần mã đối soát", async () => {
   await placeOrder(payload());
   const order = await Order.findOne();
-  const body = { orderId: order.id, amount: 500000, reason: "Khách hủy" };
+  const body = { orderId: order.id, amount: 600001, reason: "Khách hủy" };
   assert.equal((await admin("post", "operations/refund").send(body)).status, 400);
-  await Order.updateOne({ _id: order.id }, { status: "cancel", paymentStatus: "paid" });
+  await Order.updateOne({ _id: order.id }, { status: "cancel", paymentStatus: "unpaid", paidAmount: 600000 });
+  assert.equal((await admin("post", "operations/refund").send(body)).status, 400);
+  body.amount = 600000;
   assert.equal((await admin("post", "operations/refund").send(body)).status, 200);
   assert.equal((await admin("post", "operations/refund").send(body)).status, 409);
   const refund = await Refund.findOne();
   assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed", reference: "R1" })).status, 409);
-  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "approved" })).status, 200);
+  assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "approved", note: "Đã kiểm tra hồ sơ" })).status, 200);
+  assert.equal((await Refund.findById(refund.id)).note, "Đã kiểm tra hồ sơ");
   assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed" })).status, 400);
   assert.equal((await admin("patch", "operations/refund/" + refund.id).send({ status: "completed", reference: "R1" })).status, 200);
   assert.ok(await Audit.countDocuments() >= 3);

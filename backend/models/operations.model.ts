@@ -20,7 +20,9 @@ const Refund = model("OrderRefund", {
   amount: { type: Number, required: true, min: 1 },
   reason: { type: String, required: true },
   status: { type: String, enum: ["requested", "approved", "completed", "rejected"], default: "requested" },
-  reference: String, updatedBy: String
+  reference: { type: String, trim: true, maxlength: 100 },
+  note: { type: String, trim: true, maxlength: 1000, default: "" },
+  approvedAt: Date, completedAt: Date, updatedBy: String
 });
 const Mail = model("NotificationJob", {
   key: { type: String, required: true, unique: true },

@@ -155,6 +155,7 @@ const Notice = require("../models/customer-notice.model");
 const Departure = require("../models/departure.model");
 const Partner = require("../models/partner.model");
 const Assignment = require("../models/partner-assignment.model");
+const Refund = require("../models/operations.model").Refund;
 const makeCustomer = async () => {
   const customer = await Customer.create({ email: "guest@example.com", fullName: "Khách thử", phone: "0901234567" });
   return { customer, cookie: "customer_token=" + auth.sign(customer) };
@@ -164,6 +165,22 @@ const makeOrder = async customer => booking.create(payload({ paymentMethod: "mon
 });
 const client = (method, path, cookie) => request(app)[method]("/api/v1/travel/" + path).set("Cookie", cookie);
 const adminTravel = (method, path) => request(app)[method]("/api/v1/admin/travel/" + path).set("Cookie", cookie);
+
+test("Khách chỉ xem được hồ sơ hoàn tiền thuộc đơn của mình", async () => {
+  const owner = await makeCustomer();
+  const other = await Customer.create({ email: "other-refund@example.com", fullName: "Khách khác", phone: "0909999999" });
+  const order = await makeOrder(owner.customer);
+  await Order.updateOne({ _id: order.id }, { status: "cancel", paidAmount: 300000 });
+  await Refund.create({ orderId: order.id, amount: 300000, reason: "Hủy tour", status: "approved", note: "Đang xử lý" });
+  const own = await client("get", "refunds", owner.cookie).expect(200);
+  assert.equal(own.body.data.length, 1);
+  assert.equal(own.body.data[0].orderCode, order.code);
+  assert.equal(own.body.data[0].status, "approved");
+  assert.equal(own.body.data[0].note, "Đang xử lý");
+  const otherCookie = "customer_token=" + auth.sign(other);
+  const hidden = await client("get", "refunds", otherCookie).expect(200);
+  assert.deepEqual(hidden.body.data, []);
+});
 
 test("Yêu cầu cần đăng nhập và kiểm tra quyền sở hữu", async () => {
   const first = await makeCustomer();

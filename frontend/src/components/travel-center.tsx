@@ -19,6 +19,19 @@ type Request = {
   amount: number;
   note: string;
   itinerary?: string;
+  orderId?: string;
+};
+type Refund = {
+  id: string;
+  orderId: string;
+  orderCode: string;
+  amount: number;
+  reason: string;
+  status: "requested" | "approved" | "completed" | "rejected";
+  reference?: string;
+  note?: string;
+  createdAt: string;
+  completedAt?: string;
 };
 type Notice = { id: string; title: string; message: string; readAt?: string };
 type Schedule = { id: string; departureDate: string; priceNewAdult: number };
@@ -45,6 +58,7 @@ export default function TravelCenter({
   const router = useRouter();
   const [requests, setRequests] = useState<Request[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [refunds, setRefunds] = useState<Refund[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [kind, setKind] = useState("quote");
   const [orderId, setOrderId] = useState("");
@@ -55,12 +69,14 @@ export default function TravelCenter({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const [r, n] = await Promise.all([
+    const [r, n, f] = await Promise.all([
       api<Request[]>("/travel/requests"),
-      api<Notice[]>("/travel/notices")
+      api<Notice[]>("/travel/notices"),
+      api<Refund[]>("/travel/refunds")
     ]);
     setRequests(r.data || []);
     setNotices(n.data || []);
+    setRefunds(f.data || []);
   }, []);
   useEffect(() => {
     void load().catch((error) => setMessage(error.message));
@@ -230,6 +246,84 @@ export default function TravelCenter({
             </label>
             <button disabled={busy}>Gửi yêu cầu</button>
           </form>
+          {refunds.length > 0 && (
+            <section
+              className="customer-refunds"
+              aria-labelledby="customer-refunds-title"
+            >
+              <div className="customer-refunds-heading">
+                <div>
+                  <span className="customer-refunds-eyebrow">
+                    MINH BẠCH GIAO DỊCH
+                  </span>
+                  <h3 id="customer-refunds-title">Theo dõi hoàn tiền</h3>
+                </div>
+                <span className="customer-refunds-count">
+                  {refunds.length} hồ sơ
+                </span>
+              </div>
+              <div className="customer-refunds-list">
+                {refunds.map((refund) => (
+                  <article
+                    className="customer-refund-card"
+                    key={refund.id}
+                  >
+                    <div className="customer-refund-topline">
+                      <div>
+                        <strong>
+                          Đơn {refund.orderCode || refund.orderId.slice(-8)}
+                        </strong>
+                        <span>{date(refund.createdAt)}</span>
+                      </div>
+                      <span
+                        className={"customer-refund-status is-" + refund.status}
+                      >
+                        {refund.status === "requested"
+                          ? "Đang tiếp nhận"
+                          : refund.status === "approved"
+                            ? "Đã duyệt hoàn"
+                            : refund.status === "completed"
+                              ? "Đã hoàn tiền"
+                              : "Không được duyệt"}
+                      </span>
+                    </div>
+                    <div className="customer-refund-amount">
+                      {money(refund.amount)}
+                    </div>
+                    <p className="customer-refund-reason">{refund.reason}</p>
+                    {refund.note && (
+                      <p className="customer-refund-note">{refund.note}</p>
+                    )}
+                    {refund.status === "completed" && refund.reference && (
+                      <p className="customer-refund-reference">
+                        Mã giao dịch: <strong>{refund.reference}</strong>
+                      </p>
+                    )}
+                    <ol
+                      className="customer-refund-steps"
+                      aria-label="Tiến độ hoàn tiền"
+                    >
+                      <li className="done">Đã ghi nhận</li>
+                      <li
+                        className={
+                          refund.status !== "requested" ? "done" : ""
+                        }
+                      >
+                        Duyệt hồ sơ
+                      </li>
+                      <li
+                        className={
+                          refund.status === "completed" ? "done" : ""
+                        }
+                      >
+                        Chuyển hoàn
+                      </li>
+                    </ol>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
           {requests.map((row) => (
             <article
               className="business-row"
