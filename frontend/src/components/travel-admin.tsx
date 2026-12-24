@@ -26,6 +26,7 @@ type Installment = {
 type Refund = {
   id: string;
   orderId: string;
+  orderCode: string;
   amount: number;
   reason: string;
   status: "requested" | "approved" | "completed" | "rejected";
