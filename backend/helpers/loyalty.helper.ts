@@ -133,7 +133,9 @@ module.exports.release = async (orderId, session) => {
   let orderQuery = Order.findById(orderId).select("paymentStatus paidAmount");
   if(session) orderQuery = orderQuery.session(session);
   const order = await orderQuery;
-  const conditions = [{ reservedOrderId: String(orderId), usedOrderId: "" }];
+  const conditions: Record<string, any>[] = [
+    { reservedOrderId: String(orderId), usedOrderId: "" }
+  ];
   if(order && order.paymentStatus !== "paid" && !(Number(order.paidAmount) > 0)) {
     conditions.push({ usedOrderId: String(orderId), $or: [{ reservedOrderId: "" }, { reservedOrderId: { $exists: false } }] });
   }

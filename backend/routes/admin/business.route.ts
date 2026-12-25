@@ -60,7 +60,10 @@ router.get("/loyalty", async (req, res) => {
   ]);
   const customerIds = [...new Set(vouchers.map(item => item.customerId).filter(Boolean))];
   const customers = await Customer.find({ _id: { $in: customerIds } }).select("fullName email").lean();
-  const customerById = new Map(customers.map(item => [String(item._id), item]));
+  const customerById = new Map<string, { fullName?: string; email?: string }>();
+  for(const item of customers as Array<{ _id: unknown; fullName?: string; email?: string }>) {
+    customerById.set(String(item._id), item);
+  }
   const now = new Date();
   const rows = vouchers.map(item => {
     const customer = customerById.get(String(item.customerId));
