@@ -213,17 +213,26 @@ router.patch("/profile", async (req, res) => {
 router.post("/voucher", async (req, res) => {
   try {
     const voucher = await mongoose.connection.transaction(async session => {
-      // Ghi vào hồ sơ để các yêu cầu đổi điểm đồng thời không cùng thành công.
-      const customer = await Customer.findByIdAndUpdate(res.locals.customer.id,
-        { $inc: { pointsSpent: 100 } }, { new: true, session });
-      const balance = await loyalty.balance(customer, session);
-      if(balance.earned < balance.spent) {
-        throw new Error("Bạn cần ít nhất 100 điểm khả dụng.");
+      const policy = await loyalty.getPolicy(session);
+      if(!policy.active) throw new Error("Chương trình điểm thưởng đang tạm dừng.");
+      const customerBefore = await Customer.findById(res.locals.customer.id).session(session);
+      if(!customerBefore) throw new Error("Không tìm thấy tài khoản khách hàng.");
+      const balance = await loyalty.balance(customerBefore, session);
+      if(balance.available < policy.redemptionPoints) {
+        throw new Error("Bạn chưa đủ điểm khả dụng để đổi voucher.");
       }
+      const customer = await Customer.findByIdAndUpdate(
+        res.locals.customer.id,
+        { $inc: { pointsSpent: policy.redemptionPoints } },
+        { new: true, session }
+      );
       const rows = await Voucher.create([{
         code: "LOY-" + crypto.randomBytes(8).toString("hex").toUpperCase(),
-        customerId: customer.id, percent: 5, maxDiscount: 500000,
-        expiresAt: new Date(Date.now() + 30 * 86400000)
+        customerId: customer.id,
+        pointsCost: policy.redemptionPoints,
+        percent: policy.voucherPercent,
+        maxDiscount: policy.voucherMaxDiscount,
+        expiresAt: new Date(Date.now() + policy.voucherValidityDays * 86400000)
       }], { session });
       return rows[0];
     });

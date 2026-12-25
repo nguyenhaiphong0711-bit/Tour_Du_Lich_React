@@ -87,6 +87,7 @@ const schema = new mongoose.Schema({
   couponCode: String,
   paymentPlan: { type: String, enum: ["full", "deposit"], default: "full" },
   paidAmount: { type: Number, min: 0, default: 0 },
+  rewardPointsPerVnd: { type: Number, min: 0 },
   balanceDueAt: Date,
   paymentMethod: {
     type: String,

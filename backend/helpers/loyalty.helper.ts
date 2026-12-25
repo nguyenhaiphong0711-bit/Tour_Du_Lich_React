@@ -1,7 +1,17 @@
 export {};
 const Order = require("../models/order.model");
 const Voucher = require("../models/customer-voucher.model");
+const LoyaltyPolicy = require("../models/loyalty-policy.model");
 const { Refund } = require("../models/operations.model");
+
+const DEFAULT_POLICY = {
+  active: true,
+  pointsPerVnd: 10000,
+  redemptionPoints: 100,
+  voucherPercent: 5,
+  voucherMaxDiscount: 500000,
+  voucherValidityDays: 30
+};
 
 const paidAmountAfterRefund = (order, refundedAmount = 0) => {
   const total = Math.max(0, Number(order.total) || 0);
@@ -11,16 +21,9 @@ const paidAmountAfterRefund = (order, refundedAmount = 0) => {
 };
 
 const completedRefunds = async (orderIds, session) => {
-  if(!orderIds.length) {
-    return new Map();
-  }
-  let query = Refund.find({
-    orderId: { $in: orderIds },
-    status: "completed"
-  }).select("orderId amount");
-  if(session) {
-    query = query.session(session);
-  }
+  if(!orderIds.length) return new Map();
+  let query = Refund.find({ orderId: { $in: orderIds }, status: "completed" }).select("orderId amount");
+  if(session) query = query.session(session);
   const refunds = await query.lean();
   const totals = new Map();
   for(const refund of refunds) {
@@ -30,51 +33,54 @@ const completedRefunds = async (orderIds, session) => {
   return totals;
 };
 
-module.exports.pointsForOrder = (order, refundedAmount = 0) =>
-  Math.floor(paidAmountAfterRefund(order, refundedAmount) / 10000);
+module.exports.getPolicy = async session => {
+  let query = LoyaltyPolicy.findOne({ key: "default" });
+  if(session) query = query.session(session);
+  const stored = await query.lean();
+  return { ...DEFAULT_POLICY, ...(stored || {}), id: stored ? String(stored._id) : "" };
+};
 
-module.exports.balance = async (customer, session?) => {
-  const filter = {
-    customerId: customer.id,
-    paymentStatus: "paid",
-    status: "done",
-    deleted: false
-  };
-  let query = Order.find(filter).select("total paidAmount");
-  if(session) {
-    query = query.session(session);
+module.exports.pointsForOrder = (order, refundedAmount = 0, rate = 10000) => {
+  const pointsPerVnd = Number(rate);
+  if(!Number.isFinite(pointsPerVnd) || pointsPerVnd <= 0) return 0;
+  return Math.floor(paidAmountAfterRefund(order, refundedAmount) / pointsPerVnd);
+};
+
+const orderRate = (order, policy) => {
+  if(order.rewardPointsPerVnd !== undefined && order.rewardPointsPerVnd !== null) {
+    return Number(order.rewardPointsPerVnd);
   }
-  const orders = await query.lean();
+  return policy.active ? policy.pointsPerVnd : 0;
+};
+
+module.exports.balance = async (customer, session) => {
+  const filter = { customerId: customer.id, paymentStatus: "paid", status: "done", deleted: false };
+  let query = Order.find(filter).select("total paidAmount rewardPointsPerVnd");
+  if(session) query = query.session(session);
+  const [orders, policy] = await Promise.all([query.lean(), module.exports.getPolicy(session)]);
   const refunds = await completedRefunds(orders.map(order => order._id), session);
   const earned = orders.reduce((sum, order) =>
-    sum + module.exports.pointsForOrder(order, refunds.get(String(order._id)) || 0), 0
+    sum + module.exports.pointsForOrder(order, refunds.get(String(order._id)) || 0, orderRate(order, policy)), 0
   );
   const spent = Math.max(0, Number(customer.pointsSpent) || 0);
-  return {
-    earned,
-    spent,
-    available: Math.max(0, earned - spent)
-  };
+  return { earned, spent, available: Math.max(0, earned - spent) };
 };
 
 module.exports.history = async customer => {
-  const [orders, vouchers] = await Promise.all([
-    Order.find({
-      customerId: customer.id,
-      paymentStatus: "paid",
-      status: "done",
-      deleted: false
-    }).select("code total paidAmount updatedAt paidAt createdAt")
+  const [orders, vouchers, policy] = await Promise.all([
+    Order.find({ customerId: customer.id, paymentStatus: "paid", status: "done", deleted: false })
+      .select("code total paidAmount rewardPointsPerVnd updatedAt paidAt createdAt")
       .sort({ updatedAt: -1, _id: -1 }).limit(100).lean(),
     Voucher.find({ customerId: customer.id })
-      .select("code percent maxDiscount expiresAt usedOrderId reservedOrderId createdAt")
-      .sort({ createdAt: -1, _id: -1 }).limit(100).lean()
+      .select("code percent pointsCost maxDiscount expiresAt usedOrderId reservedOrderId createdAt")
+      .sort({ createdAt: -1, _id: -1 }).limit(100).lean(),
+    module.exports.getPolicy()
   ]);
   const refunds = await completedRefunds(orders.map(order => order._id), undefined);
   const earned = orders.map(order => ({
     id: "order:" + String(order._id),
     type: "earned",
-    points: module.exports.pointsForOrder(order, refunds.get(String(order._id)) || 0),
+    points: module.exports.pointsForOrder(order, refunds.get(String(order._id)) || 0, orderRate(order, policy)),
     title: "Điểm từ đơn " + order.code,
     reference: order.code,
     createdAt: order.updatedAt || order.paidAt || order.createdAt
@@ -82,7 +88,7 @@ module.exports.history = async customer => {
   const redeemed = vouchers.map(voucher => ({
     id: "voucher:" + String(voucher._id),
     type: "redeemed",
-    points: -100,
+    points: -Math.max(0, Number(voucher.pointsCost) || 100),
     title: "Đổi điểm lấy voucher " + voucher.code,
     reference: voucher.code,
     createdAt: voucher.createdAt
@@ -92,29 +98,19 @@ module.exports.history = async customer => {
     .slice(0, 100);
 };
 
-module.exports.discount = async (code, customer, total, session?) => {
-  if(!code) {
-    return null;
-  }
+module.exports.discount = async (code, customer, total, session) => {
+  if(!code) return null;
   let query = Voucher.findOne({ code: String(code).toUpperCase() });
-  if(session) {
-    query = query.session(session);
-  }
+  if(session) query = query.session(session);
   const voucher = await query;
-  if(!voucher) {
-    return null;
-  }
+  if(!voucher) return null;
   if(!customer || voucher.customerId !== customer.id || voucher.usedOrderId ||
     voucher.reservedOrderId || voucher.expiresAt <= new Date()) {
     throw new Error("Voucher cá nhân không hợp lệ, đã được giữ chỗ hoặc đã sử dụng.");
   }
-  return {
-    voucher,
-    amount: Math.min(total, voucher.maxDiscount, Math.floor(total * voucher.percent / 100))
-  };
+  return { voucher, amount: Math.min(total, voucher.maxDiscount, Math.floor(total * voucher.percent / 100)) };
 };
 
-// Đơn giữ voucher trong lúc chờ thanh toán; chỉ đánh dấu đã dùng khi thu đủ tiền.
 module.exports.use = async (voucher, orderId, session) => {
   const result = await Voucher.updateOne({
     _id: voucher.id,
@@ -122,42 +118,25 @@ module.exports.use = async (voucher, orderId, session) => {
     $or: [{ reservedOrderId: "" }, { reservedOrderId: { $exists: false } }],
     expiresAt: { $gt: new Date() }
   }, { $set: { reservedOrderId: String(orderId) } }, { session });
-  if(result.modifiedCount !== 1) {
-    throw new Error("Voucher đã được dùng hoặc đang được giữ cho đơn khác.");
-  }
+  if(result.modifiedCount !== 1) throw new Error("Voucher đã được dùng hoặc đang được giữ cho đơn khác.");
 };
 
 module.exports.commit = async (orderId, session) => {
   const result = await Voucher.updateOne({
     reservedOrderId: String(orderId),
     usedOrderId: ""
-  }, {
-    $set: { usedOrderId: String(orderId), reservedOrderId: "" }
-  }, { session });
+  }, { $set: { usedOrderId: String(orderId), reservedOrderId: "" } }, { session });
   return result.modifiedCount === 1;
 };
 
 module.exports.release = async (orderId, session) => {
   let orderQuery = Order.findById(orderId).select("paymentStatus paidAmount");
-  if(session) {
-    orderQuery = orderQuery.session(session);
-  }
+  if(session) orderQuery = orderQuery.session(session);
   const order = await orderQuery;
-  const conditions: Record<string, any>[] = [{
-    reservedOrderId: String(orderId),
-    usedOrderId: ""
-  }];
-  // Các voucher được giữ bởi phiên bản cũ được đánh dấu used ngay lúc tạo đơn.
+  const conditions = [{ reservedOrderId: String(orderId), usedOrderId: "" }];
   if(order && order.paymentStatus !== "paid" && !(Number(order.paidAmount) > 0)) {
-    conditions.push({
-      usedOrderId: String(orderId),
-      $or: [{ reservedOrderId: "" }, { reservedOrderId: { $exists: false } }]
-    });
+    conditions.push({ usedOrderId: String(orderId), $or: [{ reservedOrderId: "" }, { reservedOrderId: { $exists: false } }] });
   }
-  const result = await Voucher.updateMany({
-    $or: conditions
-  }, {
-    $set: { reservedOrderId: "", usedOrderId: "" }
-  }, { session });
+  const result = await Voucher.updateMany({ $or: conditions }, { $set: { reservedOrderId: "", usedOrderId: "" } }, { session });
   return result.modifiedCount > 0;
 };

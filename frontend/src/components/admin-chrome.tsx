@@ -12,6 +12,7 @@ const groups = [
     items: [
       ["dashboard", "Tổng quan", "dashboard-view", "grid"],
       ["business/list", "Đối tác và tài chính", "business-manage", "wallet"],
+      ["business/loyalty", "Điểm thưởng và voucher", "business-manage", "ticket"],
       ["operations/list", "Vận hành và CRM", "operations-manage", "orders"],
       ["travel/list", "Yêu cầu và báo giá", "operations-manage", "orders"],
       ["guide/list", "Đoàn hướng dẫn viên", "guide-serve", "ticket"],

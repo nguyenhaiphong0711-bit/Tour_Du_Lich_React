@@ -356,3 +356,71 @@
 .original-admin .branding-preview-frame [hidden] {
   display: none;
 }
+
+
+/* Loyalty policy and issued voucher administration */
+.original-admin .loyalty-admin { display:grid; gap:22px; }
+.original-admin .loyalty-admin-intro { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.original-admin .loyalty-eyebrow { color:#6b5ce7; font-size:11px; font-weight:800; letter-spacing:.1em; }
+.original-admin .loyalty-admin-intro h2 { margin:7px 0 5px; color:#172033; font-size:25px; }
+.original-admin .loyalty-admin-intro p,.original-admin .loyalty-card-heading p { margin:0; color:#7b8495; }
+.original-admin .loyalty-status { display:inline-flex; align-items:center; gap:8px; padding:9px 13px; border:1px solid #f0d7b4; border-radius:999px; color:#945800; background:#fff8eb; font-size:13px; font-weight:700; white-space:nowrap; }
+.original-admin .loyalty-status span { width:8px; height:8px; border-radius:50%; background:#d48a12; }
+.original-admin .loyalty-status.is-active { color:#087b55; border-color:#bce8d6; background:#effbf6; }
+.original-admin .loyalty-status.is-active span { background:#16a36f; }
+.original-admin .loyalty-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.original-admin .loyalty-metric,.original-admin .loyalty-policy-card,.original-admin .loyalty-vouchers,.original-admin .loyalty-guidance { min-width:0; padding:20px; border:1px solid #e7eaf0; border-radius:14px; background:#fff; box-shadow:0 4px 18px rgba(24,34,54,.035); }
+.original-admin .loyalty-metric { display:grid; gap:12px; }
+.original-admin .loyalty-metric span { color:#788193; font-size:13px; }
+.original-admin .loyalty-metric strong { color:#1c2740; font-size:26px; }
+.original-admin .loyalty-card-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.original-admin .loyalty-card-heading h3 { margin:0 0 5px; color:#1d2942; font-size:18px; }
+.original-admin .loyalty-card-heading p { font-size:13px; }
+.original-admin .loyalty-switch { display:flex; align-items:center; gap:9px; color:#485368; font-size:13px; font-weight:700; }
+.original-admin .loyalty-switch input { width:18px; height:18px; accent-color:#5b4ce2; }
+.original-admin .loyalty-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.original-admin .loyalty-fields label { display:grid; gap:8px; color:#556075; font-size:13px; font-weight:650; }
+.original-admin .loyalty-fields input { min-width:0; width:100%; height:43px; padding:0 12px; border:1px solid #dce1e9; border-radius:9px; color:#1d293e; background:#fff; outline:none; }
+.original-admin .loyalty-fields input:focus { border-color:#7669ea; box-shadow:0 0 0 3px rgba(91,76,226,.1); }
+.original-admin .loyalty-input-suffix { display:flex; align-items:center; gap:9px; }
+.original-admin .loyalty-input-suffix > span { color:#8a92a1; font-size:12px; font-weight:500; }
+.original-admin .loyalty-preview { display:grid; gap:6px; margin-top:18px; padding:14px 16px; border:1px solid #e3e1ff; border-radius:10px; background:#f8f7ff; color:#4d4a73; font-size:13px; }
+.original-admin .loyalty-preview strong { color:#493bbd; }
+.original-admin .loyalty-feedback { margin:14px 0 0; color:#087b55; }
+.original-admin .loyalty-feedback.is-error { color:#b42318; }
+.original-admin .loyalty-form-actions { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:18px; padding-top:16px; border-top:1px solid #eef0f4; }
+.original-admin .loyalty-form-actions > span { color:#8a92a1; font-size:12px; }
+.original-admin .loyalty-form-actions button { min-height:42px; padding:0 18px; border:0; border-radius:9px; color:#fff; background:#5648df; font-weight:700; cursor:pointer; }
+.original-admin .loyalty-form-actions button:disabled { opacity:.65; cursor:wait; }
+.original-admin .loyalty-empty { padding:30px; border:1px dashed #dce1e9; border-radius:10px; color:#7d8797; text-align:center; }
+.original-admin .loyalty-table-wrap { overflow:auto; }
+.original-admin .loyalty-table-wrap table { width:100%; min-width:820px; border-collapse:collapse; text-align:left; }
+.original-admin .loyalty-table-wrap th,.original-admin .loyalty-table-wrap td { padding:13px 12px; border-bottom:1px solid #eef0f4; vertical-align:middle; font-size:13px; }
+.original-admin .loyalty-table-wrap th { color:#7a8495; background:#fafbfc; font-weight:650; }
+.original-admin .loyalty-table-wrap td strong,.original-admin .loyalty-table-wrap td small { display:block; }
+.original-admin .loyalty-table-wrap td small { margin-top:4px; color:#8790a0; }
+.original-admin .loyalty-voucher-state { display:inline-block; padding:5px 9px; border-radius:999px; color:#087b55; background:#ecfaf4; font-size:11px; font-weight:700; white-space:nowrap; }
+.original-admin .loyalty-voucher-state.reserved { color:#a15c00; background:#fff5e4; }
+.original-admin .loyalty-voucher-state.used,.original-admin .loyalty-voucher-state.expired { color:#687386; background:#f0f2f5; }
+.original-admin .loyalty-guidance { padding:16px 19px; border-color:#e8e6ff; background:#faf9ff; color:#666f82; font-size:13px; }
+.original-admin .loyalty-guidance strong { color:#4739b5; }
+.original-admin .loyalty-guidance p { margin:7px 0 0; }
+@media (max-width:850px) {
+  .original-admin .loyalty-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .original-admin .loyalty-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:560px) {
+  .original-admin .loyalty-admin-intro,.original-admin .loyalty-card-heading,.original-admin .loyalty-form-actions { align-items:flex-start; flex-direction:column; }
+  .original-admin .loyalty-metrics { gap:9px; }
+  .original-admin .loyalty-metric,.original-admin .loyalty-policy-card,.original-admin .loyalty-vouchers { padding:15px; }
+  .original-admin .loyalty-fields { grid-template-columns:1fr; }
+  .original-admin .loyalty-form-actions button { width:100%; }
+}
+
+.original-admin .loyalty-history-list { display:grid; }
+.original-admin .loyalty-history-item { display:flex; gap:12px; padding:13px 0; border-bottom:1px solid #eef0f4; }
+.original-admin .loyalty-history-item:last-child { border-bottom:0; }
+.original-admin .loyalty-history-dot { flex:0 0 9px; width:9px; height:9px; margin:5px 0 0 2px; border-radius:50%; background:#6b5ce7; box-shadow:0 0 0 4px #eeecff; }
+.original-admin .loyalty-history-item strong { color:#29344b; font-size:13px; }
+.original-admin .loyalty-history-item p { margin:5px 0; color:#6f7889; font-size:12px; }
+.original-admin .loyalty-history-item small { color:#9098a6; font-size:11px; }

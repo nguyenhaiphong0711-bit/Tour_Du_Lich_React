@@ -497,3 +497,117 @@ test("Voucher được giữ khi chờ thanh toán, chỉ dùng sau khi thu ti�
   assert.equal(savedVoucher.reservedOrderId, "");
   assert.equal((await loyalty.discount(releasedVoucher.code, customer, 200000)).amount, 10000);
 });
+
+
+test("Admin cấu hình được chính sách điểm và voucher, bảo toàn điểm lịch sử và giới hạn quyền", async () => {
+  const customer = await Customer.create({
+    email: "loyalty-policy@example.com",
+    fullName: "Khách chính sách",
+    pointsSpent: 0
+  });
+  const customerCookie = customerToken(customer);
+  const oldOrder = await Order.create({
+    code: "LOYALTY-OLD-ORDER",
+    customerId: customer.id,
+    fullName: customer.fullName,
+    phone: "0901234567",
+    items: [],
+    total: 100000,
+    paidAmount: 100000,
+    paymentMethod: "vnpay",
+    paymentStatus: "paid",
+    status: "done"
+  });
+
+  const configured = await admin("patch", "loyalty").send({
+    active: true,
+    pointsPerVnd: 20000,
+    redemptionPoints: 10,
+    voucherPercent: 12,
+    voucherMaxDiscount: 250000,
+    voucherValidityDays: 14
+  }).expect(200);
+  assert.equal(configured.body.data.policy.pointsPerVnd, 20000);
+  assert.equal((await Order.findById(oldOrder.id)).rewardPointsPerVnd, 10000);
+
+  await Order.create({
+    code: "LOYALTY-NEW-ORDER",
+    customerId: customer.id,
+    fullName: customer.fullName,
+    phone: "0901234567",
+    items: [],
+    total: 200000,
+    paidAmount: 200000,
+    rewardPointsPerVnd: 20000,
+    paymentMethod: "vnpay",
+    paymentStatus: "paid",
+    status: "done"
+  });
+  const beforeRedeem = await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200);
+  assert.equal(beforeRedeem.body.data.balance.earned, 20);
+  assert.equal(beforeRedeem.body.data.balance.available, 20);
+
+  const redeemed = await request(app).post("/api/v1/customer/voucher")
+    .set("Cookie", customerCookie).send({}).expect(200);
+  assert.equal(redeemed.body.data.pointsCost, 10);
+  assert.equal(redeemed.body.data.percent, 12);
+  assert.equal(redeemed.body.data.maxDiscount, 250000);
+  assert.ok(redeemed.body.data.expiresAt);
+  const afterRedeem = await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200);
+  assert.equal(afterRedeem.body.data.balance.available, 10);
+
+  const pausedPolicy = {
+    active: false,
+    pointsPerVnd: 20000,
+    redemptionPoints: 10,
+    voucherPercent: 12,
+    voucherMaxDiscount: 250000,
+    voucherValidityDays: 14
+  };
+  await admin("patch", "loyalty").send(pausedPolicy).expect(200);
+  const pausedOrder = await Order.create({
+    code: "LOYALTY-PAUSED-ORDER",
+    customerId: customer.id,
+    fullName: customer.fullName,
+    phone: "0901234567",
+    items: [],
+    total: 600000,
+    paidAmount: 600000,
+    paymentMethod: "vnpay",
+    paymentStatus: "paid",
+    status: "done"
+  });
+  const pausedBalance = await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200);
+  assert.equal(pausedBalance.body.data.balance.earned, 20);
+  await admin("patch", "loyalty").send({ ...pausedPolicy, active: true }).expect(200);
+  assert.equal((await Order.findById(pausedOrder.id)).rewardPointsPerVnd, 0);
+  const resumedBalance = await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200);
+  assert.equal(resumedBalance.body.data.balance.earned, 20);
+
+  await admin("patch", "loyalty").send({
+    active: true,
+    pointsPerVnd: 100,
+    redemptionPoints: 10,
+    voucherPercent: 12,
+    voucherMaxDiscount: 250000,
+    voucherValidityDays: 14
+  }).expect(400);
+
+  const viewerRole = await Role.create({ name: "Chỉ xem", permissions: [] });
+  const viewer = await Account.create({
+    fullName: "Viewer",
+    email: "loyalty-viewer@example.com",
+    password: await bcrypt.hash("Admin123!", 4),
+    status: "active",
+    role: viewerRole.id
+  });
+  const denied = await request(app).get("/api/v1/admin/business/loyalty")
+    .set("Cookie", token(viewer)).expect(403);
+  assert.equal(denied.body.code, "error");
+  await request(app).patch("/api/v1/admin/business/loyalty")
+    .set("Cookie", token(viewer)).send(pausedPolicy).expect(403);
+});

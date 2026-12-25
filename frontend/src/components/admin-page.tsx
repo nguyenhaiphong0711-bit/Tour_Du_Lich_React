@@ -11,6 +11,7 @@ import TravelAdmin from "./travel-admin";
 import GuidePortal from "./guide-portal";
 import ContactLinksForm from "./contact-links-form";
 import BusinessManagement from "./business-management";
+import LoyaltyAdmin from "./loyalty-admin";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
 import Icon from "./icon";
@@ -121,6 +122,10 @@ export default function AdminPage({ path }: { path: string }) {
       "Xử lý đổi lịch, hủy và tour theo yêu cầu."
     ],
     "guide/list": ["Đoàn hướng dẫn viên", "Danh sách khách và check-in vé."],
+    "business/loyalty": [
+      "Điểm thưởng và voucher",
+      "Điều chỉnh chính sách tích điểm, đổi voucher và xem lịch sử phát hành."
+    ],
     "business/list": [
       "Đối tác và tài chính",
       "Quản lý dịch vụ, chi phí và lợi nhuận tour."
@@ -356,6 +361,9 @@ export default function AdminPage({ path }: { path: string }) {
                 }
                 refresh={(message) => void load(message)}
               />
+            )}
+            {path === "business/loyalty" && (
+              <LoyaltyAdmin initial={data} refresh={(message) => void load(message)} />
             )}
             {path === "business/list" && (
               <BusinessManagement

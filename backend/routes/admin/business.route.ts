@@ -7,6 +7,11 @@ const Expense = require("../../models/tour-expense.model");
 const Assignment = require("../../models/partner-assignment.model");
 const Tour = require("../../models/tour.model");
 const Departure = require("../../models/departure.model");
+const Order = require("../../models/order.model");
+const LoyaltyPolicy = require("../../models/loyalty-policy.model");
+const Voucher = require("../../models/customer-voucher.model");
+const Customer = require("../../models/customer-account.model");
+const loyalty = require("../../helpers/loyalty.helper");
 const finance = require("../../helpers/finance.helper");
 const { contextDto } = require("../../src/helpers/dto");
 const operations = require("../../helpers/operations.helper");
@@ -47,6 +52,89 @@ const expenseSchema = Joi.object({
 });
 
 router.use("/payables", require("./payable.route"));
+
+router.get("/loyalty", async (req, res) => {
+  const [policy, vouchers] = await Promise.all([
+    loyalty.getPolicy(),
+    Voucher.find({}).sort({ createdAt: -1, _id: -1 }).limit(500).lean()
+  ]);
+  const customerIds = [...new Set(vouchers.map(item => item.customerId).filter(Boolean))];
+  const customers = await Customer.find({ _id: { $in: customerIds } }).select("fullName email").lean();
+  const customerById = new Map(customers.map(item => [String(item._id), item]));
+  const now = new Date();
+  const rows = vouchers.map(item => {
+    const customer = customerById.get(String(item.customerId));
+    const status = item.usedOrderId ? "used"
+      : item.reservedOrderId ? "reserved"
+      : item.expiresAt <= now ? "expired" : "available";
+    return {
+      ...item,
+      id: String(item._id),
+      customerName: customer?.fullName || "Khách hàng",
+      customerEmail: customer?.email || "",
+      status
+    };
+  });
+  const stats = {
+    total: rows.length,
+    available: rows.filter(item => item.status === "available").length,
+    reserved: rows.filter(item => item.status === "reserved").length,
+    used: rows.filter(item => item.status === "used").length,
+    expired: rows.filter(item => item.status === "expired").length
+  };
+  ok(res, { ...contextDto(res.locals), policy, vouchers: rows, stats });
+});
+
+router.patch("/loyalty", async (req, res) => {
+  const schema = Joi.object({
+    active: Joi.boolean().required(),
+    pointsPerVnd: Joi.number().integer().min(1000).max(100000000).required(),
+    redemptionPoints: Joi.number().integer().min(10).max(100000).required(),
+    voucherPercent: Joi.number().integer().min(1).max(50).required(),
+    voucherMaxDiscount: Joi.number().integer().min(10000).max(100000000).required(),
+    voucherValidityDays: Joi.number().integer().min(1).max(365).required()
+  });
+  const { error, value } = schema.validate(req.body, { abortEarly: false });
+  if(error) return fail(res, "Cấu hình điểm thưởng hoặc voucher không hợp lệ.");
+
+  try {
+    const policy = await mongoose.connection.transaction(async session => {
+      const current = await loyalty.getPolicy(session);
+      const rate = current.active ? current.pointsPerVnd : 0;
+      // Cố định chính sách của các đơn đã hoàn tất trước khi đổi cấu hình.
+      await Order.updateMany({
+        paymentStatus: "paid",
+        status: "done",
+        deleted: false,
+        rewardPointsPerVnd: { $exists: false }
+      }, { $set: { rewardPointsPerVnd: rate } }, { session });
+
+      const next = {
+        ...value,
+        history: [
+          ...(current.history || []),
+          { actor: req.account.id, changedAt: new Date(), from: {
+            active: current.active,
+            pointsPerVnd: current.pointsPerVnd,
+            redemptionPoints: current.redemptionPoints,
+            voucherPercent: current.voucherPercent,
+            voucherMaxDiscount: current.voucherMaxDiscount,
+            voucherValidityDays: current.voucherValidityDays
+          }, to: value }
+        ].slice(-100)
+      };
+      return LoyaltyPolicy.findOneAndUpdate(
+        { key: "default" },
+        { $set: next, $setOnInsert: { key: "default" } },
+        { upsert: true, new: true, runValidators: true, session }
+      );
+    });
+    await operations.audit("loyalty.policy.updated", req.account.id, policy.id);
+    ok(res, { policy });
+  } catch(error) {
+    return fail(res, "Không lưu được cấu hình điểm thưởng. Vui lòng thử lại.");
+  }
+});
 
 router.get("/list", async (req, res) => {
   const [partners, expenses, tours, departures, assignments] = await Promise.all([
