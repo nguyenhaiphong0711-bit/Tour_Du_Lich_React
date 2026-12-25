@@ -52,6 +52,8 @@ const payload = (overrides = {}) => ({
 });
 const token = (user) =>
   `token=${jwt.sign({ id: user.id, email: user.email, tokenVersion: user.tokenVersion || 0, purpose: "login" }, process.env.JWT_SECRET)}`;
+const customerToken = customer =>
+  `customer_token=${jwt.sign({ id: customer.id, version: customer.tokenVersion || 0, purpose: "customer" }, process.env.JWT_SECRET)}`;
 
 before(async () => {
   dbPath = require("node:fs")
@@ -203,7 +205,7 @@ test("Đăng ký và đăng nhập dùng OTP đúng mục đích, từ chối em
 });
 test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
   const ownerCustomer = await Customer.create({ email: "owner@example.com", fullName: "Khách kiểm thử" });
-  const owner = token(ownerCustomer);
+  const owner = customerToken(ownerCustomer);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(payload()).expect(200);
   await Order.updateOne({}, { paymentStatus: "paid", paidAmount: 1000000, status: "done" });
   const me = (await request(app).get("/api/v1/customer/me").set("Cookie", owner)).body.data;
@@ -356,7 +358,7 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
 
 test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {
   const customer = await Customer.create({ email: "rewards@example.com", fullName: "Khách tích điểm" });
-  const customerCookie = token(customer);
+  const customerCookie = customerToken(customer);
   const completed = await Order.create({
     code: "REWARD-DONE-001",
     customerId: customer.id,
