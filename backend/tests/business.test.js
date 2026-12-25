@@ -499,6 +499,73 @@ test("Voucher được giữ khi chờ thanh toán, chỉ dùng sau khi thu ti�
 });
 
 
+test("Đặt tour qua API giữ voucher, tính đúng giảm giá và chỉ quyết toán voucher một lần", async () => {
+  const customer = await Customer.create({
+    email: "voucher-api@example.com",
+    fullName: "Khách đặt tour bằng voucher"
+  });
+  const customerCookie = customerToken(customer);
+  const voucher = await Voucher.create({
+    code: "LOY-API-BOOKING-001",
+    customerId: customer.id,
+    percent: 5,
+    maxDiscount: 500000,
+    expiresAt: new Date(Date.now() + 86400000)
+  });
+
+  const created = await request(app)
+    .post("/api/v1/order/create")
+    .set("Cookie", customerCookie)
+    .send(payload({ couponCode: voucher.code }))
+    .expect(200);
+  const order = await Order.findOne({ code: created.body.orderCode });
+  assert.ok(order);
+  assert.equal(order.subTotal, 1000000);
+  assert.equal(order.discount, 50000);
+  assert.equal(order.total, 950000);
+
+  let savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.reservedOrderId, order.id);
+  assert.equal(savedVoucher.usedOrderId, "");
+
+  await request(app)
+    .post("/api/v1/order/create")
+    .set("Cookie", customerCookie)
+    .send(payload({ couponCode: voucher.code }))
+    .expect(400);
+  savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.reservedOrderId, order.id);
+
+  const paymentRecord = await Payment.create({
+    reference: "VOUCHER-API-PAYMENT-001",
+    orderId: order.id,
+    provider: "vnpay",
+    amount: order.total
+  });
+  const settled = await payment.settle(
+    "vnpay",
+    paymentRecord.reference,
+    order.total,
+    true,
+    "TX-VOUCHER-API-001"
+  );
+  assert.equal(settled.code, "00");
+  savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.reservedOrderId, "");
+  assert.equal(savedVoucher.usedOrderId, order.id);
+
+  const duplicate = await payment.settle(
+    "vnpay",
+    paymentRecord.reference,
+    order.total,
+    true,
+    "TX-VOUCHER-API-001"
+  );
+  assert.equal(duplicate.code, "02");
+  savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.usedOrderId, order.id);
+});
+
 test("Admin cấu hình được chính sách điểm và voucher, bảo toàn điểm lịch sử và giới hạn quyền", async () => {
   const customer = await Customer.create({
     email: "loyalty-policy@example.com",
