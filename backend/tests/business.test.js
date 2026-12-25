@@ -349,3 +349,146 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
   assert.match(csv.text, /REC-OVER-001/);
   assert.doesNotMatch(csv.text, /REC-SOON-002/);
 });
+
+
+test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {
+  const customerCookie = await login("rewards@example.com");
+  const customer = await Customer.findOne({ email: "rewards@example.com" });
+  const completed = await Order.create({
+    code: "REWARD-DONE-001",
+    customerId: customer.id,
+    fullName: "Khách tích điểm",
+    phone: "0901234567",
+    items: [],
+    total: 1250000,
+    paidAmount: 1100000,
+    paymentMethod: "bank",
+    paymentStatus: "paid",
+    status: "done"
+  });
+  const Refund = require("../models/operations.model").Refund;
+  await Refund.create({
+    orderId: completed.id,
+    amount: 100000,
+    reason: "Hoàn một phần theo yêu cầu",
+    status: "completed",
+    completedAt: new Date(),
+    reference: "REF-REWARD-001"
+  });
+  await Order.create({
+    code: "REWARD-INITIAL-002",
+    customerId: customer.id,
+    fullName: "Khách tích điểm",
+    phone: "0901234567",
+    items: [],
+    total: 9000000,
+    paidAmount: 9000000,
+    paymentMethod: "bank",
+    paymentStatus: "paid",
+    status: "initial"
+  });
+  await Order.create({
+    code: "REWARD-UNPAID-003",
+    customerId: customer.id,
+    fullName: "Khách tích điểm",
+    phone: "0901234567",
+    items: [],
+    total: 5000000,
+    paymentStatus: "unpaid",
+    status: "done"
+  });
+
+  const beforeRedeem = (await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200)).body.data;
+  assert.equal(beforeRedeem.balance.earned, 100);
+  assert.equal(beforeRedeem.balance.spent, 0);
+  assert.equal(beforeRedeem.rewardHistory.find(item => item.reference === completed.code).points, 100);
+
+  const response = await request(app).post("/api/v1/customer/voucher")
+    .set("Cookie", customerCookie).send({}).expect(200);
+  assert.equal(response.body.data.percent, 5);
+  assert.equal(response.body.data.maxDiscount, 500000);
+  assert.equal(response.body.data.reservedOrderId, "");
+  const afterRedeem = (await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200)).body.data;
+  assert.equal(afterRedeem.balance.spent, 100);
+  assert.equal(afterRedeem.balance.available, 0);
+  assert.equal(afterRedeem.rewardHistory.find(item => item.type === "redeemed").points, -100);
+  await request(app).post("/api/v1/customer/voucher")
+    .set("Cookie", customerCookie).send({}).expect(400);
+});
+
+test("Voucher được giữ khi chờ thanh toán, chỉ dùng sau khi thu tiền và được nhả khi đơn hủy", async () => {
+  const customerCookie = await login("voucher-lifecycle@example.com");
+  const customer = await Customer.findOne({ email: "voucher-lifecycle@example.com" });
+  const voucher = await Voucher.create({
+    code: "LOY-LIFECYCLE-001",
+    customerId: customer.id,
+    percent: 5,
+    maxDiscount: 500000,
+    expiresAt: new Date(Date.now() + 86400000)
+  });
+  const order = await Order.create({
+    code: "VOUCHER-PAYMENT-001",
+    customerId: customer.id,
+    fullName: "Khách voucher",
+    phone: "0901234567",
+    items: [],
+    total: 200000,
+    paymentMethod: "vnpay",
+    paymentStatus: "unpaid",
+    status: "initial"
+  });
+  const loyalty = require("../helpers/loyalty.helper");
+  await mongoose.connection.transaction(session => loyalty.use(voucher, order.id, session));
+  let savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.reservedOrderId, order.id);
+  assert.equal(savedVoucher.usedOrderId, "");
+  await assert.rejects(
+    () => loyalty.discount(voucher.code, customer, 200000),
+    /giữ chỗ/
+  );
+
+  await Payment.create({
+    reference: "VOUCHER-PAYMENT-REF-001",
+    orderId: order.id,
+    provider: "vnpay",
+    amount: 200000
+  });
+  const payment = require("../helpers/payment.helper");
+  const settled = await payment.settle(
+    "vnpay", "VOUCHER-PAYMENT-REF-001", 200000, true, "TX-LOYALTY-001"
+  );
+  assert.equal(settled.code, "00");
+  savedVoucher = await Voucher.findById(voucher.id);
+  assert.equal(savedVoucher.reservedOrderId, "");
+  assert.equal(savedVoucher.usedOrderId, order.id);
+  await assert.rejects(
+    () => loyalty.discount(voucher.code, customer, 200000),
+    /đã được giữ/
+  );
+
+  const releasedVoucher = await Voucher.create({
+    code: "LOY-LIFECYCLE-002",
+    customerId: customer.id,
+    percent: 5,
+    maxDiscount: 500000,
+    expiresAt: new Date(Date.now() + 86400000)
+  });
+  const cancelledOrder = await Order.create({
+    code: "VOUCHER-CANCELLED-002",
+    customerId: customer.id,
+    fullName: "Khách voucher",
+    phone: "0901234567",
+    items: [],
+    total: 200000,
+    paymentMethod: "vnpay",
+    paymentStatus: "unpaid",
+    status: "cancel"
+  });
+  await mongoose.connection.transaction(session => loyalty.use(releasedVoucher, cancelledOrder.id, session));
+  await mongoose.connection.transaction(session => loyalty.release(cancelledOrder.id, session));
+  savedVoucher = await Voucher.findById(releasedVoucher.id);
+  assert.equal(savedVoucher.reservedOrderId, "");
+  assert.equal((await loyalty.discount(releasedVoucher.code, customer, 200000)).amount, 10000);
+});

@@ -105,6 +105,12 @@ module.exports.settle = async (provider, reference, amount, success, transaction
         order.paidAttempt = order.paidAttempt || payment.reference;
       }
       await order.save({ session });
+      const loyalty = require("./loyalty.helper");
+      if(order.status === "cancel") {
+        await loyalty.release(order.id, session);
+      } else if(order.paymentStatus === "paid") {
+        await loyalty.commit(order.id, session);
+      }
       const operations = require("./operations.helper");
       await operations.audit("payment.settled", provider, order.id, payment.reference, session);
       if(order.status !== "cancel" && order.paymentStatus === "paid") {

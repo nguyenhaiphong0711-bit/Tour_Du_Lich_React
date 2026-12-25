@@ -223,6 +223,12 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
         updatedBy: req.account.id
       });
       await order.save({ session });
+      const loyalty = require("../../helpers/loyalty.helper");
+      if(order.status === "cancel") {
+        await loyalty.release(order.id, session);
+      } else if(order.paymentStatus === "paid") {
+        await loyalty.commit(order.id, session);
+      }
       const operations = require("../../helpers/operations.helper");
       await operations.audit("order.updated", req.account.id, order.id, data.status, session);
       if(data.status === "cancel") {

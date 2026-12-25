@@ -56,3 +56,11 @@
 - Đơn quá hạn dựa trên hạn thanh toán đã qua; nhóm sắp đến hạn là hạn trong 7 ngày tiếp theo.
 - Lọc theo trạng thái thanh toán và tìm theo mã đơn, tên khách hoặc số điện thoại phải áp dụng nhất quán cho danh sách và tệp CSV.
 - Lịch sử giao dịch chỉ đọc từ các bản ghi thanh toán đã ghi nhận; màn hình đối soát không sửa/xóa giao dịch.
+
+
+## Điểm thưởng và voucher khách hàng
+- Điểm chỉ phát sinh khi đơn đã thanh toán đủ và chuyến đi được điều hành đánh dấu hoàn thành.
+- Số điểm của mỗi đơn là phần nguyên của số tiền thực thu sau các khoản hoàn tiền đã hoàn tất, chia cho 10.000 đồng. Đơn chưa thanh toán đủ, chưa hoàn thành hoặc đã hủy không tích điểm.
+- Mỗi 100 điểm đổi được một voucher giảm 5%, tối đa 500.000 đồng, có hạn dùng 30 ngày. Mỗi voucher chỉ thuộc một tài khoản và dùng tối đa một lần.
+- Voucher được giữ cho đơn trong lúc chờ thanh toán; chỉ chuyển sang đã dùng khi đơn thu đủ tiền. Nếu đơn bị hủy hoặc hết hạn giữ chỗ trước khi thanh toán, voucher được trả lại tài khoản.
+- Số dư điểm phải được kiểm tra trong giao dịch khi đổi voucher; không cho phép đổi quá số điểm khả dụng.

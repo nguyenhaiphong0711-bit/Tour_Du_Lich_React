@@ -7,7 +7,8 @@ const schema = new mongoose.Schema({
   percent: { type: Number, required: true },
   maxDiscount: { type: Number, required: true },
   expiresAt: { type: Date, required: true },
-  usedOrderId: { type: String, default: "" }
+  usedOrderId: { type: String, default: "" },
+  reservedOrderId: { type: String, default: "", index: true }
 }, { timestamps: true });
 
 module.exports = mongoose.model("CustomerVoucher", schema);

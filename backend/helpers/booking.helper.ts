@@ -194,6 +194,7 @@ module.exports.releaseExpired = async () => {
       await order.save({
         session
       });
+      await require("./loyalty.helper").release(order.id, session);
     });
   }
 };

@@ -1634,3 +1634,28 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 @keyframes customer-account-spin {
   to { transform: rotate(360deg); }
 }
+
+.customer-account-reward-row > strong {
+  flex: 0 0 auto;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.customer-account-reward-row > strong.is-earned {
+  color: #087d58;
+}
+.customer-account-reward-row > strong.is-redeemed {
+  color: #6655c5;
+}
+.customer-account-order-row > div small {
+  display: block;
+  margin-top: 5px;
+  color: #6f7787;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .customer-account-reward-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

@@ -28,8 +28,20 @@ type Order = {
 type Voucher = {
   id: string;
   code: string;
+  percent: number;
+  maxDiscount: number;
   expiresAt: string;
   usedOrderId: string;
+  reservedOrderId?: string;
+};
+
+type RewardActivity = {
+  id: string;
+  type: "earned" | "redeemed";
+  points: number;
+  title: string;
+  reference: string;
+  createdAt: string;
 };
 
 type Account = {
@@ -38,6 +50,7 @@ type Account = {
   orders: Order[];
   orderCount: number;
   vouchers: Voucher[];
+  rewardHistory: RewardActivity[];
 };
 
 export type AccountSection =
@@ -111,7 +124,10 @@ const accountInitial = (name: string) =>
 
 function AccountOverview({ account }: { account: Account }) {
   const availableVouchers = account.vouchers.filter(
-    (voucher) => !voucher.usedOrderId
+    (voucher) =>
+      !voucher.usedOrderId &&
+      !voucher.reservedOrderId &&
+      new Date(voucher.expiresAt).getTime() > Date.now()
   ).length;
 
   return (
@@ -567,7 +583,7 @@ export default function CustomerAccount({
               <li>Theo dõi trạng thái và lịch sử đơn đặt tour.</li>
               <li>Nhận vé điện tử và cập nhật từ điều hành.</li>
               <li>Gửi yêu cầu đổi lịch, hủy tour hoặc tư vấn riêng.</li>
-              <li>Tích điểm từ các đơn hàng đã thanh toán.</li>
+              <li>Tích điểm sau khi đơn hoàn thành và thanh toán đủ.</li>
             </ul>
           </aside>
         </section>
@@ -779,10 +795,59 @@ export default function CustomerAccount({
                           <p>
                             {voucher.usedOrderId
                               ? "Đã sử dụng"
-                              : "Chưa sử dụng"}
+                              : voucher.reservedOrderId
+                                ? "Đang giữ cho đơn chờ thanh toán"
+                                : new Date(voucher.expiresAt).getTime() <=
+                                    Date.now()
+                                  ? "Đã hết hạn"
+                                  : "Còn hiệu lực"}
                           </p>
+                          <small>
+                            Giảm {voucher.percent}% · tối đa{" "}
+                            {money(voucher.maxDiscount)}
+                          </small>
                         </div>
                         <span>Hạn dùng: {voucher.expiresAt.slice(0, 10)}</span>
+                      </article>
+                    ))
+                  )}
+                </section>
+                <section className="customer-account-card">
+                  <div className="customer-account-card-heading">
+                    <div>
+                      <h3>Lịch sử điểm</h3>
+                      <p>
+                        Điểm được cộng sau khi chuyến đi hoàn thành và thanh
+                        toán đủ.
+                      </p>
+                    </div>
+                  </div>
+                  {!account.rewardHistory.length ? (
+                    <p className="customer-account-empty">
+                      Chưa có giao dịch điểm thưởng.
+                    </p>
+                  ) : (
+                    account.rewardHistory.map((activity) => (
+                      <article
+                        className="customer-account-order-row customer-account-reward-row"
+                        key={activity.id}
+                      >
+                        <div>
+                          <strong>{activity.title}</strong>
+                          <p>
+                            {new Date(activity.createdAt).toLocaleDateString(
+                              "vi-VN"
+                            )}
+                          </p>
+                        </div>
+                        <strong
+                          className={
+                            activity.points > 0 ? "is-earned" : "is-redeemed"
+                          }
+                        >
+                          {activity.points > 0 ? "+" : ""}
+                          {activity.points} điểm
+                        </strong>
                       </article>
                     ))
                   )}

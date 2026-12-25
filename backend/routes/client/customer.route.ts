@@ -124,14 +124,18 @@ router.use(async (req, res, next) => {
 router.get("/me", async (req, res) => {
   const customer = res.locals.customer;
   const filter = { customerId: customer.id, deleted: false };
-  const [balance, orders, orderCount, vouchers] = await Promise.all([
+  const [balance, orders, orderCount, vouchers, rewardHistory] = await Promise.all([
     loyalty.balance(customer),
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).limit(20)
       .select("code items total status paymentStatus createdAt"),
     Order.countDocuments(filter),
-    Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100)
+    Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100),
+    loyalty.history(customer)
   ]);
-  res.json({ code: "success", data: { profile: profile(customer), balance, orders, orderCount, vouchers } });
+  res.json({
+    code: "success",
+    data: { profile: profile(customer), balance, orders, orderCount, vouchers, rewardHistory }
+  });
 });
 
 router.get("/payments", async (req, res) => {
