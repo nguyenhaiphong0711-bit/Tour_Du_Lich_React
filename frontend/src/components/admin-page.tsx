@@ -363,7 +363,10 @@ export default function AdminPage({ path }: { path: string }) {
               />
             )}
             {path === "business/loyalty" && (
-              <LoyaltyAdmin initial={data} refresh={(message) => void load(message)} />
+              <LoyaltyAdmin
+                initial={data}
+                refresh={(message) => void load(message)}
+              />
             )}
             {path === "business/list" && (
               <BusinessManagement

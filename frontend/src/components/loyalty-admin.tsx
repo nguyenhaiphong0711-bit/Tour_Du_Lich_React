@@ -56,7 +56,11 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
   });
   const [vouchers] = useState<Voucher[]>((initial.vouchers || []) as Voucher[]);
   const [history, setHistory] = useState<PolicyChange[]>(
-    (((initial.policy || {}) as { history?: PolicyChange[] }).history || []).slice().reverse()
+    (
+      ((initial.policy || {}) as { history?: PolicyChange[] }).history || []
+    )
+      .slice()
+      .reverse()
   );
   const [stats] = useState<Record<string, number>>(
     (initial.stats || {}) as Record<string, number>
@@ -75,15 +79,23 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
     setError("");
     setNotice("");
     try {
-      const result = await api<{ policy: Policy & { history: PolicyChange[] } }>("/admin/business/loyalty", {
+      const result = await api<{
+        policy: Policy & { history: PolicyChange[] };
+      }>("/admin/business/loyalty", {
         method: "PATCH",
         body: JSON.stringify(policy)
       });
-      setHistory((result.data?.policy.history || []).slice().reverse());
-      setNotice("Đã lưu chính sách. Các đơn hoàn tất trước đó được giữ nguyên cách tính điểm.");
+      setHistory(
+        (result.data?.policy.history || []).slice().reverse()
+      );
+      setNotice(
+        "Đã lưu chính sách. Các đơn hoàn tất trước đó được giữ nguyên cách tính điểm."
+      );
       refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không lưu được cấu hình.");
+      setError(
+        reason instanceof Error ? reason.message : "Không lưu được cấu hình."
+      );
     } finally {
       setSaving(false);
     }
@@ -93,13 +105,24 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
     <section className="loyalty-admin">
       <div className="loyalty-admin-intro">
         <div>
-          <span className="loyalty-eyebrow">CHĂM SÓC KHÁCH HÀNG THÂN THIẾT</span>
+          <span className="loyalty-eyebrow">
+            CHĂM SÓC KHÁCH HÀNG THÂN THIẾT
+          </span>
           <h2>Điểm thưởng và voucher</h2>
-          <p>Thiết lập cách tích điểm, quy đổi ưu đãi và theo dõi voucher đã phát hành.</p>
+          <p>
+            Thiết lập cách tích điểm, quy đổi ưu đãi và theo dõi voucher đã phát
+            hành.
+          </p>
         </div>
-        <span className={policy.active ? "loyalty-status is-active" : "loyalty-status"}>
+        <span
+          className={
+            policy.active ? "loyalty-status is-active" : "loyalty-status"
+          }
+        >
           <span />
-          {policy.active ? "Chương trình đang hoạt động" : "Chương trình đang tạm dừng"}
+          {policy.active
+            ? "Chương trình đang hoạt động"
+            : "Chương trình đang tạm dừng"}
         </span>
       </div>
 
@@ -110,7 +133,10 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
           ["Đang giữ chỗ", stats.reserved || 0],
           ["Đã sử dụng", stats.used || 0]
         ].map(([label, value]) => (
-          <article className="loyalty-metric" key={label}>
+          <article
+            className="loyalty-metric"
+            key={label}
+          >
             <span>{label}</span>
             <strong>{value}</strong>
           </article>
@@ -143,7 +169,9 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                 max={100000000}
                 step={1000}
                 value={policy.pointsPerVnd}
-                onChange={(event) => update("pointsPerVnd", Number(event.target.value))}
+                onChange={(event) =>
+                  update("pointsPerVnd", Number(event.target.value))
+                }
                 required
               />
               <span>đồng</span>
@@ -157,7 +185,9 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                 min={10}
                 max={100000}
                 value={policy.redemptionPoints}
-                onChange={(event) => update("redemptionPoints", Number(event.target.value))}
+                onChange={(event) =>
+                  update("redemptionPoints", Number(event.target.value))
+                }
                 required
               />
               <span>điểm</span>
@@ -171,7 +201,9 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                 min={1}
                 max={50}
                 value={policy.voucherPercent}
-                onChange={(event) => update("voucherPercent", Number(event.target.value))}
+                onChange={(event) =>
+                  update("voucherPercent", Number(event.target.value))
+                }
                 required
               />
               <span>%</span>
@@ -186,7 +218,9 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                 max={100000000}
                 step={10000}
                 value={policy.voucherMaxDiscount}
-                onChange={(event) => update("voucherMaxDiscount", Number(event.target.value))}
+                onChange={(event) =>
+                  update("voucherMaxDiscount", Number(event.target.value))
+                }
                 required
               />
               <span>đồng</span>
@@ -200,7 +234,9 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                 min={1}
                 max={365}
                 value={policy.voucherValidityDays}
-                onChange={(event) => update("voucherValidityDays", Number(event.target.value))}
+                onChange={(event) =>
+                  update("voucherValidityDays", Number(event.target.value))
+                }
                 required
               />
               <span>ngày</span>
@@ -211,15 +247,32 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
         <div className="loyalty-preview">
           <strong>Ưu đãi khách nhận được</strong>
           <span>
-            Tích 1 điểm / {money(policy.pointsPerVnd)} · Đổi {policy.redemptionPoints} điểm
-            thành voucher giảm {policy.voucherPercent}%, tối đa {money(policy.voucherMaxDiscount)},
+            Tích 1 điểm / {money(policy.pointsPerVnd)} · Đổi{" "}
+            {policy.redemptionPoints} điểm thành voucher giảm{" "}
+            {policy.voucherPercent}%, tối đa {money(policy.voucherMaxDiscount)},
             dùng trong {policy.voucherValidityDays} ngày.
           </span>
         </div>
-        {error && <p className="loyalty-feedback is-error" role="alert">{error}</p>}
-        {notice && <p className="loyalty-feedback" role="status">{notice}</p>}
+        {error && (
+          <p
+            className="loyalty-feedback is-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p
+            className="loyalty-feedback"
+            role="status"
+          >
+            {notice}
+          </p>
+        )}
         <div className="loyalty-form-actions">
-          <span>Lưu chính sách sẽ ghi lại người thực hiện và thời điểm thay đổi.</span>
+          <span>
+            Lưu chính sách sẽ ghi lại người thực hiện và thời điểm thay đổi.
+          </span>
           <button type="submit" disabled={saving}>
             {saving ? "Đang lưu…" : "Lưu chính sách"}
           </button>
@@ -230,25 +283,40 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
         <div className="loyalty-card-heading">
           <div>
             <h3>Lịch sử thay đổi chính sách</h3>
-            <p>Ghi nhận người thực hiện và cấu hình sau mỗi lần cập nhật.</p>
+            <p>
+              Ghi nhận người thực hiện và cấu hình sau mỗi lần cập nhật.
+            </p>
           </div>
         </div>
         {history.length === 0 ? (
-          <div className="loyalty-empty">Chưa có lần thay đổi nào được ghi nhận.</div>
+          <div className="loyalty-empty">
+            Chưa có lần thay đổi nào được ghi nhận.
+          </div>
         ) : (
           <div className="loyalty-history-list">
             {history.slice(0, 8).map((change, index) => (
-              <article className="loyalty-history-item" key={change.changedAt + index}>
+              <article
+                className="loyalty-history-item"
+                key={change.changedAt + index}
+              >
                 <span className="loyalty-history-dot" />
                 <div>
-                  <strong>{change.to.active ? "Chương trình bật / cập nhật" : "Chương trình tạm dừng"}</strong>
+                  <strong>
+                    {change.to.active
+                      ? "Chương trình bật / cập nhật"
+                      : "Chương trình tạm dừng"}
+                  </strong>
                   <p>
-                    1 điểm / {money(change.to.pointsPerVnd)} · đổi {change.to.redemptionPoints} điểm
-                    thành voucher {change.to.voucherPercent}% · tối đa {money(change.to.voucherMaxDiscount)}
+                    1 điểm / {money(change.to.pointsPerVnd)} · đổi{" "}
+                    {change.to.redemptionPoints} điểm thành voucher{" "}
+                    {change.to.voucherPercent}% · tối đa{" "}
+                    {money(change.to.voucherMaxDiscount)}
                   </p>
                   <small>
                     {new Date(change.changedAt).toLocaleString("vi-VN")}
-                    {change.actor ? " · Người thực hiện: " + change.actor : ""}
+                    {change.actor
+                      ? " · Người thực hiện: " + change.actor
+                      : ""}
                   </small>
                 </div>
               </article>
@@ -259,14 +327,18 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
 
       <section className="loyalty-vouchers">
         <div className="loyalty-card-heading">
-        <div className="loyalty-card-heading">
           <div>
             <h3>Voucher đã phát hành</h3>
-            <p>Tối đa 500 voucher gần nhất. Việc dùng voucher được chốt theo trạng thái thanh toán đơn.</p>
+            <p>
+              Tối đa 500 voucher gần nhất. Việc dùng voucher được chốt theo
+              trạng thái thanh toán đơn.
+            </p>
           </div>
         </div>
         {vouchers.length === 0 ? (
-          <div className="loyalty-empty">Chưa có voucher nào được phát hành.</div>
+          <div className="loyalty-empty">
+            Chưa có voucher nào được phát hành.
+          </div>
         ) : (
           <div className="loyalty-table-wrap">
             <table>
@@ -283,16 +355,26 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
               <tbody>
                 {vouchers.map((voucher) => (
                   <tr key={voucher.id}>
-                    <td><strong>{voucher.code}</strong></td>
+                    <td>
+                      <strong>{voucher.code}</strong>
+                    </td>
                     <td>
                       <strong>{voucher.customerName}</strong>
                       <small>{voucher.customerEmail}</small>
                     </td>
-                    <td>{voucher.percent}% · tối đa {money(voucher.maxDiscount)}</td>
-                    <td>{voucher.pointsCost ?? defaults.redemptionPoints}</td>
-                    <td>{new Date(voucher.expiresAt).toLocaleDateString("vi-VN")}</td>
                     <td>
-                      <span className={"loyalty-voucher-state " + voucher.status}>
+                      {voucher.percent}% · tối đa {money(voucher.maxDiscount)}
+                    </td>
+                    <td>
+                      {voucher.pointsCost ?? defaults.redemptionPoints}
+                    </td>
+                    <td>
+                      {new Date(voucher.expiresAt).toLocaleDateString("vi-VN")}
+                    </td>
+                    <td>
+                      <span
+                        className={"loyalty-voucher-state " + voucher.status}
+                      >
                         {statusText[voucher.status]}
                       </span>
                     </td>
@@ -306,8 +388,14 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
 
       <aside className="loyalty-guidance">
         <strong>Nguyên tắc tính điểm</strong>
-        <p>Điểm được cộng sau khi đơn đã thanh toán và hoàn tất. Khoản hoàn tiền đã được xác nhận sẽ bị trừ khỏi số tiền tính điểm.</p>
-        <p>Đơn đã hoàn tất giữ nguyên tỷ lệ tích điểm tại thời điểm áp dụng; khi tạm dừng, đơn mới hoàn tất không được cộng điểm.</p>
+        <p>
+          Điểm được cộng sau khi đơn đã thanh toán và hoàn tất. Khoản hoàn tiền
+          đã được xác nhận sẽ bị trừ khỏi số tiền tính điểm.
+        </p>
+        <p>
+          Đơn đã hoàn tất giữ nguyên tỷ lệ tích điểm tại thời điểm áp dụng; khi
+          tạm dừng, đơn mới hoàn tất không được cộng điểm.
+        </p>
       </aside>
     </section>
   );
