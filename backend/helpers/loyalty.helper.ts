@@ -70,7 +70,7 @@ module.exports.history = async customer => {
       .select("code percent maxDiscount expiresAt usedOrderId reservedOrderId createdAt")
       .sort({ createdAt: -1, _id: -1 }).limit(100).lean()
   ]);
-  const refunds = await completedRefunds(orders.map(order => order._id));
+  const refunds = await completedRefunds(orders.map(order => order._id), undefined);
   const earned = orders.map(order => ({
     id: "order:" + String(order._id),
     type: "earned",
@@ -143,7 +143,7 @@ module.exports.release = async (orderId, session) => {
     orderQuery = orderQuery.session(session);
   }
   const order = await orderQuery;
-  const conditions = [{
+  const conditions: Record<string, any>[] = [{
     reservedOrderId: String(orderId),
     usedOrderId: ""
   }];
