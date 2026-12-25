@@ -56,9 +56,7 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
   });
   const [vouchers] = useState<Voucher[]>((initial.vouchers || []) as Voucher[]);
   const [history, setHistory] = useState<PolicyChange[]>(
-    (
-      ((initial.policy || {}) as { history?: PolicyChange[] }).history || []
-    )
+    (((initial.policy || {}) as { history?: PolicyChange[] }).history || [])
       .slice()
       .reverse()
   );
@@ -85,9 +83,7 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
         method: "PATCH",
         body: JSON.stringify(policy)
       });
-      setHistory(
-        (result.data?.policy.history || []).slice().reverse()
-      );
+      setHistory((result.data?.policy.history || []).slice().reverse());
       setNotice(
         "Đã lưu chính sách. Các đơn hoàn tất trước đó được giữ nguyên cách tính điểm."
       );
@@ -143,7 +139,10 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
         ))}
       </div>
 
-      <form className="loyalty-policy-card" onSubmit={save}>
+      <form
+        className="loyalty-policy-card"
+        onSubmit={save}
+      >
         <div className="loyalty-card-heading">
           <div>
             <h3>Chính sách áp dụng</h3>
@@ -273,7 +272,10 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
           <span>
             Lưu chính sách sẽ ghi lại người thực hiện và thời điểm thay đổi.
           </span>
-          <button type="submit" disabled={saving}>
+          <button
+            type="submit"
+            disabled={saving}
+          >
             {saving ? "Đang lưu…" : "Lưu chính sách"}
           </button>
         </div>
@@ -283,9 +285,7 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
         <div className="loyalty-card-heading">
           <div>
             <h3>Lịch sử thay đổi chính sách</h3>
-            <p>
-              Ghi nhận người thực hiện và cấu hình sau mỗi lần cập nhật.
-            </p>
+            <p>Ghi nhận người thực hiện và cấu hình sau mỗi lần cập nhật.</p>
           </div>
         </div>
         {history.length === 0 ? (
@@ -314,9 +314,7 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                   </p>
                   <small>
                     {new Date(change.changedAt).toLocaleString("vi-VN")}
-                    {change.actor
-                      ? " · Người thực hiện: " + change.actor
-                      : ""}
+                    {change.actor ? " · Người thực hiện: " + change.actor : ""}
                   </small>
                 </div>
               </article>
@@ -365,9 +363,7 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
                     <td>
                       {voucher.percent}% · tối đa {money(voucher.maxDiscount)}
                     </td>
-                    <td>
-                      {voucher.pointsCost ?? defaults.redemptionPoints}
-                    </td>
+                    <td>{voucher.pointsCost ?? defaults.redemptionPoints}</td>
                     <td>
                       {new Date(voucher.expiresAt).toLocaleDateString("vi-VN")}
                     </td>
