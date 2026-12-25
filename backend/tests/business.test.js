@@ -202,9 +202,10 @@ test("Đăng ký và đăng nhập dùng OTP đúng mục đích, từ chối em
   assert.equal(signedIn.body.data.email, email);
 });
 test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
-  const owner = await login("owner@example.com");
+  const ownerCustomer = await Customer.create({ email: "owner@example.com", fullName: "Khách kiểm thử" });
+  const owner = token(ownerCustomer);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(payload()).expect(200);
-  await Order.updateOne({}, { paymentStatus: "paid" });
+  await Order.updateOne({}, { paymentStatus: "paid", paidAmount: 1000000, status: "done" });
   const me = (await request(app).get("/api/v1/customer/me").set("Cookie", owner)).body.data;
   assert.equal(me.balance.available, 100);
   const voucher = (await request(app).post("/api/v1/customer/voucher").set("Cookie", owner).expect(200)).body.data;
@@ -212,7 +213,9 @@ test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở h�
   await request(app).post("/api/v1/order/create").send(body).expect(401);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(200);
   await request(app).post("/api/v1/order/create").set("Cookie", owner).send(body).expect(400);
-  assert.ok((await Voucher.findById(voucher.id)).usedOrderId);
+  const reservedVoucher = await Voucher.findById(voucher.id);
+  assert.ok(reservedVoucher.reservedOrderId);
+  assert.equal(reservedVoucher.usedOrderId, "");
   await request(app).post("/api/v1/customer/voucher").set("Cookie", owner).expect(400);
 });
 test("Đối tác, phân công và chi phí được kiểm tra theo tour", async () => {
@@ -352,8 +355,8 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
 
 
 test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {
-  const customerCookie = await login("rewards@example.com");
-  const customer = await Customer.findOne({ email: "rewards@example.com" });
+  const customer = await Customer.create({ email: "rewards@example.com", fullName: "Khách tích điểm" });
+  const customerCookie = token(customer);
   const completed = await Order.create({
     code: "REWARD-DONE-001",
     customerId: customer.id,
@@ -419,8 +422,8 @@ test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, tr
 });
 
 test("Voucher được giữ khi chờ thanh toán, chỉ dùng sau khi thu tiền và được nhả khi đơn hủy", async () => {
-  const customerCookie = await login("voucher-lifecycle@example.com");
-  const customer = await Customer.findOne({ email: "voucher-lifecycle@example.com" });
+  const customer = await Customer.create({ email: "voucher-lifecycle@example.com", fullName: "Khách voucher" });
+  const customerCookie = token(customer);
   const voucher = await Voucher.create({
     code: "LOY-LIFECYCLE-001",
     customerId: customer.id,
