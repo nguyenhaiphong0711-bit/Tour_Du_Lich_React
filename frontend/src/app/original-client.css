@@ -3152,3 +3152,102 @@
     max-width: 78px;
   }
 }
+
+
+.original-client .section-11 .inner-coupon {
+  display: grid;
+  justify-content: stretch;
+  gap: 14px;
+}
+
+.original-client .section-11 .cart-reward-policy {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(100%, 620px);
+  margin-left: auto;
+  padding: 16px 18px;
+  border: 1px solid #e5def8;
+  border-radius: 12px;
+  background: #faf8ff;
+  color: #343044;
+}
+
+.original-client .section-11 .cart-reward-policy-copy {
+  min-width: 0;
+}
+
+.original-client .section-11 .cart-reward-policy-copy strong,
+.original-client .section-11 .cart-reward-vouchers > span {
+  color: #40219d;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.original-client .section-11 .cart-reward-policy-copy p {
+  margin: 5px 0 0;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.original-client .section-11 .cart-reward-vouchers {
+  display: grid;
+  gap: 8px;
+}
+
+.original-client .section-11 .cart-reward-vouchers > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.original-client .section-11 .cart-reward-vouchers button {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d8cafa;
+  border-radius: 8px;
+  background: #fff;
+  color: #4b18ad;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.original-client .section-11 .cart-reward-vouchers button.selected {
+  border-color: #572ac7;
+  background: #f0eaff;
+  box-shadow: inset 0 0 0 1px #572ac7;
+}
+
+.original-client .section-11 .cart-reward-signin {
+  justify-self: start;
+  color: #4b18ad;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.original-client .section-11 .inner-coupon form {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .original-client .section-11 .cart-reward-policy {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+    margin-left: 0;
+    padding: 13px;
+  }
+
+  .original-client .section-11 .inner-coupon form {
+    width: 100%;
+  }
+
+  .original-client .section-11 .inner-coupon form button {
+    padding: 0 14px;
+  }
+}

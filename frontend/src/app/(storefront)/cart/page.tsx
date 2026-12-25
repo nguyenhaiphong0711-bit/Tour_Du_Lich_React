@@ -19,6 +19,38 @@ interface Quote {
   subTotal: number;
   total: number;
 }
+
+type RewardPolicy = {
+  active: boolean;
+  pointsPerVnd: number;
+  redemptionPoints: number;
+  voucherPercent: number;
+  voucherMaxDiscount: number;
+  voucherValidityDays: number;
+};
+
+type CustomerVoucher = {
+  id: string;
+  code: string;
+  percent: number;
+  maxDiscount: number;
+  expiresAt: string;
+  usedOrderId: string;
+  reservedOrderId?: string;
+};
+
+type CustomerAccount = {
+  vouchers: CustomerVoucher[];
+};
+
+const defaultRewardPolicy: RewardPolicy = {
+  active: true,
+  pointsPerVnd: 10000,
+  redemptionPoints: 100,
+  voucherPercent: 5,
+  voucherMaxDiscount: 500000,
+  voucherValidityDays: 30
+};
 const quantities = [
   {
     field: "quantityAdult",
@@ -51,6 +83,9 @@ const invalidItem = (item: CartDetail) =>
 export default function CartPage() {
   const [items, setItems] = useState<CartDetail[]>([]);
   const [settings, setSettings] = useState<PageData>({});
+  const [rewardPolicy, setRewardPolicy] = useState<RewardPolicy | null>(null);
+  const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
+  const [customerSignedIn, setCustomerSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [quoteBusy, setQuoteBusy] = useState(false);
@@ -69,12 +104,21 @@ export default function CartPage() {
         body: JSON.stringify(readCart()),
         signal: controller.signal
       }),
-      api("/cart", { signal: controller.signal })
+      api("/cart", { signal: controller.signal }),
+      api<RewardPolicy>("/customer/reward-policy", { signal: controller.signal }),
+      api<CustomerAccount>("/customer/me", { signal: controller.signal }).catch(
+        () => null
+      )
     ])
-      .then(([cart, page]) => {
+      .then(([cart, page, policy, account]) => {
         const valid = cart.cart || [];
         setItems(valid);
         setSettings(page.data || {});
+        if (policy.data) {
+          setRewardPolicy(policy.data);
+        }
+        setCustomerVouchers(account?.data?.vouchers || []);
+        setCustomerSignedIn(Boolean(account?.data));
         saveCart(valid);
       })
       .catch((error) => {
@@ -444,6 +488,67 @@ export default function CartPage() {
                   ))}
                 </div>
                 <div className="inner-coupon">
+                  {rewardPolicy && (
+                    <div className="cart-reward-policy">
+                      <div className="cart-reward-policy-copy">
+                        <strong>
+                          {rewardPolicy.active
+                            ? "Ưu đãi điểm thưởng"
+                            : "Điểm thưởng đang tạm dừng"}
+                        </strong>
+                        <p>
+                          {rewardPolicy.active
+                            ? `Đổi ${rewardPolicy.redemptionPoints} điểm lấy voucher ${rewardPolicy.voucherPercent}%, tối đa ${money(rewardPolicy.voucherMaxDiscount)}.`
+                            : "Voucher đã nhận vẫn dùng được đến ngày hết hạn."}
+                        </p>
+                      </div>
+                      {customerVouchers.length > 0 ? (
+                        <div className="cart-reward-vouchers">
+                          <span>Chọn voucher của bạn</span>
+                          <div>
+                            {customerVouchers
+                              .filter(
+                                (voucher) =>
+                                  !voucher.usedOrderId &&
+                                  !voucher.reservedOrderId &&
+                                  new Date(voucher.expiresAt).getTime() >
+                                    Date.now()
+                              )
+                              .map((voucher) => (
+                                <button
+                                  key={voucher.id}
+                                  type="button"
+                                  className={
+                                    couponCode === voucher.code ? "selected" : ""
+                                  }
+                                  onClick={() => {
+                                    invalidateQuote();
+                                    setCouponCode(voucher.code);
+                                    setError("");
+                                    setNotice(
+                                      "Đã chọn voucher. Bấm Dùng mã để tính ưu đãi."
+                                    );
+                                  }}
+                                >
+                                  {voucher.code} · giảm {voucher.percent}%
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      ) : customerSignedIn ? (
+                        <Link className="cart-reward-signin" href="/account/rewards">
+                          Chưa có voucher khả dụng. Xem điểm thưởng
+                        </Link>
+                      ) : (
+                        <Link
+                          className="cart-reward-signin"
+                          href="/account?mode=signin&returnTo=%2Fcart"
+                        >
+                          Đăng nhập để xem voucher của bạn
+                        </Link>
+                      )}
+                    </div>
+                  )}
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();

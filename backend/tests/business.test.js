@@ -528,6 +528,9 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
     voucherValidityDays: 14
   }).expect(200);
   assert.equal(configured.body.data.policy.pointsPerVnd, 20000);
+  const publicPolicy = await request(app).get("/api/v1/customer/reward-policy").expect(200);
+  assert.equal(publicPolicy.body.data.pointsPerVnd, 20000);
+  assert.equal(publicPolicy.body.data.redemptionPoints, 10);
   assert.equal((await Order.findById(oldOrder.id)).rewardPointsPerVnd, 10000);
 
   await Order.create({
@@ -547,6 +550,8 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
     .set("Cookie", customerCookie).expect(200);
   assert.equal(beforeRedeem.body.data.balance.earned, 20);
   assert.equal(beforeRedeem.body.data.balance.available, 20);
+  assert.equal(beforeRedeem.body.data.rewardPolicy.pointsPerVnd, 20000);
+  assert.equal(beforeRedeem.body.data.rewardPolicy.voucherPercent, 12);
 
   const redeemed = await request(app).post("/api/v1/customer/voucher")
     .set("Cookie", customerCookie).send({}).expect(200);

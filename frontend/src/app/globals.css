@@ -1659,3 +1659,54 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
     gap: 8px;
   }
 }
+
+
+.customer-account-reward-policy {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 18px 0;
+  padding: 18px 20px;
+  border: 1px solid #e5def8;
+  border-radius: 14px;
+  background: #faf8ff;
+}
+
+.customer-account-reward-policy-copy {
+  min-width: 0;
+}
+
+.customer-account-reward-policy-copy strong {
+  color: #40219d;
+}
+
+.customer-account-reward-policy-copy p {
+  margin: 7px 0 0;
+  color: #667085;
+  line-height: 1.6;
+}
+
+.customer-account-reward-indicator {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fff0f0;
+  color: #a63d39;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.customer-account-reward-indicator.is-active {
+  background: #eaf8f1;
+  color: #087d58;
+}
+
+@media (max-width: 640px) {
+  .customer-account-reward-policy {
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0;
+    padding: 15px;
+  }
+}

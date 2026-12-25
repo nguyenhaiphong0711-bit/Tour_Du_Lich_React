@@ -44,6 +44,24 @@ type RewardActivity = {
   createdAt: string;
 };
 
+type RewardPolicy = {
+  active: boolean;
+  pointsPerVnd: number;
+  redemptionPoints: number;
+  voucherPercent: number;
+  voucherMaxDiscount: number;
+  voucherValidityDays: number;
+};
+
+const defaultRewardPolicy: RewardPolicy = {
+  active: true,
+  pointsPerVnd: 10000,
+  redemptionPoints: 100,
+  voucherPercent: 5,
+  voucherMaxDiscount: 500000,
+  voucherValidityDays: 30
+};
+
 type Account = {
   profile: Profile;
   balance: { earned: number; spent: number; available: number };
@@ -51,6 +69,7 @@ type Account = {
   orderCount: number;
   vouchers: Voucher[];
   rewardHistory: RewardActivity[];
+  rewardPolicy?: RewardPolicy;
 };
 
 export type AccountSection =
@@ -342,6 +361,8 @@ export default function CustomerAccount({
       setNotice("Đã lưu thông tin cá nhân.");
     });
   };
+
+  const rewardPolicy = account?.rewardPolicy || defaultRewardPolicy;
 
   const loadMoreOrders = () =>
     void run(async () => {
@@ -746,12 +767,18 @@ export default function CustomerAccount({
                   <article className="customer-account-stat">
                     <span>Điểm hiện có</span>
                     <strong>{account.balance.available}</strong>
-                    <small>Có thể dùng để đổi voucher</small>
+                    <small>
+                      {rewardPolicy.active
+                        ? `Cần ${rewardPolicy.redemptionPoints} điểm để đổi voucher`
+                        : "Chương trình đang tạm dừng"}
+                    </small>
                   </article>
                   <article className="customer-account-stat">
                     <span>Tổng điểm tích lũy</span>
                     <strong>{account.balance.earned}</strong>
-                    <small>Mỗi 10.000 đồng đã thanh toán được 1 điểm</small>
+                    <small>
+                      Đơn hoàn tất tích 1 điểm / {money(rewardPolicy.pointsPerVnd)}
+                    </small>
                   </article>
                   <article className="customer-account-stat">
                     <span>Điểm đã sử dụng</span>
@@ -759,6 +786,32 @@ export default function CustomerAccount({
                     <small>Điểm đã đổi lấy ưu đãi</small>
                   </article>
                 </div>
+                <section className="customer-account-reward-policy">
+                  <div className="customer-account-reward-policy-copy">
+                    <strong>
+                      {rewardPolicy.active
+                        ? "Chương trình điểm thưởng đang hoạt động"
+                        : "Chương trình điểm thưởng đang tạm dừng"}
+                    </strong>
+                    <p>
+                      Đơn đã thanh toán và hoàn tất được tích 1 điểm cho mỗi{" "}
+                      {money(rewardPolicy.pointsPerVnd)}. Đổi{" "}
+                      {rewardPolicy.redemptionPoints} điểm lấy voucher giảm{" "}
+                      {rewardPolicy.voucherPercent}%, tối đa{" "}
+                      {money(rewardPolicy.voucherMaxDiscount)}, hiệu lực{" "}
+                      {rewardPolicy.voucherValidityDays} ngày.
+                    </p>
+                  </div>
+                  <span
+                    className={
+                      rewardPolicy.active
+                        ? "customer-account-reward-indicator is-active"
+                        : "customer-account-reward-indicator"
+                    }
+                  >
+                    {rewardPolicy.active ? "Đang mở" : "Tạm dừng"}
+                  </span>
+                </section>
                 <section className="customer-account-card">
                   <div className="customer-account-card-heading">
                     <div>
@@ -768,18 +821,36 @@ export default function CustomerAccount({
                     <button
                       className="btn btn-primary"
                       type="button"
-                      disabled={busy || account.balance.available < 100}
+                      disabled={
+                        busy ||
+                        !rewardPolicy.active ||
+                        account.balance.available < rewardPolicy.redemptionPoints
+                      }
                       onClick={() =>
                         void run(async () => {
                           await post("voucher");
                           await load();
-                          setNotice("Đã đổi 100 điểm lấy voucher.");
+                          setNotice(
+                            `Đã đổi ${rewardPolicy.redemptionPoints} điểm lấy voucher ${rewardPolicy.voucherPercent}%.`
+                          );
                         })
                       }
                     >
-                      Đổi 100 điểm lấy voucher 5%
+                      Đổi {rewardPolicy.redemptionPoints} điểm lấy voucher{" "}
+                      {rewardPolicy.voucherPercent}%
                     </button>
                   </div>
+                  {!rewardPolicy.active ? (
+                    <p className="customer-account-empty">
+                      Chương trình đang tạm dừng; điểm hiện có vẫn được giữ.
+                    </p>
+                  ) : account.balance.available < rewardPolicy.redemptionPoints ? (
+                    <p className="customer-account-empty">
+                      Bạn cần thêm{" "}
+                      {rewardPolicy.redemptionPoints - account.balance.available}{" "}
+                      điểm để đổi voucher.
+                    </p>
+                  ) : null}
                   {!account.vouchers.length ? (
                     <p className="customer-account-empty">
                       Bạn chưa có voucher.
