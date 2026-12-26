@@ -98,3 +98,12 @@
 - Trạng thái đi theo luồng: chờ tiếp nhận → đang xử lý → đã giải quyết hoặc đã từ chối; chờ tiếp nhận cũng có thể từ chối. Trạng thái kết thúc cần có phản hồi.
 - Cập nhật admin kiểm tra version nguyên tử; yêu cầu cũ không được ghi đè thay đổi mới. Lịch sử nội bộ ghi actor ID; API khách chỉ trả nội dung lịch sử cần thiết, không trả mã nhân viên.
 - Khi CRM cập nhật, khách nhận thông báo trong tài khoản.
+
+
+## Lịch sử khách trong CRM theo số điện thoại
+
+- Chỉ nhân viên có quyền vận hành hoặc cài đặt được tra cứu; số điện thoại phải đúng 10 chữ số, bắt đầu bằng 0.
+- Kết quả gồm đơn chưa xóa có số điện thoại trùng với số đang tra và đơn gắn với tài khoản khách hiện có số đó. Tài khoản khách chỉ được dùng để tìm theo customerId, không trả email hay thông tin xác thực.
+- Danh sách mới nhất đứng trước; khi thời điểm tạo bằng nhau, sắp xếp theo ID để phân trang ổn định. Mỗi trang có 20 đơn và API trả tổng số/trang.
+- DTO lịch sử chỉ có mã đơn, tên/số điện thoại, số tiền, trạng thái, ngày tạo và tên/ngày/số lượng hành khách của tour. Không trả email, ghi chú đơn, mã nhân viên, ảnh nội bộ hoặc giá chi tiết từng hành khách.
+- API từ chối số điện thoại hoặc số trang không hợp lệ; không trả đơn đã xóa.
