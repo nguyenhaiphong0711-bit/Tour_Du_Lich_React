@@ -24,15 +24,67 @@ router.use("/contracts", require("./contract.route"));
 
 router.get("/customer/:phone", async (req, res) => {
   const phone = req.params.phone;
+  const page = Number(req.query.page || 1);
+  const pageSize = 20;
   if(!/^0[0-9]{9}$/.test(phone)) return fail(res, "Số điện thoại không hợp lệ.");
-  const [profile, orders, total] = await Promise.all([
-    Customer.findOne({ phone }),
-    Order.find({ phone, deleted: false })
-      .select("code fullName total status paymentStatus paidAmount createdAt items")
-      .sort({ createdAt: -1 }).limit(50),
-    Order.countDocuments({ phone, deleted: false })
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return fail(res, "Trang lịch sử không hợp lệ.");
+  }
+
+  const [profile, linkedAccounts] = await Promise.all([
+    Customer.findOne({ phone })
+      .select("phone name preferences notes followUpAt followUpStatus"),
+    require("../../models/customer-account.model").find({ phone }).select("_id")
   ]);
-  reply(res, { profile, orders, orderCount: total });
+  const customerIds = linkedAccounts.map(customer => String(customer.id));
+  const orderFilter = {
+    deleted: false,
+    $or: [
+      { phone },
+      ...(customerIds.length ? [{ customerId: { $in: customerIds } }] : [])
+    ]
+  };
+  const [orders, total] = await Promise.all([
+    Order.find(orderFilter)
+      .select("code fullName phone total status paymentStatus paidAmount createdAt items")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize),
+    Order.countDocuments(orderFilter)
+  ]);
+  const orderDtos = orders.map(order => ({
+    id: String(order.id),
+    code: order.code,
+    fullName: order.fullName,
+    phone: order.phone,
+    total: order.total || 0,
+    paidAmount: order.paidAmount || 0,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    createdAt: order.createdAt,
+    items: (order.items || []).map(item => ({
+      name: item.name || "",
+      departureDate: item.departureDate || null,
+      quantityAdult: item.quantityAdult || 0,
+      quantityChildren: item.quantityChildren || 0,
+      quantityBaby: item.quantityBaby || 0
+    }))
+  }));
+  reply(res, {
+    profile: profile ? {
+      phone: profile.phone,
+      name: profile.name || "",
+      preferences: profile.preferences || "",
+      notes: profile.notes || "",
+      followUpAt: profile.followUpAt || null,
+      followUpStatus: profile.followUpStatus || "none"
+    } : null,
+    orders: orderDtos,
+    orderCount: total,
+    page,
+    pageSize,
+    pageCount: Math.ceil(total / pageSize)
+  });
 });
 
 router.get("/notices", async (req, res) => {

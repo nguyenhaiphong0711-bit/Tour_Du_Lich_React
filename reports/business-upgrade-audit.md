@@ -3,7 +3,7 @@
 | Nghiệp vụ | Trạng thái | Severity |
 | --- | --- | --- |
 | Cổng khiếu nại khách hàng và CRM | IMPLEMENTED_AND_TESTED | Cao |
-| Tra cứu lịch sử khách theo số điện thoại | MISSING_TEST | Trung bình |
+| Tra cứu lịch sử khách theo số điện thoại | IMPLEMENTED_AND_TESTED | Trung bình |
 | Công nợ khách và đối tác | IMPLEMENTED_AND_TESTED | Cao |
 | Lịch điều hành theo tháng | MISSING_TEST | Trung bình |
 | Hợp đồng có bản chốt và PDF | MISSING_TEST | Trung bình |
@@ -23,3 +23,6 @@ Công nợ khách hàng và đối tác đã hoàn tất Pha 1/Pha 2; chi tiết
 
 
 Cổng khiếu nại khách hàng đã hoàn tất Pha 1/Pha 2; hiện có tại `/account/support` và CRM `/admin/operations/complaints`. Chi tiết ma trận, phạm vi kiểm thử API/Playwright và CI: `reports/customer-complaint-audit.md`. CI run 51919082505 đạt trên Ubuntu Node 22/24/26 (đủ API tests, build, Playwright) và Windows Node 26 (format, typecheck, build).
+
+
+Tra cứu lịch sử khách theo số điện thoại đã hoàn tất Pha 1/Pha 2; chi tiết nghiệp vụ, ma trận và kiểm thử nằm trong `reports/customer-history-phone-audit.md`. Bổ sung phân trang, đơn liên kết qua customerId, DTO giới hạn và trạng thái UI; CI run 51922175381 đang chờ job Playwright Node 22 kết thúc trước khi merge.

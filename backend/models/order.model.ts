@@ -135,6 +135,12 @@ schema.index({
   createdAt: -1
 });
 schema.index({
+  phone: 1,
+  deleted: 1,
+  createdAt: -1,
+  _id: -1
+});
+schema.index({
   paymentStatus: 1,
   status: 1,
   reservationExpiresAt: 1

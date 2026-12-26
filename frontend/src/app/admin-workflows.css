@@ -548,3 +548,87 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+/* Customer history by verified phone in the CRM. */
+.original-admin .customer-history-panel {
+  margin: 14px 0 20px;
+  padding: 18px;
+  border: 1px solid #e6e7f0;
+  border-radius: 12px;
+  background: #fbfbff;
+}
+
+.original-admin .customer-history-heading,
+.original-admin .customer-history-order-heading,
+.original-admin .customer-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.original-admin .customer-history-heading h3 {
+  margin-top: 0;
+  color: #24263a;
+}
+
+.original-admin .customer-history-heading p,
+.original-admin .customer-history-count,
+.original-admin .customer-history-order time,
+.original-admin .customer-history-tour {
+  color: #747b8b;
+  font-size: 12px;
+}
+
+.original-admin .customer-history-order {
+  padding: 13px 0;
+}
+
+.original-admin .customer-history-order-heading a {
+  color: #5045bf;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.original-admin .customer-history-order-heading a:hover {
+  text-decoration: underline;
+}
+
+.original-admin .customer-history-order p {
+  margin: 5px 0;
+}
+
+.original-admin .customer-history-tour {
+  padding-left: 12px;
+}
+
+.original-admin .customer-history-loading,
+.original-admin .customer-history-empty {
+  padding: 14px;
+  border-radius: 8px;
+  background: #f4f5fa;
+  color: #626b7a;
+  text-align: center;
+}
+
+.original-admin .customer-history-pagination {
+  padding-top: 12px;
+  border-top: 1px solid #e7eaf0;
+  color: #626b7a;
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .original-admin .customer-history-heading,
+  .original-admin .customer-history-order-heading,
+  .original-admin .customer-history-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .original-admin .customer-history-heading button,
+  .original-admin .customer-history-pagination button {
+    width: 100%;
+  }
+}
