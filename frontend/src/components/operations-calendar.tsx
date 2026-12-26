@@ -190,7 +190,7 @@ export default function OperationsCalendar({
         item.status === filterStatus;
       const textMatches =
         !term ||
-        [item.tourName, item.partnerName, item.service].some((value) =>
+        [item.tourName, item.assigneeName, item.service].some((value) =>
           value.toLocaleLowerCase("vi").includes(term)
         );
       return statusMatches && textMatches;
