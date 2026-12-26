@@ -745,6 +745,11 @@ try {
     "Voucher đã nhận phải còn dùng được sau khi đóng nhận mới: " +
       JSON.stringify(savedCampaign)
   );
+  console.log(
+    "VOUCHER UI STATE:",
+    JSON.stringify(savedCampaign),
+    (await phonePage.locator("body").innerText()).slice(-1600)
+  );
   await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
   await phonePage.getByRole("button", { name: "Xem khách đã nhận", exact: true }).click();
