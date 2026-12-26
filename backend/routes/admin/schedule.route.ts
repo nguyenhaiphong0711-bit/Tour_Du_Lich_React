@@ -98,7 +98,8 @@ const teamSchema = Joi.object({
 });
 const validateTeam = async (body, currentId = "") => {
   const { error, value } = teamSchema.validate(body);
-  if(error || value.memberAccountIds.includes(value.leaderAccountId)) {
+  if(error) throw new Error("Thông tin đội hoặc thành viên không hợp lệ.");
+  if(value.memberAccountIds.includes(value.leaderAccountId)) {
     throw new Error("Thông tin đội hoặc thành viên không hợp lệ.");
   }
   const ids = [value.leaderAccountId, ...value.memberAccountIds];
@@ -153,7 +154,8 @@ const assignmentSchema = Joi.object({
 });
 const validateAssignment = async (req, currentId = "") => {
   const { error, value } = assignmentSchema.validate(req.body);
-  if(error || Boolean(value.accountId) === Boolean(value.partnerId)) {
+  if(error) throw new Error("Chọn đúng một nhân viên hoặc đối tác cho phân công.");
+  if(Boolean(value.accountId) === Boolean(value.partnerId)) {
     throw new Error("Chọn đúng một nhân viên hoặc đối tác cho phân công.");
   }
   if(!await Tour.exists({ _id: value.tourId, deleted: false })) {
