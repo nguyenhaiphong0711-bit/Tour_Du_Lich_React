@@ -195,7 +195,7 @@ export default function OperationsCalendar({
     return assignments.filter((item) => {
       const statusMatches =
         filterStatus === "all" ||
-        (filterStatus === "active" && item.status !== "cancelled") ||
+        (filterStatus === "active" && !["cancelled", "declined", "completed"].includes(item.status)) ||
         item.status === filterStatus;
       const textMatches =
         !term ||
