@@ -28,6 +28,9 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
   }
   await module.exports.releaseExpired();
   const visibleIds = await categoryHelper.visibleIds();
+  if(value.couponCode && !value.couponCode.trim().toUpperCase().startsWith("LOY-")) {
+    await couponHelper.prepareCustomerUsage(value.couponCode, metadata.customerId);
+  }
   return mongoose.connection.transaction(async session => {
     const Request = require("../models/travel-request.model");
     let quote = null;
@@ -87,7 +90,7 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     if(personal && !voucher) {
       throw new Error("Không tìm thấy voucher cá nhân.");
     }
-    const campaignCoupon = voucher ? null : await couponHelper.reserve(value.couponCode, subTotal, session);
+    const campaignCoupon = voucher ? null : await couponHelper.reserve(value.couponCode, subTotal, session, metadata.customerId);
     const discount = voucher ? voucher.amount : campaignCoupon?.amount || 0;
     if(discount >= subTotal && ["vnpay", "zalopay"].includes(value.paymentMethod)) {
       throw new Error("Đơn miễn phí vui lòng chọn thanh toán tiền mặt.");
