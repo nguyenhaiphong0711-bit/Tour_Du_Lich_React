@@ -505,7 +505,7 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
     amount: 10000, dueAt: new Date(Date.now() + 86400000)
   }).expect(201);
   const csv = await admin("get", "payables/export?q=%3DABC-TEST").expect(200);
-  assert.match(csv.headers["content-type"], /text\\/csv/);
+  assert.ok(csv.headers["content-type"].includes("text/csv"));
   assert.match(csv.text, /"'=ABC-TEST"/);
 });
 
