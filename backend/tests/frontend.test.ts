@@ -297,7 +297,7 @@ try {
     if(route !== "coupon/list") {
       selectors.push(".section-5 .inner-search");
     } else {
-      selectors.push(".section-8");
+      selectors.push(".section-8 > form");
     }
     for(const selector of selectors) {
       if(await crudReference.locator(selector).count() === 0) {
