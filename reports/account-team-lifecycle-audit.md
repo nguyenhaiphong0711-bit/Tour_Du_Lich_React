@@ -27,3 +27,14 @@
 - Khi quản lý gỡ tài khoản khỏi đội trước, đổi role hoặc tạm dừng/xóa mềm được phép.
 - Đội trưởng/nhân viên bị chặn khỏi API sau khi tài khoản bị vô hiệu hóa; quản lý vẫn đọc được lịch sử phân công.
 - Thêm API test và Playwright simulation cho các luồng trên, cập nhật docs và chỉ merge sau CI xanh.
+
+## Pha 2 — Triển khai
+
+- Account update từ active sang inactive bị chặn khi tài khoản còn là đội trưởng/thành viên của đội active; trả 409 với hướng điều chuyển.
+- Xóa mềm tài khoản có membership trong đội active bị chặn tương tự.
+- Sửa role bị chặn nếu đội trưởng mất quyền quản lý lịch hoặc thành viên mất quyền xem lịch. API account edit cũng kiểm tra role đích cho từng membership.
+- Sau khi quản lý gỡ thành viên khỏi đội, có thể sửa role và tạm dừng tài khoản. Đăng nhập/lệnh API của tài khoản inactive bị xác thực từ chối.
+- Phân công cũ không bị xóa; kiểm thử kiểm tra quản lý vẫn đọc được lịch sau khi tài khoản bị dừng và xóa mềm. Tạo phân công mới cho tài khoản inactive bị từ chối.
+- Playwright mô phỏng thao tác tạm dừng từ màn tài khoản và xác nhận thông báo 409 ngay trên giao diện.
+
+**Trạng thái kiểm tra:** chờ CI của PR chạy format, typecheck, API tests, build và Playwright simulation. Chưa merge/deploy đến khi toàn bộ job xanh.
