@@ -5,14 +5,14 @@
 | Cổng khiếu nại khách hàng và CRM | IMPLEMENTED_AND_TESTED | Cao |
 | Tra cứu lịch sử khách theo số điện thoại | IMPLEMENTED_AND_TESTED | Trung bình |
 | Công nợ khách và đối tác | IMPLEMENTED_AND_TESTED | Cao |
-| Lịch điều hành theo tháng | MISSING_TEST | Trung bình |
+| Lịch điều hành theo tháng | IMPLEMENTED_AND_TESTED | Trung bình |
 | Hợp đồng có bản chốt và PDF | MISSING_TEST | Trung bình |
 | Mời đánh giá theo đồng ý | MISSING_TEST | Cao |
 
 Đối chiếu docs/business-rules.md, docs/operations.md,
-docs/business-management.md và các route, model hiện có. Các luồng trên
-còn thiếu một phần hoặc chưa có test riêng. Đây là rà soát mã và tài liệu,
-chưa có kết quả chạy baseline cho các chức năng mới.
+docs/business-management.md và các route, model hiện có. Trạng thái bên trên
+là kết quả cập nhật sau Pha 2; các nghiệp vụ còn ở trạng thái MISSING_TEST
+vẫn cần triển khai và kiểm thử riêng.
 
 Trước nâng cấp, hoàn tiền mới ghi nhận đối soát thủ công. Báo cáo chi phí
 chưa có sổ theo dõi khoản phải trả và từng lần chi. CRM có hồ sơ và lịch
@@ -26,3 +26,6 @@ Cổng khiếu nại khách hàng đã hoàn tất Pha 1/Pha 2; hiện có tại
 
 
 Tra cứu lịch sử khách theo số điện thoại đã hoàn tất Pha 1/Pha 2; chi tiết nghiệp vụ, ma trận và kiểm thử nằm trong `reports/customer-history-phone-audit.md`. Bổ sung phân trang, đơn liên kết qua customerId, DTO giới hạn và trạng thái UI; CI run 51922175381 đang chờ job Playwright Node 22 kết thúc trước khi merge.
+
+
+Lịch điều hành theo tháng đã hoàn tất Pha 1/Pha 2, gồm phân quyền quản lý/đội trưởng/nhân viên và mô phỏng trình duyệt. CI run #203 đạt trên Ubuntu Node 22/24/26 và Windows Node 26; chi tiết tại `reports/operations-calendar-audit.md`.
