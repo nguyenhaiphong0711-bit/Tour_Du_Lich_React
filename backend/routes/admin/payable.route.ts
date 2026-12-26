@@ -51,7 +51,7 @@ const makeMatch = async input => {
   }
   if(input.filter === "paid") match.balance = { $lte: 0 };
   if(input.q) {
-    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = input.q.split("").map(char => "\\.^$|?*+()[]{}".includes(char) ? "\\" + char : char).join("");
     const pattern = new RegExp(escaped, "i");
     const [partners, tours] = await Promise.all([
       Partner.find({ name: pattern, deleted: false }).select("_id").limit(500).lean(),
