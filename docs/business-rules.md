@@ -116,3 +116,10 @@
 - Lịch tháng được truy vấn ở máy chủ theo khoảng đầu tháng đến đầu tháng sau. Ngày nhập từ trường ngày được lưu tại UTC 00:00 để giữ nguyên ngày nghiệp vụ Việt Nam; thứ tự ổn định theo ngày và ID. Bộ lọc trạng thái và từ khóa chỉ thay đổi phần hiển thị của kết quả đã phân quyền.
 - Phân công mới gắn trực tiếp với tài khoản nhân viên. Phân công cũ gắn với đối tác vẫn được đọc nếu đối tác có liên kết tài khoản. Mỗi phân công chỉ gắn một tài khoản hoặc một đối tác; tour và lịch khởi hành phải tồn tại và thuộc đúng tour.
 - Chức năng lịch dùng chung website quản trị tại `/admin/schedule/list`; sidebar và API dữ liệu hiển thị theo quyền. Vai trò hướng dẫn viên hiện có vẫn dùng khu vực `/admin/guide/list`.
+
+## Vòng đời tài khoản trong đội điều hành
+
+- Tài khoản đang là đội trưởng hoặc thành viên của đội hoạt động không được tạm dừng hoặc xóa mềm cho đến khi quản lý chuyển đội trưởng hoặc gỡ tài khoản khỏi đội. API trả HTTP 409 kèm hướng xử lý; lịch sử phân công không bị xóa.
+- Không cho đổi nhóm quyền khiến đội trưởng mất quyền quản lý đội hoặc thành viên mất quyền xem lịch khi tài khoản vẫn thuộc đội hoạt động. Quản lý cần điều chuyển tài khoản khỏi đội trước khi thu hồi quyền lịch.
+- Khi tài khoản không hoạt động hoặc đã xóa mềm, hệ thống không cho đăng nhập và không cho tạo phân công mới cho tài khoản đó. Lịch phân công cũ được giữ để đối soát; quản lý vẫn tra cứu lịch sử.
+- Quyền được đọc từ nhóm quyền ở mỗi yêu cầu. Sau khi tài khoản hoặc nhóm quyền được cập nhật hợp lệ, phạm vi quyền mới có hiệu lực ở yêu cầu tiếp theo.
