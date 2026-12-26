@@ -29,3 +29,21 @@
 3. Màn hình đối chiếu được lịch sử giao dịch, trạng thái, số dư và hạn thanh toán; có trạng thái tải/lỗi/rỗng.
 4. Kiểm thử API gồm luồng chính, dữ liệu biên, lỗi dữ liệu và quyền; mô phỏng tạo khoản phải trả → ghi nhiều lần chi → xuất báo cáo.
 5. Cập nhật docs, chạy CI đầy đủ, merge và xác minh Vercel production.
+
+
+## Pha 2 — Kết quả triển khai và kiểm thử
+
+**Trạng thái:** Hoàn tất triển khai; CI xanh trên commit `4ceb38ae22881c6143de40131dc118c72dcf3708`.
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Công nợ khách | Giữ cách tính số dư và bộ lọc hiện có; lịch sử thanh toán không còn bị cắt theo giới hạn 1.000 giao dịch chung cho cả trang. CSV báo lỗi HTTP 413 khi có hơn 10.000 dòng thay vì âm thầm xuất thiếu. Màn hình nêu rõ tổng trên thẻ là toàn bộ công nợ, bộ lọc chỉ tác động bảng. |
+| Công nợ đối tác | API có summary toàn sổ, lọc trạng thái, tìm kiếm theo chứng từ/đối tác/tour, lọc theo đối tác, phân trang 30 dòng và CSV có bảo vệ công thức. Màn hình hiển thị số phải trả/đã chi/còn lại, hạn, tình trạng và từng lần chi. |
+| Toàn vẹn ghi sổ | Giữ cập nhật nguyên tử; từ chối mã chứng từ trùng trong cùng khoản và khoản chi làm vượt số phải trả. Trạng thái quá hạn tính lại theo thời điểm request. Quyền vẫn giới hạn cho `business-manage` hoặc `setting-manage`. |
+| API business tests | 108/108 đạt, gồm mô phỏng tạo công nợ → chi một phần → chi hết; chặn trùng/vượt; filter, quyền và CSV injection. |
+| Frontend simulation suite | 20/20 đạt; gồm desktop/mobile, các luồng admin, partner/finance lân cận và API/UI hiện có. |
+| CI matrix | Format, typecheck, backend tests, build và Playwright đều đạt trên Node 22, 24, 26 Ubuntu; Node 26 Windows đạt. |
+
+### Kết luận
+
+Các phát hiện RCV-01 đến RCV-03 và PAY-01 đến PAY-04 đã được xử lý trong phạm vi trên. Bài test giới hạn CSV chưa tạo fixture 10.001 dòng để đo tải ở ngưỡng cực đại; test formula injection và các luồng đối soát đã đạt.
