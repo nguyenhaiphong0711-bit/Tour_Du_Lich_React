@@ -734,6 +734,12 @@ test("Voucher chiến dịch cần đăng nhập, nhận một lần và dùng s
     .send({ couponCode: coupon.code, items: payload().items });
   assert.equal(unclaimedPreview.status, 400);
   assert.match(unclaimedPreview.body.message, /lưu voucher vào tài khoản/);
+  await assert.rejects(
+    () => booking.create(payload({ couponCode: coupon.code }), {
+      customerId: customer.id
+    }),
+    /lưu voucher vào tài khoản/
+  );
 
   await request(app)
     .post("/customer/campaign-coupons/" + coupon.id + "/claim")
@@ -742,6 +748,20 @@ test("Voucher chiến dịch cần đăng nhập, nhận một lần và dùng s
   await request(app)
     .post("/customer/campaign-coupons/" + coupon.id + "/claim")
     .set("Cookie", customerCookie)
+    .expect(400);
+  assert.equal((await Coupon.findById(coupon.id)).claimedCount, 1);
+
+  const otherCustomer = await Customer.create({
+    email: "not-owner@example.com",
+    fullName: "Khách khác",
+    phone: "0900000004"
+  });
+  const otherCookie = "customer_token=" +
+    require("../helpers/customer-auth.helper").sign(otherCustomer);
+  await request(app)
+    .post("/cart/coupon")
+    .set("Cookie", otherCookie)
+    .send({ couponCode: coupon.code, items: payload().items })
     .expect(400);
 
   const claimedPreview = await request(app)
