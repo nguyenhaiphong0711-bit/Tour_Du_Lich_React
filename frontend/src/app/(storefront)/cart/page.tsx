@@ -8,7 +8,7 @@ import {
   cartPayload,
   lineTotal,
   readCart,
-  saveCart,
+  saveCart
 } from "@/lib/cart";
 import { money } from "@/components/tours";
 import type { CartDetail, PageData } from "@/types/api";
@@ -61,27 +61,27 @@ const defaultRewardPolicy: RewardPolicy = {
   redemptionPoints: 100,
   voucherPercent: 5,
   voucherMaxDiscount: 500000,
-  voucherValidityDays: 30,
+  voucherValidityDays: 30
 };
 const quantities = [
   {
     field: "quantityAdult",
     stock: "stockAdult",
     price: "priceNewAdult",
-    label: "Người lớn",
+    label: "Người lớn"
   },
   {
     field: "quantityChildren",
     stock: "stockChildren",
     price: "priceNewChildren",
-    label: "Trẻ em",
+    label: "Trẻ em"
   },
   {
     field: "quantityBaby",
     stock: "stockBaby",
     price: "priceNewBaby",
-    label: "Em bé",
-  },
+    label: "Em bé"
+  }
 ] as const;
 
 const invalidItem = (item: CartDetail) =>
@@ -89,7 +89,7 @@ const invalidItem = (item: CartDetail) =>
     ({ field, stock }) =>
       !Number.isSafeInteger(item[field]) ||
       item[field] < 0 ||
-      item[field] > Math.min(1000, item[stock]),
+      item[field] > Math.min(1000, item[stock])
   ) || item.quantityAdult + item.quantityChildren + item.quantityBaby < 1;
 
 export default function CartPage() {
@@ -97,7 +97,7 @@ export default function CartPage() {
   const [settings, setSettings] = useState<PageData>({});
   const [rewardPolicy, setRewardPolicy] = useState<RewardPolicy | null>(null);
   const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>(
-    [],
+    []
   );
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
   const [campaignCoupons, setCampaignCoupons] = useState<CampaignCoupon[]>([]);
@@ -117,15 +117,15 @@ export default function CartPage() {
       api("/cart/detail", {
         method: "POST",
         body: JSON.stringify(readCart()),
-        signal: controller.signal,
+        signal: controller.signal
       }),
       api("/cart", { signal: controller.signal }),
       api<RewardPolicy>("/customer/reward-policy", {
-        signal: controller.signal,
+        signal: controller.signal
       }),
       api<CustomerAccount>("/customer/me", { signal: controller.signal }).catch(
-        () => null,
-      ),
+        () => null
+      )
     ])
       .then(([cart, page, policy, account]) => {
         const valid = cart.cart || [];
@@ -138,7 +138,7 @@ export default function CartPage() {
         setCampaignCoupons(account?.data?.campaignCoupons || []);
         setCustomerSignedIn(Boolean(account?.data));
         const requestedCoupon = new URLSearchParams(window.location.search).get(
-          "coupon",
+          "coupon"
         );
         if (requestedCoupon)
           setCouponCode(requestedCoupon.trim().toUpperCase());
@@ -165,7 +165,7 @@ export default function CartPage() {
   const fingerprint = JSON.stringify({
     items: selected.map(cartPayload),
     prices: selected.map(lineTotal),
-    couponCode,
+    couponCode
   });
   const activeQuote = quote?.fingerprint === fingerprint ? quote : null;
   const invalidSelection = selected.some(invalidItem) || selected.length > 20;
@@ -183,14 +183,14 @@ export default function CartPage() {
     setNotice(
       saveCart(next)
         ? message
-        : "Chưa lưu được thay đổi giỏ hàng trên trình duyệt.",
+        : "Chưa lưu được thay đổi giỏ hàng trên trình duyệt."
     );
   };
   const checkCart = async (snapshot: CartDetail[], signal?: AbortSignal) => {
     const response = await api("/cart/detail", {
       method: "POST",
       body: JSON.stringify(snapshot.map(cartPayload)),
-      signal,
+      signal
     });
     const valid = response.cart || [];
     const lookup = new Map(valid.map((item) => [cartKey(item), item]));
@@ -212,7 +212,7 @@ export default function CartPage() {
     invalidateQuote();
     if (!couponCode || !selected.length || invalidSelection) {
       setError(
-        "Chọn tour, số lượng hợp lệ và nhập mã giảm giá trước khi áp dụng.",
+        "Chọn tour, số lượng hợp lệ và nhập mã giảm giá trước khi áp dụng."
       );
       return;
     }
@@ -228,21 +228,21 @@ export default function CartPage() {
       if (checked.changed) {
         updateCart(
           checked.valid,
-          "Giá hoặc số chỗ vừa thay đổi. Vui lòng kiểm tra giỏ hàng rồi áp dụng mã lại.",
+          "Giá hoặc số chỗ vừa thay đổi. Vui lòng kiểm tra giỏ hàng rồi áp dụng mã lại."
         );
         return;
       }
       const result = await api("/cart/coupon", {
         method: "POST",
         signal: controller.signal,
-        body: JSON.stringify({ couponCode, items: selected.map(cartPayload) }),
+        body: JSON.stringify({ couponCode, items: selected.map(cartPayload) })
       });
       if (quoteRequest.current === controller) {
         setQuote({
           fingerprint,
           discount: result.discount || 0,
           subTotal: result.subTotal ?? subTotal,
-          total: result.total ?? subTotal - (result.discount || 0),
+          total: result.total ?? subTotal - (result.discount || 0)
         });
       }
     } catch (error) {
@@ -250,7 +250,7 @@ export default function CartPage() {
         setError(
           error instanceof Error
             ? error.message
-            : "Chưa kiểm tra được mã giảm giá.",
+            : "Chưa kiểm tra được mã giảm giá."
         );
       }
     } finally {
@@ -279,7 +279,7 @@ export default function CartPage() {
       if (checked.changed) {
         updateCart(
           checked.valid,
-          "Giá hoặc số chỗ vừa thay đổi. Vui lòng kiểm tra lại trước khi đặt.",
+          "Giá hoặc số chỗ vừa thay đổi. Vui lòng kiểm tra lại trước khi đặt."
         );
         return;
       }
@@ -288,8 +288,8 @@ export default function CartPage() {
           method: "POST",
           body: JSON.stringify({
             couponCode,
-            items: selected.map(cartPayload),
-          }),
+            items: selected.map(cartPayload)
+          })
         });
         if (
           latest.discount !== activeQuote.discount ||
@@ -298,7 +298,7 @@ export default function CartPage() {
         ) {
           invalidateQuote();
           setNotice(
-            "Giá trị mã giảm giá vừa thay đổi. Vui lòng áp dụng lại mã.",
+            "Giá trị mã giảm giá vừa thay đổi. Vui lòng áp dụng lại mã."
           );
           return;
         }
@@ -314,13 +314,13 @@ export default function CartPage() {
           paymentMethod: form.get("paymentMethod"),
           paymentPlan: form.get("paymentPlan") || "full",
           couponCode,
-          items: selected.map(cartPayload),
-        }),
+          items: selected.map(cartPayload)
+        })
       });
       const ordered = new Set(selected.map(cartKey));
       saveCart(checked.valid.filter((item) => !ordered.has(cartKey(item))));
       router.push(
-        `/order/success?${new URLSearchParams({ orderCode: result.orderCode || "", phone: result.phone || "" })}`,
+        `/order/success?${new URLSearchParams({ orderCode: result.orderCode || "", phone: result.phone || "" })}`
       );
     } catch (error) {
       invalidateQuote();
@@ -349,18 +349,27 @@ export default function CartPage() {
           <div className="inner-wrap">
             <div className="inner-head">
               <h1 className="inner-title">Giỏ Hàng</h1>
-              <Link className="inner-back" href="/">
+              <Link
+                className="inner-back"
+                href="/"
+              >
                 Quay lại mua hàng
                 <i className="fa-solid fa-angle-right" />
               </Link>
             </div>
             {error && (
-              <p role="alert" className="error">
+              <p
+                role="alert"
+                className="error"
+              >
                 {error}
               </p>
             )}
             {notice && (
-              <p role="status" className="success">
+              <p
+                role="status"
+                className="success"
+              >
                 {notice}
               </p>
             )}
@@ -380,8 +389,8 @@ export default function CartPage() {
                       updateCart(
                         items.map((item) => ({
                           ...item,
-                          checked: event.target.checked,
-                        })),
+                          checked: event.target.checked
+                        }))
                       )
                     }
                   />
@@ -389,7 +398,10 @@ export default function CartPage() {
                 </label>
                 <div className="inner-tour-list">
                   {items.map((item, index) => (
-                    <article className="inner-tour-item" key={cartKey(item)}>
+                    <article
+                      className="inner-tour-item"
+                      key={cartKey(item)}
+                    >
                       <div className="inner-actions">
                         <button
                           type="button"
@@ -413,8 +425,8 @@ export default function CartPage() {
                               items.map((record, i) =>
                                 i === index
                                   ? { ...record, checked: event.target.checked }
-                                  : record,
-                              ),
+                                  : record
+                              )
                             )
                           }
                         />
@@ -450,7 +462,10 @@ export default function CartPage() {
                         <div className="inner-label">Số Lượng Hành Khách</div>
                         <div className="inner-list">
                           {quantities.map(({ field, stock, price, label }) => (
-                            <div className="inner-item" key={field}>
+                            <div
+                              className="inner-item"
+                              key={field}
+                            >
                               <div className="inner-item-label">{label}:</div>
                               <div className="inner-item-input">
                                 <input
@@ -470,8 +485,8 @@ export default function CartPage() {
                                       items.map((record, i) =>
                                         i === index
                                           ? { ...record, [field]: value }
-                                          : record,
-                                      ),
+                                          : record
+                                      )
                                     );
                                   }}
                                 />
@@ -481,7 +496,7 @@ export default function CartPage() {
                                 <span>x</span>
                                 <span className="inner-hl">
                                   {Number(item[price] || 0).toLocaleString(
-                                    "vi-VN",
+                                    "vi-VN"
                                   )}
                                 </span>
                               </div>
@@ -523,7 +538,7 @@ export default function CartPage() {
                                   !voucher.usedOrderId &&
                                   !voucher.reservedOrderId &&
                                   new Date(voucher.expiresAt).getTime() >
-                                    Date.now(),
+                                    Date.now()
                               )
                               .map((voucher) => (
                                 <button
@@ -539,7 +554,7 @@ export default function CartPage() {
                                     setCouponCode(voucher.code);
                                     setError("");
                                     setNotice(
-                                      "Đã chọn voucher. Bấm Dùng mã để tính ưu đãi.",
+                                      "Đã chọn voucher. Bấm Dùng mã để tính ưu đãi."
                                     );
                                   }}
                                 >
@@ -587,7 +602,7 @@ export default function CartPage() {
                               setCouponCode(voucher.code);
                               setError("");
                               setNotice(
-                                "Đã chọn voucher chiến dịch. Bấm Dùng mã để tính ưu đãi.",
+                                "Đã chọn voucher chiến dịch. Bấm Dùng mã để tính ưu đãi."
                               );
                             }}
                           >
@@ -624,7 +639,10 @@ export default function CartPage() {
                     </button>
                   </form>
                 </div>
-                <div className="inner-list-price" aria-live="polite">
+                <div
+                  className="inner-list-price"
+                  aria-live="polite"
+                >
                   <div className="inner-item">
                     <div className="inner-label">Tạm tính:</div>
                     <div className="inner-price">
@@ -633,13 +651,19 @@ export default function CartPage() {
                   </div>
                   <div className="inner-item">
                     <div className="inner-label">Giảm:</div>
-                    <div className="inner-price" data-testid="cart-discount">
+                    <div
+                      className="inner-price"
+                      data-testid="cart-discount"
+                    >
                       {money(activeQuote?.discount || 0)}
                     </div>
                   </div>
                   <div className="inner-item">
                     <div className="inner-label">Thanh toán:</div>
-                    <div className="inner-price-hl" data-testid="cart-total">
+                    <div
+                      className="inner-price-hl"
+                      data-testid="cart-total"
+                    >
                       {money(activeQuote?.total ?? subTotal)}
                     </div>
                   </div>
@@ -697,8 +721,11 @@ export default function CartPage() {
                           />
                         </label>
                         <label>
-                          <input name="reminderOptIn" type="checkbox" /> Nhận
-                          email nhắc lịch khởi hành
+                          <input
+                            name="reminderOptIn"
+                            type="checkbox"
+                          />{" "}
+                          Nhận email nhắc lịch khởi hành
                         </label>
                       </div>
                       <div className="inner-group inner-two-col">
@@ -720,29 +747,32 @@ export default function CartPage() {
                         {
                           value: "money",
                           label: "Thanh toán tiền mặt khi đi tour",
-                          available: true,
+                          available: true
                         },
                         {
                           value: "zalopay",
                           label: "ZaloPay",
-                          available: settings.paymentAvailable?.zalopay,
+                          available: settings.paymentAvailable?.zalopay
                         },
                         {
                           value: "vnpay",
                           label: "VNPay",
-                          available: settings.paymentAvailable?.vnpay,
+                          available: settings.paymentAvailable?.vnpay
                         },
                         {
                           value: "bank",
                           label: "Chuyển khoản ngân hàng",
                           available:
                             settings.settingWebsiteInfo?.bankName &&
-                            settings.settingWebsiteInfo?.bankAccountNumber,
-                        },
+                            settings.settingWebsiteInfo?.bankAccountNumber
+                        }
                       ]
                         .filter((method) => method.available)
                         .map((method) => (
-                          <div className="inner-item" key={method.value}>
+                          <div
+                            className="inner-item"
+                            key={method.value}
+                          >
                             <input
                               type="radio"
                               id={`method-${method.value}`}
@@ -759,7 +789,10 @@ export default function CartPage() {
                   </div>
                   <label>
                     Kế hoạch thanh toán
-                    <select name="paymentPlan" defaultValue="full">
+                    <select
+                      name="paymentPlan"
+                      defaultValue="full"
+                    >
                       <option value="full">Thanh toán toàn bộ</option>
                       <option value="deposit">
                         Đặt cọc 30%, trả phần còn lại trước 3 ngày
