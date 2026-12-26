@@ -23,7 +23,9 @@ module.exports.list = async customerId => {
   })
     .select("couponId claimedAt usedCount reservedCount")
     .lean();
-  const claimByCoupon = new Map(claims.map(claim => [String(claim.couponId), claim]));
+  const claimByCoupon = new Map<string, any>(
+    claims.map((claim: any): [string, any] => [String(claim.couponId), claim])
+  );
   const claimedIds = claims.map(claim => claim.couponId);
   const now = new Date();
   const coupons = await Coupon.find({
