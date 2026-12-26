@@ -421,10 +421,13 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
   assert.deepEqual(otherList.items, []);
 
   await request(app).get("/api/v1/admin/operations/complaints").expect(401);
-  const adminList = (await admin("get", "../operations/complaints").expect(404)).body;
-  assert.ok(adminList);
-
   const adminPath = "/api/v1/admin/operations/complaints";
+  const restrictedRole = await Role.create({ name: "No complaint permission", permissions: [] });
+  const restrictedAccount = await Account.create({
+    fullName: "Viewer", email: "complaint-viewer@example.com",
+    password: await bcrypt.hash("Viewer123!", 4), status: "active", role: restrictedRole.id
+  });
+  await request(app).get(adminPath).set("Cookie", token(restrictedAccount)).expect(403);
   const initial = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
   const crmComplaint = initial.items.find(item => item.id === complaintId);
   assert.ok(crmComplaint);
