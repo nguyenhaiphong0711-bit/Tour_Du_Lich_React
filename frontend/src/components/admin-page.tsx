@@ -435,6 +435,9 @@ export default function AdminPage({ path }: { path: string }) {
                     percent: number;
                     usageLimit?: number;
                     perCustomerLimit?: number;
+                    claimable?: boolean;
+                    claimLimit?: number;
+                    claimedCount?: number;
                     usedCount?: number;
                     reservedCount?: number;
                     expiresAt: string;
