@@ -5,7 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type FormEvent,
+  type FormEvent
 } from "react";
 import { api } from "@/lib/api-client";
 
@@ -69,7 +69,7 @@ const emptyTeam = (): TeamDraft => ({
   name: "",
   leaderAccountId: "",
   memberAccountIds: [],
-  status: "active",
+  status: "active"
 });
 const emptyAssignment = (): AssignmentDraft => ({
   tourId: "",
@@ -78,16 +78,16 @@ const emptyAssignment = (): AssignmentDraft => ({
   service: "",
   serviceDate: today(),
   status: "pending",
-  notes: "",
+  notes: ""
 });
 const statusLabels: Record<Assignment["status"], string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
-  cancelled: "Đã hủy",
+  cancelled: "Đã hủy"
 };
 
 export default function OperationsCalendar({
-  permissions,
+  permissions
 }: {
   permissions: string[];
 }) {
@@ -128,7 +128,7 @@ export default function OperationsCalendar({
       setError(
         cause instanceof Error
           ? cause.message
-          : "Không tải được lịch điều hành.",
+          : "Không tải được lịch điều hành."
       );
     } finally {
       setLoading(false);
@@ -146,7 +146,7 @@ export default function OperationsCalendar({
               accounts: StaffAccount[];
               departures: Departure[];
             }>("/admin/schedule/catalogs")
-          : Promise.resolve({ data: undefined }),
+          : Promise.resolve({ data: undefined })
       ]);
       setTeams(teamResult.data?.teams || []);
       setTours(catalogResult.data?.tours || []);
@@ -155,15 +155,13 @@ export default function OperationsCalendar({
       setDepartures(catalogResult.data?.departures || []);
       if (isManager) {
         const accountResult = await api<{ accounts: Account[] }>(
-          "/admin/schedule/accounts",
+          "/admin/schedule/accounts"
         );
         setAccounts(accountResult.data?.accounts || []);
       }
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Không tải được danh sách đội.",
+        cause instanceof Error ? cause.message : "Không tải được danh sách đội."
       );
     }
   }, [canEdit, isManager]);
@@ -179,7 +177,7 @@ export default function OperationsCalendar({
   const moveMonth = (amount: number) => {
     const [year, value] = month.split("-").map(Number);
     setMonth(
-      new Date(Date.UTC(year, value - 1 + amount, 1)).toISOString().slice(0, 7),
+      new Date(Date.UTC(year, value - 1 + amount, 1)).toISOString().slice(0, 7)
     );
   };
 
@@ -193,7 +191,7 @@ export default function OperationsCalendar({
       const textMatches =
         !term ||
         [item.tourName, item.partnerName, item.service].some((value) =>
-          value.toLocaleLowerCase("vi").includes(term),
+          value.toLocaleLowerCase("vi").includes(term)
         );
       return statusMatches && textMatches;
     });
@@ -209,8 +207,8 @@ export default function OperationsCalendar({
         "/admin/schedule/teams" + (editingTeamId ? "/" + editingTeamId : ""),
         {
           method: editingTeamId ? "PATCH" : "POST",
-          body: JSON.stringify(teamDraft),
-        },
+          body: JSON.stringify(teamDraft)
+        }
       );
       setTeamDraft(emptyTeam());
       setEditingTeamId("");
@@ -241,9 +239,9 @@ export default function OperationsCalendar({
               : "",
             partnerId: assignmentDraft.assignee.startsWith("partner:")
               ? assignmentDraft.assignee.slice(8)
-              : "",
-          }),
-        },
+              : ""
+          })
+        }
       );
       setAssignmentDraft(emptyAssignment());
       setEditingAssignmentId("");
@@ -251,7 +249,7 @@ export default function OperationsCalendar({
       setNotice("Đã lưu phân công.");
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Không lưu được phân công.",
+        cause instanceof Error ? cause.message : "Không lưu được phân công."
       );
     } finally {
       setBusy(false);
@@ -269,7 +267,7 @@ export default function OperationsCalendar({
       service: item.service,
       serviceDate: item.serviceDate.slice(0, 10),
       status: item.status,
-      notes: item.notes || "",
+      notes: item.notes || ""
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -284,7 +282,7 @@ export default function OperationsCalendar({
       setNotice("Đã xóa phân công.");
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Không xóa được phân công.",
+        cause instanceof Error ? cause.message : "Không xóa được phân công."
       );
     } finally {
       setBusy(false);
@@ -297,7 +295,7 @@ export default function OperationsCalendar({
       name: team.name,
       leaderAccountId: team.leader?.id || "",
       memberAccountIds: team.members.map((item) => item.id),
-      status: team.status,
+      status: team.status
     });
   };
 
@@ -313,12 +311,18 @@ export default function OperationsCalendar({
   return (
     <div className="business-page operations-calendar">
       {error && (
-        <p role="alert" className="error">
+        <p
+          role="alert"
+          className="error"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="success">
+        <p
+          role="status"
+          className="success"
+        >
           {notice}
         </p>
       )}
@@ -356,13 +360,16 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setTeamDraft({
                     ...teamDraft,
-                    leaderAccountId: event.target.value,
+                    leaderAccountId: event.target.value
                   })
                 }
               >
                 <option value="">Chọn đội trưởng</option>
                 {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
+                  <option
+                    key={account.id}
+                    value={account.id}
+                  >
                     {account.fullName} ·{" "}
                     {account.positionCompany || account.email}
                   </option>
@@ -376,7 +383,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setTeamDraft({
                     ...teamDraft,
-                    status: event.target.value as TeamDraft["status"],
+                    status: event.target.value as TeamDraft["status"]
                   })
                 }
               >
@@ -397,8 +404,8 @@ export default function OperationsCalendar({
                         memberAccountIds: event.target.checked
                           ? [...teamDraft.memberAccountIds, account.id]
                           : teamDraft.memberAccountIds.filter(
-                              (id) => id !== account.id,
-                            ),
+                              (id) => id !== account.id
+                            )
                       })
                     }
                   />
@@ -431,7 +438,10 @@ export default function OperationsCalendar({
               <p className="calendar-empty">Chưa có đội nào được tạo.</p>
             )}
             {teams.map((team) => (
-              <article className="business-row" key={team.id}>
+              <article
+                className="business-row"
+                key={team.id}
+              >
                 <div className="calendar-team-summary">
                   <strong>{team.name}</strong>
                   <span>
@@ -444,7 +454,10 @@ export default function OperationsCalendar({
                   {team.members.map((item) => item.fullName).join(", ") ||
                     "Chưa xếp nhân viên"}
                 </p>
-                <button type="button" onClick={() => editTeam(team)}>
+                <button
+                  type="button"
+                  onClick={() => editTeam(team)}
+                >
                   Sửa đội
                 </button>
               </article>
@@ -503,13 +516,16 @@ export default function OperationsCalendar({
                   setAssignmentDraft({
                     ...assignmentDraft,
                     tourId: event.target.value,
-                    departureId: "",
+                    departureId: ""
                   })
                 }
               >
                 <option value="">Chọn tour</option>
                 {tours.map((tour) => (
-                  <option key={tour.id} value={tour.id}>
+                  <option
+                    key={tour.id}
+                    value={tour.id}
+                  >
                     {tour.name}
                   </option>
                 ))}
@@ -523,14 +539,17 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    assignee: event.target.value,
+                    assignee: event.target.value
                   })
                 }
               >
                 <option value="">Chọn nhân viên</option>
                 <optgroup label="Nhân viên">
                   {staffAccounts.map((account) => (
-                    <option key={account.id} value={"account:" + account.id}>
+                    <option
+                      key={account.id}
+                      value={"account:" + account.id}
+                    >
                       {account.fullName} ·{" "}
                       {account.positionCompany || account.email}
                     </option>
@@ -538,7 +557,10 @@ export default function OperationsCalendar({
                 </optgroup>
                 <optgroup label="Đối tác dịch vụ">
                   {partners.map((partner) => (
-                    <option key={partner.id} value={"partner:" + partner.id}>
+                    <option
+                      key={partner.id}
+                      value={"partner:" + partner.id}
+                    >
                       {partner.name}
                     </option>
                   ))}
@@ -552,7 +574,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    departureId: event.target.value,
+                    departureId: event.target.value
                   })
                 }
               >
@@ -560,7 +582,10 @@ export default function OperationsCalendar({
                 {departures
                   .filter((item) => item.tourId === assignmentDraft.tourId)
                   .map((item) => (
-                    <option key={item.id} value={item.id}>
+                    <option
+                      key={item.id}
+                      value={item.id}
+                    >
                       {item.departureDate.slice(0, 10)}
                     </option>
                   ))}
@@ -576,7 +601,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    service: event.target.value,
+                    service: event.target.value
                   })
                 }
               />
@@ -590,7 +615,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    serviceDate: event.target.value,
+                    serviceDate: event.target.value
                   })
                 }
               />
@@ -602,7 +627,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    status: event.target.value as AssignmentDraft["status"],
+                    status: event.target.value as AssignmentDraft["status"]
                   })
                 }
               >
@@ -619,7 +644,7 @@ export default function OperationsCalendar({
                 onChange={(event) =>
                   setAssignmentDraft({
                     ...assignmentDraft,
-                    notes: event.target.value,
+                    notes: event.target.value
                   })
                 }
               />
@@ -709,7 +734,10 @@ export default function OperationsCalendar({
           {filtered.length} phân công trong tháng {month}
         </p>
         {loading && (
-          <p className="calendar-loading" role="status">
+          <p
+            className="calendar-loading"
+            role="status"
+          >
             Đang tải lịch điều hành…
           </p>
         )}
@@ -720,18 +748,24 @@ export default function OperationsCalendar({
         )}
         {!loading &&
           days.map(([day, rows]) => (
-            <section className="calendar-day" key={day}>
+            <section
+              className="calendar-day"
+              key={day}
+            >
               <h3>
                 {new Date(day + "T12:00:00").toLocaleDateString("vi-VN", {
                   timeZone: "Asia/Ho_Chi_Minh",
                   weekday: "long",
                   day: "2-digit",
                   month: "long",
-                  year: "numeric",
+                  year: "numeric"
                 })}
               </h3>
               {rows.map((item) => (
-                <article className="calendar-assignment-row" key={item.id}>
+                <article
+                  className="calendar-assignment-row"
+                  key={item.id}
+                >
                   <div className="calendar-assignment-main">
                     <strong>{item.tourName}</strong>
                     <span>
