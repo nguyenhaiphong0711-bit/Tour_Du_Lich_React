@@ -46,4 +46,11 @@
 
 - API test mô phỏng quản lý, đội trưởng, nhân viên, một nhân viên ngoài đội, dữ liệu đội trùng, quyền 401/403, phạm vi lịch, giới hạn ghi chú và phân công.
 - Playwright simulation tạo đội từ trang quản trị, phân công một việc, đăng nhập tài khoản nhân viên và đội trưởng riêng; kiểm tra nhân viên chỉ thấy lịch cá nhân, không thấy mục tài chính và không có nút tạo phân công.
-- CI ma trận của commit cuối đang chờ chạy; chưa đánh dấu hoàn tất cho đến khi API test, Playwright, build, typecheck và format đạt trên các runner được cấu hình.
+- CI run #203 đã đạt: Ubuntu Node 22/24/26 chạy format, typecheck, API tests, build và Playwright simulation; Windows Node 26 chạy format, typecheck và build.
+- Playwright xác nhận quản lý tạo đội và phân công, đội trưởng chỉ quản lý phạm vi đội, nhân viên chỉ xem lịch cá nhân và không thể tạo phân công.
+- Các lỗi được phát hiện trong Pha 2 (router chưa export, kiểu TypeScript, field UI thừa trong payload và assertion chọn phần tử ẩn) đã được sửa rồi chạy lại ma trận đến khi đạt.
+
+
+## Kết luận Pha 2
+
+Lịch điều hành theo tháng và phân cấp đội đã qua kiểm thử tự động trên các runner nêu trên. Phần này được triển khai trong cùng website tại `/admin/schedule/list`. Trạng thái merge và production được xác nhận riêng sau khi PR được merge và Vercel hoàn tất deployment.
