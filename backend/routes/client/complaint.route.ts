@@ -52,7 +52,8 @@ router.get("/", async (req, res) => {
     ? await Order.find({ _id: { $in: orderIds }, customerId })
       .select("code").lean()
     : [];
-  const orderCodes = new Map(orders.map(item => [String(item._id), item.code]));
+  const orderCodes = new Map<string, string>();
+  for(const item of orders as any[]) orderCodes.set(String(item._id), item.code);
   res.json({
     code: "success",
     data: {
