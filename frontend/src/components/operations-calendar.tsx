@@ -38,6 +38,19 @@ type OperationNotification = {
   message: string;
   readAt: string | null;
 };
+type OperationReport = {
+  teamName: string;
+  summary: { total: number; completed: number; pending: number };
+  employees: Array<{
+    accountId: string;
+    fullName: string;
+    total: number;
+    accepted: number;
+    inProgress: number;
+    completed: number;
+    declined: number;
+  }>;
+};
 type Assignment = {
   id: string;
   tourId: string;
@@ -145,7 +158,7 @@ export default function OperationsCalendar({
   const [notifications, setNotifications] = useState<OperationNotification[]>(
     []
   );
-  const [report, setReport] = useState<any>(null);
+  const [report, setReport] = useState<OperationReport | null>(null);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
@@ -245,19 +258,9 @@ export default function OperationsCalendar({
 
   const loadReport = async () => {
     try {
-      const result = await api<{
-        teamName: string;
-        summary: { total: number; completed: number; pending: number };
-        employees: Array<{
-          accountId: string;
-          fullName: string;
-          total: number;
-          accepted: number;
-          inProgress: number;
-          completed: number;
-          declined: number;
-        }>;
-      }>("/admin/schedule/reports?month=" + month);
+      const result = await api<OperationReport>(
+        "/admin/schedule/reports?month=" + month
+      );
       setReport(result.data);
     } catch (cause) {
       setError(
