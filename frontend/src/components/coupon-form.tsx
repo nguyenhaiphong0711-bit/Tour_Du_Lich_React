@@ -20,7 +20,7 @@ type CouponSummary = {
 
 export default function CouponForm({
   refresh,
-  coupons = [],
+  coupons = []
 }: {
   refresh: (message?: string) => void;
   coupons?: CouponSummary[];
@@ -44,8 +44,8 @@ export default function CouponForm({
           claimable: form.get("claimable") === "on",
           claimLimit: Number(form.get("claimLimit")),
           expiresAt: form.get("expiresAt"),
-          status: form.get("status"),
-        }),
+          status: form.get("status")
+        })
       });
       setMessage(result.message || "Đã lưu.");
       refresh(result.message || "Đã lưu mã giảm giá.");
@@ -59,7 +59,10 @@ export default function CouponForm({
     <section className="section-8">
       <form onSubmit={submit}>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-code">
+          <label
+            className="inner-label"
+            htmlFor="coupon-code"
+          >
             Mã giảm giá
           </label>
           <input
@@ -71,7 +74,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-percent">
+          <label
+            className="inner-label"
+            htmlFor="coupon-percent"
+          >
             Phần trăm giảm
           </label>
           <input
@@ -84,7 +90,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-min">
+          <label
+            className="inner-label"
+            htmlFor="coupon-min"
+          >
             Giá trị đơn tối thiểu
           </label>
           <input
@@ -97,7 +106,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-max">
+          <label
+            className="inner-label"
+            htmlFor="coupon-max"
+          >
             Giảm tối đa (0 = không giới hạn)
           </label>
           <input
@@ -110,7 +122,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-usage-limit">
+          <label
+            className="inner-label"
+            htmlFor="coupon-usage-limit"
+          >
             Số lượt sử dụng tối đa (0 = không giới hạn)
           </label>
           <input
@@ -124,7 +139,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-per-customer-limit">
+          <label
+            className="inner-label"
+            htmlFor="coupon-per-customer-limit"
+          >
             Số lượt mỗi tài khoản (0 = không giới hạn)
           </label>
           <input
@@ -139,12 +157,18 @@ export default function CouponForm({
         </div>
         <div className="inner-group">
           <label>
-            <input name="claimable" type="checkbox" />
+            <input
+              name="claimable"
+              type="checkbox"
+            />
             Cho phép khách lưu voucher vào tài khoản
           </label>
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-claim-limit">
+          <label
+            className="inner-label"
+            htmlFor="coupon-claim-limit"
+          >
             Số lượt nhận tối đa (0 = không giới hạn)
           </label>
           <input
@@ -158,7 +182,10 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-expiry">
+          <label
+            className="inner-label"
+            htmlFor="coupon-expiry"
+          >
             Hết hạn
           </label>
           <input
@@ -169,10 +196,16 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
-          <label className="inner-label" htmlFor="coupon-status">
+          <label
+            className="inner-label"
+            htmlFor="coupon-status"
+          >
             Trạng thái
           </label>
-          <select id="coupon-status" name="status">
+          <select
+            id="coupon-status"
+            name="status"
+          >
             <option value="active">Hoạt động</option>
             <option value="inactive">Tạm dừng</option>
           </select>
@@ -183,7 +216,10 @@ export default function CouponForm({
         {message && <p role="status">{message}</p>}
       </form>
 
-      <section className="table-2" style={{ marginTop: "24px" }}>
+      <section
+        className="table-2"
+        style={{ marginTop: "24px" }}
+      >
         <h2 className="box-title">Mã đang phát hành</h2>
         <div style={{ overflowX: "auto" }}>
           <table>
@@ -230,7 +266,10 @@ export default function CouponForm({
               ))}
               {coupons.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="empty-cell">
+                  <td
+                    colSpan={9}
+                    className="empty-cell"
+                  >
                     Chưa có mã giảm giá.
                   </td>
                 </tr>
