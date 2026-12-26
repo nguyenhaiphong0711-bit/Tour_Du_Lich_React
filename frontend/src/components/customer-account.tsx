@@ -45,10 +45,21 @@ type CampaignCoupon = {
   claimedCount: number;
   expiresAt: string;
   claimedAt: string | null;
+  claimOpen: boolean;
   claimed: boolean;
   canClaim: boolean;
   canUse: boolean;
   status: string;
+};
+
+type CampaignCouponEvent = {
+  id: string;
+  type: "claimed" | "reserved" | "used" | "released" | "updated";
+  couponCode: string;
+  orderCode: string;
+  amount: number;
+  status: string;
+  occurredAt: string;
 };
 
 type RewardActivity = {
@@ -85,6 +96,7 @@ type Account = {
   orderCount: number;
   vouchers: Voucher[];
   campaignCoupons: CampaignCoupon[];
+  campaignCouponHistory: CampaignCouponEvent[];
   rewardHistory: RewardActivity[];
   rewardPolicy?: RewardPolicy;
 };
@@ -929,9 +941,11 @@ export default function CustomerAccount({
                             {coupon.claimed
                               ? coupon.status === "expired"
                                 ? "Đã lưu · hết hạn"
-                                : coupon.status === "used"
-                                  ? "Đã đạt giới hạn sử dụng của tài khoản"
-                                  : "Đã lưu vào tài khoản"
+                                : coupon.status === "paused"
+                                  ? "Đã lưu · chương trình đang tạm dừng"
+                                  : coupon.status === "used"
+                                    ? "Đã đạt giới hạn sử dụng của tài khoản"
+                                    : "Đã lưu vào tài khoản"
                               : coupon.status === "sold_out"
                                 ? "Đã hết lượt nhận hoặc lượt dùng"
                                 : "Đang mở nhận"}
@@ -984,6 +998,45 @@ export default function CustomerAccount({
                               : "Lượt nhận không giới hạn"}
                           </span>
                         </div>
+                      </article>
+                    ))
+                  )}
+                </section>
+                <section className="customer-account-card">
+                  <div className="customer-account-card-heading">
+                    <div>
+                      <h3>Lịch sử voucher</h3>
+                      <p>
+                        Theo dõi lúc lưu mã, đơn đang giữ, lượt đã dùng và lượt
+                        được hoàn.
+                      </p>
+                    </div>
+                  </div>
+                  {!account.campaignCouponHistory.length ? (
+                    <p className="customer-account-empty">
+                      Chưa có hoạt động voucher chiến dịch.
+                    </p>
+                  ) : (
+                    account.campaignCouponHistory.map((event) => (
+                      <article
+                        className="customer-account-order-row"
+                        key={event.id}
+                      >
+                        <div>
+                          <strong>{event.couponCode}</strong>
+                          <p>{event.status}</p>
+                          {event.orderCode && (
+                            <small>
+                              Đơn {event.orderCode}
+                              {event.amount > 0
+                                ? " · giảm " + money(event.amount)
+                                : ""}
+                            </small>
+                          )}
+                        </div>
+                        <time dateTime={event.occurredAt}>
+                          {new Date(event.occurredAt).toLocaleString("vi-VN")}
+                        </time>
                       </article>
                     ))
                   )}

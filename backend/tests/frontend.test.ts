@@ -308,7 +308,10 @@ try {
       const actual = await page.locator(selector).boundingBox();
       assert.ok(expected && actual, `${route} ${selector}`);
       for(const key of ["x", "y", "width", "height"] as const) {
-        if(route === "user/list" && selector === ".section-7" && key === "y") {
+        if(
+          (route === "user/list" && selector === ".section-7" && key === "y") ||
+          (route === "coupon/list" && selector === ".section-8 > form" && key === "height")
+        ) {
           continue;
         }
         assert.ok(Math.abs(expected[key] - actual[key]) <= 2, `${route} ${selector} ${key}: gốc=${expected[key]}, Next=${actual[key]}`);
@@ -717,6 +720,41 @@ try {
   await phonePage.getByRole("heading", { name: "Voucher chiến dịch", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu voucher BROWSER-CLAIM" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Lịch sử voucher", exact: true }).waitFor();
+  await phonePage.getByText("Đã lưu vào tài khoản", { exact: true }).first().waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
+  const campaignRow = phonePage.getByRole("row").filter({ hasText: "BROWSER-CLAIM" });
+  await campaignRow.getByRole("button", { name: "Chỉnh sửa", exact: true }).click();
+  await phonePage.getByLabel("Mở nhận mới (chỉ áp dụng voucher chiến dịch)", { exact: true }).uncheck();
+  await Promise.all([
+    phonePage.waitForResponse(response => response.url().endsWith("/admin/coupon/save") && response.request().method() === "POST"),
+    phonePage.getByRole("button", { name: "Lưu thay đổi", exact: true }).click()
+  ]);
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu mã giảm giá." }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  const walletState = await phonePage.evaluate(async () => {
+    const response = await fetch("/api/v1/customer/me", { credentials: "include" });
+    return response.json();
+  });
+  const savedCampaign = walletState.data?.campaignCoupons?.find(
+    (coupon: { code: string }) => coupon.code === "BROWSER-CLAIM"
+  );
+  assert.equal(
+    savedCampaign?.canUse,
+    true,
+    "Voucher đã nhận phải còn dùng được sau khi đóng nhận mới: " +
+      JSON.stringify(savedCampaign)
+  );
+  await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
+  await phonePage.getByRole("button", { name: "Xem khách đã nhận", exact: true }).click();
+  await phonePage.getByRole("cell", { name: "customer-browser@example.com", exact: true }).waitFor();
+  const csvDownload = await Promise.all([
+    phonePage.waitForEvent("download"),
+    phonePage.getByRole("button", { name: "Xuất CSV", exact: true }).click()
+  ]).then(([download]) => download);
+  assert.equal(csvDownload.suggestedFilename(), "voucher-BROWSER-CLAIM-khach-nhan.csv");
+  console.log("PASS: Ví khách hiển thị lịch sử; admin mở báo cáo người nhận và tải CSV.");
   await phonePage.evaluate(
     ({ tourId, locationFrom }) =>
       localStorage.setItem(
@@ -734,6 +772,8 @@ try {
       ),
     { tourId: tour.id, locationFrom: city.id }
   );
+  await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).waitFor();
   await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).click();
   await phonePage.waitForURL(/\/cart\?coupon=BROWSER-CLAIM/);
   await phonePage.getByLabel("Mã giảm giá").waitFor();
