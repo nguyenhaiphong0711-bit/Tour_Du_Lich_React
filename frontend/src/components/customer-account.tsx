@@ -75,7 +75,7 @@ const defaultRewardPolicy: RewardPolicy = {
   redemptionPoints: 100,
   voucherPercent: 5,
   voucherMaxDiscount: 500000,
-  voucherValidityDays: 30,
+  voucherValidityDays: 30
 };
 
 type Account = {
@@ -108,48 +108,48 @@ const accountSections: {
   {
     id: "overview",
     label: "Tổng quan",
-    description: "Tóm tắt đơn đặt tour, điểm thưởng và lối tắt đến các tác vụ.",
+    description: "Tóm tắt đơn đặt tour, điểm thưởng và lối tắt đến các tác vụ."
   },
   {
     id: "profile",
     label: "Thông tin cá nhân",
-    description: "Cập nhật tên và số điện thoại dùng khi đặt tour.",
+    description: "Cập nhật tên và số điện thoại dùng khi đặt tour."
   },
   {
     id: "orders",
     label: "Đơn đặt tour",
-    description: "Theo dõi trạng thái thanh toán và các đơn đã đặt.",
+    description: "Theo dõi trạng thái thanh toán và các đơn đã đặt."
   },
   {
     id: "payments",
     label: "Thanh toán",
-    description: "Xem lịch sử giao dịch và mở biên nhận cho khoản đã xác nhận.",
+    description: "Xem lịch sử giao dịch và mở biên nhận cho khoản đã xác nhận."
   },
   {
     id: "rewards",
     label: "Điểm và voucher",
-    description: "Kiểm tra điểm tích lũy, điểm đã dùng và voucher.",
+    description: "Kiểm tra điểm tích lũy, điểm đã dùng và voucher."
   },
   {
     id: "requests",
     label: "Yêu cầu chuyến đi",
-    description: "Gửi yêu cầu hủy, đổi lịch hoặc nhận báo giá tour riêng.",
+    description: "Gửi yêu cầu hủy, đổi lịch hoặc nhận báo giá tour riêng."
   },
   {
     id: "tickets",
     label: "Vé điện tử",
-    description: "Tải vé PDF cho những đơn đã thanh toán.",
+    description: "Tải vé PDF cho những đơn đã thanh toán."
   },
   {
     id: "notifications",
     label: "Thông báo",
-    description: "Xem cập nhật từ bộ phận điều hành tour.",
+    description: "Xem cập nhật từ bộ phận điều hành tour."
   },
   {
     id: "support",
     label: "Chăm sóc và hỗ trợ",
-    description: "Quản lý lời mời đánh giá và gửi yêu cầu hỗ trợ.",
-  },
+    description: "Quản lý lời mời đánh giá và gửi yêu cầu hỗ trợ."
+  }
 ];
 
 const sectionTitle = (section: AccountSection) =>
@@ -163,23 +163,32 @@ function AccountOverview({ account }: { account: Account }) {
     (voucher) =>
       !voucher.usedOrderId &&
       !voucher.reservedOrderId &&
-      new Date(voucher.expiresAt).getTime() > Date.now(),
+      new Date(voucher.expiresAt).getTime() > Date.now()
   ).length;
 
   return (
     <div className="customer-account-overview">
       <div className="customer-account-stats">
-        <Link className="customer-account-stat" href="/account/orders">
+        <Link
+          className="customer-account-stat"
+          href="/account/orders"
+        >
           <span>Đơn đặt tour</span>
           <strong>{account.orderCount}</strong>
           <small>Xem lịch sử đơn hàng</small>
         </Link>
-        <Link className="customer-account-stat" href="/account/rewards">
+        <Link
+          className="customer-account-stat"
+          href="/account/rewards"
+        >
           <span>Điểm hiện có</span>
           <strong>{account.balance.available}</strong>
           <small>{availableVouchers} voucher chưa sử dụng</small>
         </Link>
-        <Link className="customer-account-stat" href="/account/requests">
+        <Link
+          className="customer-account-stat"
+          href="/account/requests"
+        >
           <span>Hỗ trợ chuyến đi</span>
           <strong className="customer-account-stat-symbol">›</strong>
           <small>Hủy, đổi lịch hoặc hỏi báo giá</small>
@@ -200,7 +209,10 @@ function AccountOverview({ account }: { account: Account }) {
           </p>
         ) : (
           account.orders.slice(0, 3).map((order) => (
-            <article className="customer-account-order-row" key={order.id}>
+            <article
+              className="customer-account-order-row"
+              key={order.id}
+            >
               <div>
                 <strong>{order.code}</strong>
                 <p>{order.items.map((item) => item.name).join(" · ")}</p>
@@ -218,7 +230,7 @@ function AccountOverview({ account }: { account: Account }) {
 }
 
 export default function CustomerAccount({
-  section = "overview",
+  section = "overview"
 }: {
   section?: AccountSection;
 }) {
@@ -229,7 +241,7 @@ export default function CustomerAccount({
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [purpose, setPurpose] = useState<"signin" | "signup">(() =>
-    searchParams.get("mode") === "signup" ? "signup" : "signin",
+    searchParams.get("mode") === "signup" ? "signup" : "signin"
   );
   const [returnTo, setReturnTo] = useState(() => {
     const requestedReturn =
@@ -254,7 +266,7 @@ export default function CustomerAccount({
     setReturnTo(
       requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
         ? requestedReturn
-        : "/account",
+        : "/account"
     );
     setPurpose(nextPurpose);
     setSent(false);
@@ -271,8 +283,8 @@ export default function CustomerAccount({
       setProfile(result.data.profile);
       window.dispatchEvent(
         new CustomEvent("customer-auth-changed", {
-          detail: { fullName: result.data.profile.fullName },
-        }),
+          detail: { fullName: result.data.profile.fullName }
+        })
       );
     }
   };
@@ -303,7 +315,7 @@ export default function CustomerAccount({
       setError(
         actionError instanceof Error
           ? actionError.message
-          : "Không thể xử lý yêu cầu.",
+          : "Không thể xử lý yêu cầu."
       );
     } finally {
       setBusy(false);
@@ -313,7 +325,7 @@ export default function CustomerAccount({
   const post = (path: string, body: unknown = {}) =>
     api("/customer/" + path, {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     });
 
   const submitAuth = (event: FormEvent<HTMLFormElement>) => {
@@ -324,11 +336,11 @@ export default function CustomerAccount({
           email,
           purpose,
           fullName: profile.fullName,
-          phone: profile.phone,
+          phone: profile.phone
         });
         setSent(true);
         setNotice(
-          "Đã gửi mã OTP 6 số đến email của bạn. Mã có hiệu lực trong 10 phút.",
+          "Đã gửi mã OTP 6 số đến email của bạn. Mã có hiệu lực trong 10 phút."
         );
         return;
       }
@@ -347,8 +359,8 @@ export default function CustomerAccount({
       setAccount(null);
       window.dispatchEvent(
         new CustomEvent("customer-auth-changed", {
-          detail: { fullName: "" },
-        }),
+          detail: { fullName: "" }
+        })
       );
     });
 
@@ -359,8 +371,8 @@ export default function CustomerAccount({
         method: "PATCH",
         body: JSON.stringify({
           fullName: profile.fullName,
-          phone: profile.phone,
-        }),
+          phone: profile.phone
+        })
       });
       await load();
       setNotice("Đã lưu thông tin cá nhân.");
@@ -387,12 +399,12 @@ export default function CustomerAccount({
                 ...previous.orders,
                 ...next.orders.filter(
                   (order) =>
-                    !previous.orders.some((current) => current.id === order.id),
-                ),
+                    !previous.orders.some((current) => current.id === order.id)
+                )
               ],
-              orderCount: next.orderCount,
+              orderCount: next.orderCount
             }
-          : previous,
+          : previous
       );
       setOrderPage(next.page);
     });
@@ -417,7 +429,10 @@ export default function CustomerAccount({
         </div>
         {account && (
           <div className="customer-account-welcome">
-            <span className="customer-account-avatar" aria-hidden="true">
+            <span
+              className="customer-account-avatar"
+              aria-hidden="true"
+            >
               {accountInitial(account.profile.fullName)}
             </span>
             <div>
@@ -429,12 +444,18 @@ export default function CustomerAccount({
       </header>
 
       {error && (
-        <p className="error" role="alert">
+        <p
+          className="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {notice}
         </p>
       )}
@@ -454,7 +475,10 @@ export default function CustomerAccount({
         </div>
       ) : !account ? (
         <section className="customer-auth-layout">
-          <form className="customer-auth-card" onSubmit={submitAuth}>
+          <form
+            className="customer-auth-card"
+            onSubmit={submitAuth}
+          >
             <div
               className="account-mode-switch"
               aria-label="Chọn hình thức tài khoản"
@@ -692,7 +716,10 @@ export default function CustomerAccount({
                     />
                   </label>
                 </div>
-                <button className="btn btn-primary" disabled={busy}>
+                <button
+                  className="btn btn-primary"
+                  disabled={busy}
+                >
                   {busy ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>
               </form>
@@ -745,7 +772,10 @@ export default function CustomerAccount({
             )}
 
             {section === "payments" && (
-              <TravelCenter orders={account.orders} view="payments" />
+              <TravelCenter
+                orders={account.orders}
+                view="payments"
+              />
             )}
 
             {section === "rewards" && (
@@ -820,7 +850,7 @@ export default function CustomerAccount({
                           await post("voucher");
                           await load();
                           setNotice(
-                            `Đã đổi ${rewardPolicy.redemptionPoints} điểm lấy voucher ${rewardPolicy.voucherPercent}%.`,
+                            `Đã đổi ${rewardPolicy.redemptionPoints} điểm lấy voucher ${rewardPolicy.voucherPercent}%.`
                           );
                         })
                       }
@@ -920,13 +950,13 @@ export default function CustomerAccount({
                               onClick={() =>
                                 void run(async () => {
                                   await post(
-                                    "campaign-coupons/" + coupon.id + "/claim",
+                                    "campaign-coupons/" + coupon.id + "/claim"
                                   );
                                   await load();
                                   setNotice(
                                     "Đã lưu voucher " +
                                       coupon.code +
-                                      " vào tài khoản.",
+                                      " vào tài khoản."
                                   );
                                 })
                               }
@@ -982,7 +1012,7 @@ export default function CustomerAccount({
                           <strong>{activity.title}</strong>
                           <p>
                             {new Date(activity.createdAt).toLocaleDateString(
-                              "vi-VN",
+                              "vi-VN"
                             )}
                           </p>
                         </div>
@@ -1002,13 +1032,22 @@ export default function CustomerAccount({
             )}
 
             {section === "requests" && (
-              <TravelCenter orders={account.orders} view="requests" />
+              <TravelCenter
+                orders={account.orders}
+                view="requests"
+              />
             )}
             {section === "tickets" && (
-              <TravelCenter orders={account.orders} view="tickets" />
+              <TravelCenter
+                orders={account.orders}
+                view="tickets"
+              />
             )}
             {section === "notifications" && (
-              <TravelCenter orders={account.orders} view="notifications" />
+              <TravelCenter
+                orders={account.orders}
+                view="notifications"
+              />
             )}
             {section === "support" && (
               <div className="customer-account-support">
