@@ -12,6 +12,7 @@ const groups = [
     items: [
       ["dashboard", "Tổng quan", "dashboard-view", "grid"],
       ["business/list", "Đối tác và tài chính", "business-manage", "wallet"],
+      ["schedule/list", "Lịch điều hành theo tháng", "calendar-view", "map"],
       [
         "business/loyalty",
         "Điểm thưởng và voucher",
@@ -72,11 +73,14 @@ export default function AdminChrome({
   const permissions = data.permissions || [];
   const canSee = (permission: string) =>
     permissions.includes(permission) ||
+    (permission === "calendar-view" &&
+      ["business-manage", "setting-manage", "calendar-team-manage"].some(value => permissions.includes(value))) ||
     ([
       "chat-serve",
       "phone-order-manage",
       "operations-manage",
-      "business-manage"
+      "business-manage",
+      "calendar-team-manage"
     ].includes(permission) &&
       permissions.includes("setting-manage"));
   useChatSocket(
