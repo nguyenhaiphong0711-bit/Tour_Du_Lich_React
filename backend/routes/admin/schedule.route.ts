@@ -237,8 +237,16 @@ router.delete("/assignments/:id", async (req, res) => {
   if(!assignment) return fail(res, "Không tìm thấy phân công.", 404);
   if(!manager(req)) {
     const team = await teamForLeader(req.account.id);
-    const allowed = team ? await partnerIdsForAccounts([team.leaderAccountId, ...(team.memberAccountIds || [])]) : [];
-    if(!allowed.includes(String(assignment.partnerId))) return fail(res, "Phân công không thuộc đội của bạn.", 403);
+    if(!team) return fail(res, "Tài khoản chưa được gán làm đội trưởng.", 403);
+    const accountIds = [team.leaderAccountId, ...(team.memberAccountIds || [])];
+    let assignedAccountId = assignment.accountId || "";
+    if(!assignedAccountId) {
+      const partner = await Partner.findById(assignment.partnerId).select("accountId");
+      assignedAccountId = partner?.accountId || "";
+    }
+    if(!assignedAccountId || !accountIds.includes(assignedAccountId)) {
+      return fail(res, "Phân công không thuộc đội của bạn.", 403);
+    }
   }
   assignment.deleted = true;
   await assignment.save();
