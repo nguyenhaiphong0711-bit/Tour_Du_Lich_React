@@ -29,3 +29,21 @@
 3. Lọc theo trạng thái/tour/đối tác; thể hiện tải, lỗi, không có kết quả và số lượng rõ ràng.
 4. Không coi hai phân công cùng ngày tự động là xung đột nếu dữ liệu không có thời gian để chứng minh.
 5. Có API tests, Playwright simulation, cập nhật docs và báo cáo kết quả; chỉ merge sau khi CI của commit cuối xanh.
+
+
+## Pha 2 — Triển khai theo phân cấp đội
+
+### Thay đổi
+
+- Thêm quyền `calendar-view` cho nhân viên và `calendar-team-manage` cho đội trưởng. Quản lý hiện hữu dùng `business-manage`/`setting-manage`.
+- Quản trị tạo đội, chọn một đội trưởng và thành viên từ tài khoản đang hoạt động; không cho một tài khoản tham gia hai đội đang hoạt động.
+- Thêm trang dùng chung `/admin/schedule/list`: lịch theo tháng, lọc trạng thái/từ khóa, xem chi tiết theo ngày, tạo/sửa/xóa phân công và quản lý đội theo đúng quyền.
+- Nhân viên chỉ nhận lịch gắn với tài khoản; đội trưởng chỉ nhận lịch của thành viên đội; quản lý nhận toàn bộ lịch. Phân công cũ gắn với đối tác tiếp tục được nhận diện qua liên kết accountId.
+- Ngày đầu/cuối tháng lọc theo ngày UTC 00:00 do ô ngày lưu date-only; kết quả có thứ tự ổn định. Nhân viên không nhận ghi chú điều phối.
+- Cập nhật quy tắc nghiệp vụ và hướng dẫn vận hành tại `docs/business-rules.md` và `docs/operations.md`.
+
+### Kiểm thử đã bổ sung
+
+- API test mô phỏng quản lý, đội trưởng, nhân viên, một nhân viên ngoài đội, dữ liệu đội trùng, quyền 401/403, phạm vi lịch, giới hạn ghi chú và phân công.
+- Playwright simulation tạo đội từ trang quản trị, phân công một việc, đăng nhập tài khoản nhân viên và đội trưởng riêng; kiểm tra nhân viên chỉ thấy lịch cá nhân, không thấy mục tài chính và không có nút tạo phân công.
+- CI ma trận của commit cuối đang chờ chạy; chưa đánh dấu hoàn tất cho đến khi API test, Playwright, build, typecheck và format đạt trên các runner được cấu hình.
