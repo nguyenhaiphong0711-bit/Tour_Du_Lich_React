@@ -235,12 +235,8 @@ export default function OperationsCalendar({
           method: editingAssignmentId ? "PATCH" : "POST",
           body: JSON.stringify({
             ...assignment,
-            accountId: assignee.startsWith("account:")
-              ? assignee.slice(8)
-              : "",
-            partnerId: assignee.startsWith("partner:")
-              ? assignee.slice(8)
-              : ""
+            accountId: assignee.startsWith("account:") ? assignee.slice(8) : "",
+            partnerId: assignee.startsWith("partner:") ? assignee.slice(8) : ""
           })
         }
       );
