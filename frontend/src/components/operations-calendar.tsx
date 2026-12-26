@@ -261,7 +261,7 @@ export default function OperationsCalendar({
       const result = await api<OperationReport>(
         "/admin/schedule/reports?month=" + month
       );
-      setReport(result.data);
+      setReport(result.data ?? null);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Không tải được báo cáo đội."
