@@ -39,8 +39,20 @@ type CustomerVoucher = {
   reservedOrderId?: string;
 };
 
+type CampaignCoupon = {
+  id: string;
+  code: string;
+  percent: number;
+  expiresAt: string;
+  claimed: boolean;
+  canClaim: boolean;
+  canUse: boolean;
+  status: string;
+};
+
 type CustomerAccount = {
   vouchers: CustomerVoucher[];
+  campaignCoupons: CampaignCoupon[];
 };
 
 const defaultRewardPolicy: RewardPolicy = {
@@ -88,6 +100,7 @@ export default function CartPage() {
     []
   );
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
+  const [campaignCoupons, setCampaignCoupons] = useState<CampaignCoupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [quoteBusy, setQuoteBusy] = useState(false);
@@ -122,7 +135,13 @@ export default function CartPage() {
           setRewardPolicy(policy.data);
         }
         setCustomerVouchers(account?.data?.vouchers || []);
+        setCampaignCoupons(account?.data?.campaignCoupons || []);
         setCustomerSignedIn(Boolean(account?.data));
+        const requestedCoupon = new URLSearchParams(window.location.search).get(
+          "coupon"
+        );
+        if (requestedCoupon)
+          setCouponCode(requestedCoupon.trim().toUpperCase());
         saveCart(valid);
       })
       .catch((error) => {
@@ -559,6 +578,39 @@ export default function CartPage() {
                           Đăng nhập để xem voucher của bạn
                         </Link>
                       )}
+                    </div>
+                  )}
+                  {customerSignedIn && campaignCoupons.length > 0 && (
+                    <div className="cart-reward-vouchers">
+                      <span>Voucher chiến dịch đã lưu</span>
+                      <div>
+                        {campaignCoupons.map((voucher) => (
+                          <button
+                            key={voucher.id}
+                            type="button"
+                            disabled={!voucher.canUse}
+                            className={
+                              couponCode === voucher.code ? "selected" : ""
+                            }
+                            title={
+                              voucher.canUse
+                                ? "Áp dụng voucher"
+                                : "Voucher chưa lưu, hết hạn hoặc hết lượt"
+                            }
+                            onClick={() => {
+                              invalidateQuote();
+                              setCouponCode(voucher.code);
+                              setError("");
+                              setNotice(
+                                "Đã chọn voucher chiến dịch. Bấm Dùng mã để tính ưu đãi."
+                              );
+                            }}
+                          >
+                            {voucher.code} · giảm {voucher.percent}%
+                            {voucher.canUse ? "" : " · không khả dụng"}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <form

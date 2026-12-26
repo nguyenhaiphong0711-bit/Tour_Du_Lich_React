@@ -10,6 +10,7 @@ const Payment = require("../../models/payment.model");
 const Voucher = require("../../models/customer-voucher.model");
 const auth = require("../../helpers/customer-auth.helper");
 const loyalty = require("../../helpers/loyalty.helper");
+const couponWallet = require("../../helpers/coupon-wallet.helper");
 const mail = require("../../helpers/mail.helper");
 const limits = require("../../middlewares/admin/rate-limit.middleware");
 
@@ -140,12 +141,13 @@ router.use(async (req, res, next) => {
 router.get("/me", async (req, res) => {
   const customer = res.locals.customer;
   const filter = { customerId: customer.id, deleted: false };
-  const [balance, orders, orderCount, vouchers, rewardHistory, rewardPolicy] = await Promise.all([
+  const [balance, orders, orderCount, vouchers, campaignCoupons, rewardHistory, rewardPolicy] = await Promise.all([
     loyalty.balance(customer),
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).limit(20)
       .select("code items total status paymentStatus createdAt"),
     Order.countDocuments(filter),
     Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100),
+    couponWallet.list(customer.id),
     loyalty.history(customer),
     loyalty.getPolicy()
   ]);
@@ -157,6 +159,7 @@ router.get("/me", async (req, res) => {
       orders,
       orderCount,
       vouchers,
+      campaignCoupons,
       rewardHistory,
       rewardPolicy: {
         active: rewardPolicy.active,
@@ -240,6 +243,18 @@ router.patch("/profile", async (req, res) => {
   }
   const customer = await Customer.findByIdAndUpdate(res.locals.customer.id, value, { new: true });
   res.json({ code: "success", data: profile(customer) });
+});
+
+router.post("/campaign-coupons/:id/claim", async (req, res) => {
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id)) {
+    return fail(res, "Mã voucher không hợp lệ.");
+  }
+  try {
+    const voucher = await couponWallet.claim(req.params.id, res.locals.customer.id);
+    return res.json({ code: "success", data: voucher });
+  } catch(error) {
+    return fail(res, error.message);
+  }
 });
 
 router.post("/voucher", async (req, res) => {

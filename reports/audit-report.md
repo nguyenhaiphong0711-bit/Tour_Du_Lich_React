@@ -152,3 +152,51 @@ chấp nhận mã `LOY-TEST` dù cần dành riêng tiền tố. Bằng chứng
 `backend/tests/business.test.js:247` mong HTTP 400, nhận 200.
 Tại dòng 234 cùng file, xóa lại bản ghi đã xóa trả 404 đúng quy ước,
 bộ test mong 409. Điều chỉnh kỳ vọng test theo trạng thái không còn bản ghi.
+
+
+## Audit 2 pha — voucher chiến dịch khách tự lưu
+
+### Pha 1 — rà soát và ma trận kiểm thử
+
+Phạm vi: bổ sung voucher chiến dịch có thể lưu vào tài khoản khách, hiển thị ở mục Điểm và voucher, sau đó chọn dùng ở giỏ hàng. Voucher đổi từ điểm hiện tại và mã công khai nhập tay phải tiếp tục hoạt động. Đã xác nhận trước khi sửa: account API đã có voucher đổi điểm; public coupon hiện chỉ được nhập mã, chưa có danh sách/claim.
+
+| ID | Tình huống | Kết quả mong đợi | Loại |
+|---|---|---|---|
+| CW01 | Khách chưa đăng nhập đọc danh sách hoặc claim | API trả 401; không lộ danh sách tài khoản | Quyền |
+| CW02 | Danh sách campaign | Chỉ voucher được bật và còn hạn có thể nhận; trạng thái claim cá nhân đúng | Nghiệp vụ |
+| CW03 | Claim một voucher còn lượt | Tạo claim gắn đúng tài khoản, tăng số đã phát một lần | Nghiệp vụ |
+| CW04 | Claim lại cùng voucher | Từ chối rõ ràng; không tăng bộ đếm | Biên |
+| CW05 | Hai yêu cầu cùng tranh claim cuối | Chỉ một claim thành công; bộ đếm không vượt giới hạn | Đồng thời |
+| CW06 | Voucher tắt, hết hạn, không cho claim hoặc hết kho | Claim bị từ chối; dữ liệu không đổi | Dữ liệu lỗi |
+| CW07 | Giới hạn claim bằng 0 | Không giới hạn số tài khoản nhận, mỗi tài khoản vẫn claim tối đa một lần | Biên |
+| CW08 | Dùng campaign chưa claim tại checkout/API | Bị từ chối dù biết mã | Quyền/nghiệp vụ |
+| CW09 | Dùng campaign đã claim | Preview tính giảm giá phía server; đặt đơn giữ lượt theo giới hạn hiện hữu | Luồng chính |
+| CW10 | Thanh toán đủ, hủy, hết hạn giữ chỗ | Lượt dùng được xác nhận hoặc hoàn đúng một lần; claim vẫn gắn chủ tài khoản | Hồi quy |
+| CW11 | Voucher loyalty và coupon nhập tay cũ | Luồng hiện tại không đổi | Hồi quy |
+| CW12 | UI tài khoản và giỏ hàng | Xem, lưu, xem trạng thái và chọn voucher; không thể áp mã không đủ điều kiện | Giao diện/giả lập |
+
+**Kết quả pha 1:** đã rà route, model, helper và giao diện hiện có; ma trận trên là tiêu chí cho pha 2. Chưa sửa code nghiệp vụ và chưa đánh dấu các ca này PASS.
+
+
+### Pha 2 — sửa, giả lập và xác minh
+
+Đã triển khai API lưu voucher chiến dịch, hạn mức nhận nguyên tử, kiểm tra chủ sở hữu khi xem trước/đặt đơn, giao diện quản trị và luồng khách lưu voucher rồi mở giỏ hàng. Đã chạy lại toàn bộ ma trận trên commit `94f67bd48a35fbfb0731cd07ed4c232745c17d0a`, GitHub Actions run `#139`.
+
+| ID | Kết quả | Bằng chứng |
+|---|---|---|
+| CW01 | PASS | API tài khoản yêu cầu đăng nhập; thao tác claim được bảo vệ bởi middleware khách hàng |
+| CW02 | PASS | Hồ sơ trả danh sách voucher chiến dịch và trạng thái claim của tài khoản |
+| CW03 | PASS | Claim thành công, lưu `claimedAt` cho đúng khách |
+| CW04 | PASS | Claim trùng trả 400 và bộ đếm chỉ tăng một lần |
+| CW05 | PASS | Hai khách tranh lượt nhận cuối: đúng một yêu cầu thành công, `claimedCount` không vượt 1 |
+| CW06 | PASS | Voucher tạm dừng, hết hạn hoặc hết lượt bị từ chối |
+| CW07 | PASS | Hạn mức nhận 0 cho phép nhiều tài khoản nhận; mỗi tài khoản vẫn chỉ claim một lần |
+| CW08 | PASS | Preview và gọi thẳng API đặt đơn với voucher chưa lưu đều bị từ chối |
+| CW09 | PASS | Khách đã lưu được preview giảm giá phía server và đơn đặt giữ đúng lượt voucher |
+| CW10 | PASS | Bộ test hồi quy coupon xác nhận giữ, hoàn và quyết toán lượt; claim vẫn gắn với tài khoản |
+| CW11 | PASS | Coupon nhập tay và voucher loyalty hiện có tiếp tục qua API/integration suite |
+| CW12 | PASS | Playwright kiểm tra khách đăng ký bằng OTP giả lập, lưu voucher, mở giỏ và mã được điền sẵn |
+
+**Lệnh xác minh:** `yarn format:tsx:check`, `yarn typecheck`, `yarn test`, `yarn build`, `yarn test:frontend`. Cả bốn job của workflow đều PASS: Node 22/24/26 trên Ubuntu và Node 26 trên Windows. Playwright chạy trên MongoDB replica set tạm; OTP email được giả lập. Không dùng dữ liệu khách hoặc thanh toán production.
+
+**Kết luận:** Pha 1 và Pha 2 hoàn tất; không còn ca CW01–CW12 ở trạng thái thiếu test trong phạm vi audit này.

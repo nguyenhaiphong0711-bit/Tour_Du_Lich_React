@@ -70,3 +70,10 @@
 - Mỗi 100 điểm đổi được một voucher giảm 5%, tối đa 500.000 đồng, có hạn dùng 30 ngày. Mỗi voucher chỉ thuộc một tài khoản và dùng tối đa một lần.
 - Voucher được giữ cho đơn trong lúc chờ thanh toán; chỉ chuyển sang đã dùng khi đơn thu đủ tiền. Nếu đơn bị hủy hoặc hết hạn giữ chỗ trước khi thanh toán, voucher được trả lại tài khoản.
 - Số dư điểm phải được kiểm tra trong giao dịch khi đổi voucher; không cho phép đổi quá số điểm khả dụng.
+
+## Voucher chiến dịch khách tự lưu
+
+- Mã giảm giá có bật chế độ phát hành voucher mới xuất hiện trong danh sách voucher của tài khoản khách. Khách phải đăng nhập và lưu voucher trước khi dùng mã đó.
+- Giới hạn lượt nhận là độc lập với giới hạn tổng lượt sử dụng; giá trị 0 nghĩa là không giới hạn. Bộ đếm lượt nhận được cập nhật nguyên tử cùng thao tác lưu để không vượt hạn mức khi nhiều khách nhận đồng thời.
+- Mỗi khách chỉ lưu một lần cho mỗi chiến dịch. Voucher đã hết hạn, bị tạm dừng hoặc hết lượt không thể lưu mới. Voucher đã lưu vẫn hiển thị trong tài khoản để khách biết trạng thái.
+- Việc giữ chỗ và áp dụng giảm giá vẫn tuân theo giới hạn tổng, giới hạn mỗi tài khoản và quy tắc hoàn lượt hiện hành của đơn hàng.

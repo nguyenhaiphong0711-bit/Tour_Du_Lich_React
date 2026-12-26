@@ -34,6 +34,20 @@ const schema = new mongoose.Schema({
     min: 0,
     default: 0
   },
+  claimable: {
+    type: Boolean,
+    default: false
+  },
+  claimLimit: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  claimedCount: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
   usedCount: {
     type: Number,
     min: 0,
