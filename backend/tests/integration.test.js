@@ -19,6 +19,7 @@ process.env.VNPAY_TMNCODE = "TEST";
 process.env.ZALOPAY_KEY2 = "local-zalopay-test";
 process.env.ZALOPAY_APPID = "1234";
 const app = require("../app");
+const apiApp = require("../src/app").createApp();
 const Tour = require("../models/tour.model");
 const Category = require("../models/category.model");
 const City = require("../models/city.model");
@@ -947,23 +948,23 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   assert.ok(me.campaignCouponHistory.some(item => item.type === "claimed"));
   assert.equal((await request(app).get("/customer/me").expect(401)).status, 401);
 
-  const report = await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+  const report = await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims")
     .set("Cookie", cookie).expect(200);
   assert.equal(report.body.data.total, 2);
   assert.equal(report.body.data.coupon.reservedCount, 2);
   assert.ok(report.body.data.items.some(item => item.email === customer.email));
-  await request(app).get("/admin/coupon/" + coupon.id + "/claims").expect(401);
-  const csv = await request(app).get("/admin/coupon/" + coupon.id + "/claims?format=csv")
+  await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims").expect(401);
+  const csv = await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims?format=csv")
     .set("Cookie", cookie).expect(200);
   assert.match(csv.headers["content-type"], /text\/csv/);
   assert.match(csv.text, /followup-other@example\.com/);
 
   assert.ok(csv.text.includes("'=1+1"));
-  await request(app).get("/admin/coupon/not-an-id/claims")
+  await request(apiApp).get("/api/v1/admin/coupon/not-an-id/claims")
     .set("Cookie", cookie).expect(400);
-  await request(app).get("/admin/coupon/000000000000000000000000/claims")
+  await request(apiApp).get("/api/v1/admin/coupon/000000000000000000000000/claims")
     .set("Cookie", cookie).expect(404);
-  await request(app).get("/admin/coupon/" + coupon.id + "/claims?page=0")
+  await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims?page=0")
     .set("Cookie", cookie).expect(400);
   const viewerRole = await Role.create({ name: "Voucher viewer", permissions: ["order-view"] });
   const viewer = await Account.create({
@@ -973,7 +974,7 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
     status: "active",
     role: viewerRole.id
   });
-  await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+  await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims")
     .set("Cookie", token(viewer)).expect(403);
 
   const couponHelper = require("../helpers/coupon.helper");
@@ -1000,7 +1001,7 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   assert.ok(finalHistory.some(item => item.type === "reserved"));
   assert.ok(finalHistory.some(item => item.type === "released"));
   assert.ok(finalHistory.some(item => item.type === "used"));
-  const updatedReport = (await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+  const updatedReport = (await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims")
     .set("Cookie", cookie).expect(200)).body.data;
   const ownerRow = updatedReport.items.find(item => item.email === customer.email);
   assert.equal(ownerRow.usedCount, 1);
