@@ -11,6 +11,7 @@ import TravelAdmin from "./travel-admin";
 import GuidePortal from "./guide-portal";
 import ContactLinksForm from "./contact-links-form";
 import BusinessManagement from "./business-management";
+import OperationsCalendar from "./operations-calendar";
 import LoyaltyAdmin from "./loyalty-admin";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
@@ -129,6 +130,10 @@ export default function AdminPage({ path }: { path: string }) {
     "business/list": [
       "Đối tác và tài chính",
       "Quản lý dịch vụ, chi phí và lợi nhuận tour."
+    ],
+    "schedule/list": [
+      "Lịch điều hành theo tháng",
+      "Quản lý đội, phân công và theo dõi lịch theo quyền nhân viên."
     ],
     "operations/list": [
       "Vận hành và CRM",
@@ -367,6 +372,9 @@ export default function AdminPage({ path }: { path: string }) {
                 initial={data}
                 refresh={(message) => void load(message)}
               />
+            )}
+            {path === "schedule/list" && (
+              <OperationsCalendar permissions={permissions} />
             )}
             {path === "business/list" && (
               <BusinessManagement
