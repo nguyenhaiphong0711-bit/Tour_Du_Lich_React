@@ -24,6 +24,13 @@ block main
         label.inner-label(for="perCustomerLimit") Số lượt mỗi tài khoản (0 = không giới hạn)
         input#perCustomerLimit(name="perCustomerLimit" type="number" min="0" max="10000" value="0" required)
       .inner-group
+        label
+          input(name="claimable" type="checkbox")
+          |  Cho phép khách lưu voucher vào tài khoản
+      .inner-group
+        label.inner-label(for="claimLimit") Số lượt nhận tối đa (0 = không giới hạn)
+        input#claimLimit(name="claimLimit" type="number" min="0" max="10000000" value="0" required)
+      .inner-group
         label.inner-label(for="expiresAt") Hết hạn
         input#expiresAt(name="expiresAt" type="datetime-local" required)
       .inner-group
@@ -41,6 +48,7 @@ block main
           th Giảm
           th Đơn tối thiểu
           th Tối đa
+          th Voucher đã lưu
           th Lượt đã dùng / đang giữ
           th Giới hạn tổng
           th Tối đa/tài khoản
@@ -53,6 +61,7 @@ block main
             td #{coupon.percent}%
             td #{coupon.minTotal.toLocaleString("vi-VN")}đ
             td #{coupon.maxDiscount ? coupon.maxDiscount.toLocaleString("vi-VN") + "đ" : "Không giới hạn"}
+            td #{coupon.claimable ? (coupon.claimedCount || 0) + " / " + (coupon.claimLimit || "∞") : "Không phát hành"}
             td #{coupon.usedCount || 0} / #{coupon.reservedCount || 0}
             td #{coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}
             td #{coupon.perCustomerLimit ? coupon.perCustomerLimit : "Không giới hạn"}
@@ -61,4 +70,4 @@ block main
               button.coupon-toggle(data-id=coupon.id data-status=coupon.status) #{coupon.status === "active" ? "Đang bật · Tạm dừng" : "Đang tắt · Bật lại"}
         if !couponList.length
           tr
-            td.empty-cell(colspan="9") Chưa có mã giảm giá.
+            td.empty-cell(colspan="10") Chưa có mã giảm giá.
