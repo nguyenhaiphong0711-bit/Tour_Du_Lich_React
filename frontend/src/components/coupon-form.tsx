@@ -191,7 +191,9 @@ export default function CouponForm({
                   <td>{coupon.percent}%</td>
                   <td>{coupon.usedCount || 0}</td>
                   <td>{coupon.reservedCount || 0}</td>
-                  <td>{coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}</td>
+                  <td>
+                    {coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}
+                  </td>
                   <td>{new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}</td>
                   <td>{coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}</td>
                 </tr>
