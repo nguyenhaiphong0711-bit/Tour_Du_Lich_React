@@ -280,7 +280,10 @@ try {
   await page.locator("#calendar-assignment-date").fill(new Date().toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu phân công" }).waitFor();
-  await page.getByText("Hướng dẫn đoàn lịch tháng", { exact: true }).waitFor();
+  await page
+    .locator(".calendar-assignment-row")
+    .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
+    .waitFor();
   const staffScheduleContext = await browser.newContext();
   const staffScheduleLogin = await staffScheduleContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
     data: { email: scheduleMember.email, password: "Password@123", rememberPassword: false }
@@ -289,7 +292,10 @@ try {
   const staffSchedulePage = await staffScheduleContext.newPage();
   await staffSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
   await staffSchedulePage.getByRole("heading", { name: "Lịch điều hành", exact: true }).waitFor();
-  await staffSchedulePage.getByText("Hướng dẫn đoàn lịch tháng", { exact: true }).waitFor();
+  await staffSchedulePage
+    .locator(".calendar-assignment-row")
+    .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
+    .waitFor();
   await staffSchedulePage
     .locator(".calendar-team-summary-panel")
     .filter({ hasText: "Đội vận hành mô phỏng" })
