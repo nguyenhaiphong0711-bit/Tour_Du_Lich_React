@@ -162,7 +162,7 @@ const validateAssignment = async (req, currentId = "") => {
   }
   if(!manager(req)) {
     const team = await teamForLeader(req.account.id);
-    if(!team) const error = new Error("Tài khoản chưa được gán làm đội trưởng."); error.status = 403; throw error;
+    if(!team) { const error = new Error("Tài khoản chưa được gán làm đội trưởng."); error.status = 403; throw error; }
     const accountIds = [team.leaderAccountId, ...(team.memberAccountIds || [])];
     const allowedPartners = await partnerIdsForAccounts(accountIds);
     if(!allowedPartners.includes(String(value.partnerId))) {
