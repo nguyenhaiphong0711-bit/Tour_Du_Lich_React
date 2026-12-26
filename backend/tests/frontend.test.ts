@@ -721,7 +721,7 @@ try {
   await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu voucher BROWSER-CLAIM" }).waitFor();
   await phonePage.getByRole("heading", { name: "Lịch sử voucher", exact: true }).waitFor();
-  await phonePage.getByText("Đã lưu vào tài khoản", { exact: true }).waitFor();
+  await phonePage.getByText("Đã lưu vào tài khoản", { exact: true }).first().waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
   const campaignRow = phonePage.getByRole("row").filter({ hasText: "BROWSER-CLAIM" });
   await campaignRow.getByRole("button", { name: "Chỉnh sửa", exact: true }).click();
