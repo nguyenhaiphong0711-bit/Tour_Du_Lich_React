@@ -26,7 +26,8 @@ router.get("/", async (req, res) => {
   const orders = orderIds.length
     ? await Order.find({ _id: { $in: orderIds } }).select("code fullName phone").lean()
     : [];
-  const orderById = new Map(orders.map(item => [String(item._id), item]));
+  const orderById = new Map<string, any>();
+  for(const item of orders as any[]) orderById.set(String(item._id), item);
   const safeItems = items.map(item => {
     const order = orderById.get(String(item.orderId));
     return {
