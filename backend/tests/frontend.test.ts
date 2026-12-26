@@ -16,6 +16,7 @@ const City = require("../models/city.model");
 const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
 const Order = require("../models/order.model");
+const CustomerAccount = require("../models/customer-account.model");
 const Payment = require("../models/payment.model");
 const Coupon = require("../models/coupon.model");
 const Contact = require("../models/contact.model");
@@ -716,6 +717,20 @@ try {
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
   await phonePage.getByRole("button", { name: "Xác nhận và tạo tài khoản", exact: true }).click();
   await phonePage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  const complaintCustomer = await CustomerAccount.findOne({ email: "customer-browser@example.com" });
+  assert.ok(complaintCustomer);
+  const complaintOrder = await Order.create({
+    customerId: complaintCustomer.id,
+    code: "CMP-BROWSER-001",
+    fullName: "Khách kiểm thử",
+    phone: "0901234567",
+    items: [{ tourId: tour.id, locationFrom: city.id, cityName: "Hà Nội", name: tour.name, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, priceNewAdult: 900000 }],
+    subTotal: 900000,
+    total: 900000,
+    paymentMethod: "money",
+    paymentStatus: "unpaid",
+    status: "initial"
+  });
   await phonePage.goto("http://127.0.0.1:3000/account/rewards");
   await phonePage.getByRole("heading", { name: "Voucher chiến dịch", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
@@ -803,6 +818,33 @@ try {
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
   await phonePage.getByRole("button", { name: "Xác nhận đăng nhập", exact: true }).click();
   await phonePage.getByRole("heading", { name: "Thông báo", exact: true }).first().waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/account/support");
+  await phonePage.getByRole("heading", { name: "Khiếu nại và hỗ trợ", exact: true }).waitFor();
+  await phonePage.getByLabel("Đơn đặt tour").selectOption(complaintOrder.id);
+  await phonePage.getByLabel("Tiêu đề").fill("Cần hỗ trợ đơn đặt tour");
+  await phonePage.getByLabel("Nội dung khiếu nại").fill("Tôi muốn nhân viên kiểm tra lại thông tin đặt tour này.");
+  await phonePage.getByRole("button", { name: "Gửi khiếu nại" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã gửi khiếu nại" }).waitFor();
+  await phonePage.getByRole("status", { name: "Trạng thái: Chờ tiếp nhận" }).waitFor();
+  const complaintResponse = await phoneContext.request.get("http://127.0.0.1:3000/api/v1/complaints");
+  assert.equal(complaintResponse.status(), 200);
+  const complaintData = (await complaintResponse.json()).data;
+  assert.equal(complaintData.total, 1);
+  const browserComplaint = complaintData.items[0];
+  const processingResponse = await phoneContext.request.patch(
+    "http://127.0.0.1:3000/api/v1/admin/operations/complaints/" + browserComplaint.id,
+    { data: { status: "processing", response: "", version: browserComplaint.version } }
+  );
+  assert.equal(processingResponse.status(), 200);
+  const resolvedResponse = await phoneContext.request.patch(
+    "http://127.0.0.1:3000/api/v1/admin/operations/complaints/" + browserComplaint.id,
+    { data: { status: "resolved", response: "Nhân viên đã kiểm tra và hỗ trợ đơn.", version: 1 } }
+  );
+  assert.equal(resolvedResponse.status(), 200);
+  await phonePage.reload();
+  await phonePage.getByRole("status", { name: "Trạng thái: Đã giải quyết" }).waitFor();
+  await phonePage.getByText("Nhân viên đã kiểm tra và hỗ trợ đơn.", { exact: true }).waitFor();
+  console.log("PASS: Khách gửi khiếu nại, CRM cập nhật và khách thấy timeline/phản hồi.");
   console.log("PASS: Tài khoản khách, sửa đối tác, chi phí và báo cáo tài chính.");
   await phoneContext.close();
   console.log("PASS: Tổng đài tạo đơn, mở chi tiết và liên kết thanh toán.");
