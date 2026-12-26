@@ -9,6 +9,9 @@ type CouponSummary = {
   percent: number;
   usageLimit?: number;
   perCustomerLimit?: number;
+  claimable?: boolean;
+  claimLimit?: number;
+  claimedCount?: number;
   usedCount?: number;
   reservedCount?: number;
   expiresAt: string;
@@ -38,6 +41,8 @@ export default function CouponForm({
           maxDiscount: Number(form.get("maxDiscount")),
           usageLimit: Number(form.get("usageLimit")),
           perCustomerLimit: Number(form.get("perCustomerLimit")),
+          claimable: form.get("claimable") === "on",
+          claimLimit: Number(form.get("claimLimit")),
           expiresAt: form.get("expiresAt"),
           status: form.get("status")
         })
@@ -151,6 +156,29 @@ export default function CouponForm({
           />
         </div>
         <div className="inner-group">
+          <label>
+            <input name="claimable" type="checkbox" />
+            Cho phép khách lưu voucher vào tài khoản
+          </label>
+        </div>
+        <div className="inner-group">
+          <label
+            className="inner-label"
+            htmlFor="coupon-claim-limit"
+          >
+            Số lượt nhận tối đa (0 = không giới hạn)
+          </label>
+          <input
+            id="coupon-claim-limit"
+            name="claimLimit"
+            type="number"
+            min="0"
+            max="10000000"
+            defaultValue="0"
+            required
+          />
+        </div>
+        <div className="inner-group">
           <label
             className="inner-label"
             htmlFor="coupon-expiry"
@@ -196,6 +224,7 @@ export default function CouponForm({
               <tr>
                 <th>Mã</th>
                 <th>Mức giảm</th>
+                <th>Voucher đã lưu</th>
                 <th>Lượt đã dùng</th>
                 <th>Đang giữ</th>
                 <th>Giới hạn tổng</th>
@@ -209,6 +238,7 @@ export default function CouponForm({
                 <tr key={coupon.id || coupon._id || coupon.code}>
                   <td>{coupon.code}</td>
                   <td>{coupon.percent}%</td>
+                  <td>{coupon.claimable ? `${coupon.claimedCount || 0} / ${coupon.claimLimit || "∞"}` : "Không phát hành"}</td>
                   <td>{coupon.usedCount || 0}</td>
                   <td>{coupon.reservedCount || 0}</td>
                   <td>
@@ -230,7 +260,7 @@ export default function CouponForm({
               {coupons.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="empty-cell"
                   >
                     Chưa có mã giảm giá.
