@@ -31,16 +31,17 @@ router.get("/customer/:phone", async (req, res) => {
     return fail(res, "Trang lịch sử không hợp lệ.");
   }
 
-  const [profile, linkedAccount] = await Promise.all([
+  const [profile, linkedAccounts] = await Promise.all([
     Customer.findOne({ phone })
       .select("phone name preferences notes followUpAt followUpStatus"),
-    require("../../models/customer-account.model").findOne({ phone }).select("_id")
+    require("../../models/customer-account.model").find({ phone }).select("_id")
   ]);
+  const customerIds = linkedAccounts.map(customer => String(customer.id));
   const orderFilter = {
     deleted: false,
     $or: [
       { phone },
-      ...(linkedAccount ? [{ customerId: String(linkedAccount.id) }] : [])
+      ...(customerIds.length ? [{ customerId: { $in: customerIds } }] : [])
     ]
   };
   const [orders, total] = await Promise.all([
