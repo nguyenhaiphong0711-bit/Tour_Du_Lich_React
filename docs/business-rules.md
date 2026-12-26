@@ -56,6 +56,7 @@
 - Đơn quá hạn dựa trên hạn thanh toán đã qua; nhóm sắp đến hạn là hạn trong 7 ngày tiếp theo.
 - Lọc theo trạng thái thanh toán và tìm theo mã đơn, tên khách hoặc số điện thoại phải áp dụng nhất quán cho danh sách và tệp CSV.
 - Lịch sử giao dịch chỉ đọc từ các bản ghi thanh toán đã ghi nhận; màn hình đối soát không sửa/xóa giao dịch.
+- CSV giới hạn 10.000 dòng; nếu kết quả lớn hơn, API từ chối xuất và yêu cầu thu hẹp bộ lọc để tránh tải thiếu dữ liệu.
 
 
 ## Mã giảm giá chương trình
@@ -79,3 +80,12 @@
 - Lịch sử khách hàng ghi nhận thời điểm lưu và trạng thái đơn giữ, sử dụng hoặc hoàn lượt. Admin có thể xem danh sách khách nhận, lượt dùng/đang giữ theo voucher và xuất CSV.
 - Sau khi có khách lưu, dùng hoặc giữ mã, mức giảm, điều kiện đơn tối thiểu, giảm tối đa, giới hạn mỗi tài khoản và loại voucher không được sửa. Hạn mức nhận/dùng không được hạ thấp hơn số đã phát hành, đã dùng hoặc đang giữ. Muốn đổi điều kiện, admin tạm dừng chiến dịch cũ và tạo mã mới.
 - Việc giữ chỗ và áp dụng giảm giá vẫn tuân theo giới hạn tổng, giới hạn mỗi tài khoản và quy tắc hoàn lượt hiện hành của đơn hàng.
+
+
+## Công nợ đối tác
+
+- Mỗi khoản phải trả gắn với một đối tác, một tour, một mã chứng từ duy nhất, số tiền và hạn trả.
+- Tổng số tiền đã chi không được vượt số phải trả; mỗi lần chi có mã chứng từ riêng, số tiền nguyên dương và được ghi vào lịch sử không sửa/xóa.
+- Danh sách phân loại theo trạng thái: chưa chi, chi một phần, đã chi, quá hạn. Số còn phải trả bằng số phải trả trừ tổng số đã chi.
+- Tìm kiếm/lọc phải áp dụng thống nhất cho danh sách và CSV; chỉ nhân viên có quyền quản lý tài chính được xem, tạo và ghi khoản chi.
+- Đây là sổ đối soát nội bộ, không thực hiện lệnh chuyển tiền ngân hàng.

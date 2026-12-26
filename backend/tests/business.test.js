@@ -450,8 +450,64 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
   assert.match(csv.headers["content-type"], /text\/csv/);
   assert.match(csv.text, /REC-OVER-001/);
   assert.doesNotMatch(csv.text, /REC-SOON-002/);
+  const formulaOrder = await Order.create({ code: "REC-FORMULA-004", fullName: "=1+1", phone: "0904444444", items: [], total: 450000, paymentStatus: "unpaid" });
+  assert.ok(formulaOrder.id);
+  const safeCsv = await admin("get", "receivables/export?q=%3D1%2B1").expect(200);
+  assert.ok(safeCsv.text.includes("\"'=1+1\""));
+
 });
 
+
+
+test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi trùng/vượt và xuất CSV an toàn", async () => {
+  const partner = await Partner.create({ type: "supplier", name: "Nhà cung cấp mô phỏng" });
+  const dueAt = new Date(Date.now() - 86400000);
+  const created = await admin("post", "payables").send({
+    partnerId: partner.id, tourId: tour.id, reference: "PAY-SIM-001", amount: 100000, dueAt
+  }).expect(201);
+  const payableId = created.body.data._id;
+  await admin("post", "payables").send({
+    partnerId: partner.id, tourId: tour.id, reference: "PAY-SIM-001", amount: 100000, dueAt
+  }).expect(409);
+  await admin("post", "payables/" + payableId + "/payments").send({
+    reference: "BANK-REC-001", amount: 40000
+  }).expect(200);
+  await admin("post", "payables/" + payableId + "/payments").send({
+    reference: "BANK-REC-001", amount: 1000
+  }).expect(409);
+  await admin("post", "payables/" + payableId + "/payments").send({
+    reference: "BANK-REC-002", amount: 70000
+  }).expect(409);
+
+  const partial = (await admin("get", "payables?filter=partial&q=Nhà%20cung%20cấp").expect(200)).body.data;
+  assert.equal(partial.filteredCount, 1);
+  assert.equal(partial.items[0].partnerName, "Nhà cung cấp mô phỏng");
+  assert.equal(partial.items[0].tourName, tour.name);
+  assert.equal(partial.items[0].balance, 60000);
+  assert.equal(partial.items[0].payments.length, 1);
+  assert.equal(partial.overdueCount, 1);
+  assert.equal(partial.overdueBalance, 60000);
+
+  await admin("post", "payables/" + payableId + "/payments").send({
+    reference: "BANK-REC-002", amount: 60000
+  }).expect(200);
+  const paid = (await admin("get", "payables?filter=paid").expect(200)).body.data;
+  assert.equal(paid.filteredCount, 1);
+  assert.equal(paid.items[0].balance, 0);
+  assert.equal(paid.items[0].payments.length, 2);
+  await admin("get", "payables?filter=invalid").expect(400);
+  await admin("get", "payables?page=0").expect(400);
+  await request(app).get("/api/v1/admin/business/payables").expect(401);
+  await request(app).get("/api/v1/admin/business/payables").set("Cookie", token(await Account.create({ fullName: "Viewer", email: "viewer@example.com", password: await bcrypt.hash("Viewer123!", 4), status: "active", role: (await Role.create({ name: "No business permission", permissions: [] })).id }))).expect(403);
+
+  await admin("post", "payables").send({
+    partnerId: partner.id, tourId: tour.id, reference: "=ABC-TEST",
+    amount: 10000, dueAt: new Date(Date.now() + 86400000)
+  }).expect(201);
+  const csv = await admin("get", "payables/export?q=%3DABC-TEST").expect(200);
+  assert.ok(csv.headers["content-type"].includes("text/csv"));
+  assert.match(csv.text, /"'=ABC-TEST"/);
+});
 
 test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {
   const customer = await Customer.create({ email: "rewards@example.com", fullName: "Khách tích điểm" });

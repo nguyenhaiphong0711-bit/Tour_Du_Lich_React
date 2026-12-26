@@ -419,7 +419,7 @@ router.get("/receivables", async (req, res) => {
   const Payment = require("../../models/payment.model");
   const payments = rows.length ? await Payment.find({ orderId: { $in: rows.map(item => item._id) } })
     .select("orderId provider reference providerTransaction amount status createdAt paidAt")
-    .sort({ createdAt: -1 }).limit(1000).lean() : [];
+    .sort({ createdAt: -1 }).lean() : [];
   const byOrder = new Map();
   for(const item of payments) {
     const key = String(item.orderId);
@@ -444,6 +444,12 @@ router.get("/receivables/export", async (req, res) => {
   const input = receivableQuery(req);
   if(!input) return fail(res, "Bộ lọc công nợ không hợp lệ.");
   const Order = require("../../models/order.model");
+  const [count] = await Order.aggregate([
+    ...receivableBase(),
+    ...receivableFilters(input.filter, input.search),
+    { $count: "count" }
+  ]);
+  if((count?.count || 0) > 10000) return fail(res, "Kết quả vượt 10.000 dòng. Hãy lọc theo trạng thái hoặc tìm kiếm rồi xuất lại.", 413);
   const rows = await Order.aggregate([
     ...receivableBase(),
     ...receivableFilters(input.filter, input.search),

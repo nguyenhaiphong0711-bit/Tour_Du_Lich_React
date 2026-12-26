@@ -434,3 +434,117 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+.original-admin .partner-payables-panel .receivables-heading p {
+  margin: 4px 0 0;
+  color: #747b8b;
+}
+.original-admin .partner-payable-create {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #e5e7ef;
+  border-radius: 12px;
+  background: #fbfbfe;
+}
+.original-admin .partner-payable-list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.original-admin .partner-payable-row {
+  display: grid;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #e5e7ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.original-admin .partner-payable-main,
+.original-admin .partner-payable-totals,
+.original-admin .partner-payable-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.original-admin .partner-payable-main > div {
+  display: grid;
+  gap: 5px;
+}
+.original-admin .partner-payable-main > div span,
+.original-admin .partner-payable-totals > span {
+  color: #747b8b;
+  font-size: 12px;
+}
+.original-admin .partner-payable-totals {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-top: 1px solid #eef0f5;
+  border-bottom: 1px solid #eef0f5;
+}
+.original-admin .partner-payable-totals > span {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+}
+.original-admin .partner-payable-totals strong {
+  color: #344054;
+  font-size: 13px;
+}
+.original-admin .partner-payable-status {
+  padding: 5px 9px;
+  border-radius: 99px;
+  background: #fff5e8;
+  color: #9a5b08;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.original-admin .partner-payable-status.is-overdue {
+  background: #fff0f0;
+  color: #b42318;
+}
+.original-admin .partner-payable-status.is-paid {
+  background: #eaf8f0;
+  color: #16804a;
+}
+.original-admin .partner-payable-actions details {
+  flex: 1;
+  color: #5045bf;
+  font-size: 13px;
+}
+.original-admin .partner-payable-actions summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 650;
+}
+.original-admin .partner-payable-payment {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto minmax(150px, auto);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef0f5;
+  color: #596173;
+}
+.original-admin .partner-payable-payment-form {
+  position: sticky;
+  bottom: 10px;
+  z-index: 2;
+  padding: 16px;
+  border: 1px solid #c8c5f7;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(16 24 40 / 12%);
+}
+@media (max-width: 760px) {
+  .original-admin .partner-payable-main,
+  .original-admin .partner-payable-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .original-admin .partner-payable-payment {
+    grid-template-columns: 1fr 1fr;
+  }
+}

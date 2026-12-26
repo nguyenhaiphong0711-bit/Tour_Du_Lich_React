@@ -200,9 +200,9 @@ export default function Receivables() {
         aria-label="Tổng hợp công nợ"
       >
         <article className="receivables-summary-card">
-          <span>Tổng còn phải thu</span>
+          <span>Tổng còn phải thu · toàn bộ</span>
           <strong>{money(summary.balance)}</strong>
-          <small>{summary.count} đơn chưa thanh toán đủ</small>
+          <small>{summary.count} đơn; bộ lọc chỉ áp dụng cho danh sách</small>
         </article>
         <article className="receivables-summary-card is-overdue">
           <span>Đã quá hạn</span>
