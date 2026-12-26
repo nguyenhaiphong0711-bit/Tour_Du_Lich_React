@@ -270,7 +270,10 @@ try {
   await page.getByRole("checkbox", { name: /Nhân viên lịch mô phỏng/ }).check();
   await page.getByRole("button", { name: "Tạo đội", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu thông tin đội" }).waitFor();
-  await page.getByText("Đội trưởng lịch mô phỏng", { exact: true }).waitFor();
+  await page
+    .locator(".calendar-team-list .business-row")
+    .filter({ hasText: "Đội trưởng lịch mô phỏng" })
+    .waitFor();
   await page.getByLabel("Tour", { exact: true }).selectOption(tour.id);
   await page.getByLabel("Nhân viên/đối tác được phân công", { exact: true }).selectOption("account:" + scheduleMember.id);
   await page.getByLabel("Dịch vụ/nhiệm vụ", { exact: true }).fill("Hướng dẫn đoàn lịch tháng");
@@ -287,7 +290,10 @@ try {
   await staffSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
   await staffSchedulePage.getByRole("heading", { name: "Lịch điều hành", exact: true }).waitFor();
   await staffSchedulePage.getByText("Hướng dẫn đoàn lịch tháng", { exact: true }).waitFor();
-  await staffSchedulePage.getByText("Đội vận hành mô phỏng", { exact: true }).waitFor();
+  await staffSchedulePage
+    .locator(".calendar-team-summary-panel")
+    .filter({ hasText: "Đội vận hành mô phỏng" })
+    .waitFor();
   assert.equal(await staffSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).count(), 0);
   assert.equal(await staffSchedulePage.getByRole("link", { name: "Đối tác và tài chính", exact: true }).count(), 0);
   const leaderScheduleContext = await browser.newContext();
@@ -298,7 +304,10 @@ try {
   const leaderSchedulePage = await leaderScheduleContext.newPage();
   await leaderSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
   await leaderSchedulePage.getByRole("heading", { name: "Đội vận hành mô phỏng", exact: true }).waitFor();
-  await leaderSchedulePage.getByText("Nhân viên lịch mô phỏng", { exact: true }).waitFor();
+  await leaderSchedulePage
+    .locator(".calendar-team-summary-panel")
+    .getByText(/Nhân viên: Nhân viên lịch mô phỏng/)
+    .waitFor();
   await leaderSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).waitFor();
   await staffScheduleContext.close();
   await leaderScheduleContext.close();
