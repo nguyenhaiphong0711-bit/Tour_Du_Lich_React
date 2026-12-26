@@ -152,3 +152,27 @@ chấp nhận mã `LOY-TEST` dù cần dành riêng tiền tố. Bằng chứng
 `backend/tests/business.test.js:247` mong HTTP 400, nhận 200.
 Tại dòng 234 cùng file, xóa lại bản ghi đã xóa trả 404 đúng quy ước,
 bộ test mong 409. Điều chỉnh kỳ vọng test theo trạng thái không còn bản ghi.
+
+
+## Audit 2 pha — voucher chiến dịch khách tự lưu
+
+### Pha 1 — rà soát và ma trận kiểm thử
+
+Phạm vi: bổ sung voucher chiến dịch có thể lưu vào tài khoản khách, hiển thị ở mục Điểm và voucher, sau đó chọn dùng ở giỏ hàng. Voucher đổi từ điểm hiện tại và mã công khai nhập tay phải tiếp tục hoạt động. Đã xác nhận trước khi sửa: account API đã có voucher đổi điểm; public coupon hiện chỉ được nhập mã, chưa có danh sách/claim.
+
+| ID | Tình huống | Kết quả mong đợi | Loại |
+|---|---|---|---|
+| CW01 | Khách chưa đăng nhập đọc danh sách hoặc claim | API trả 401; không lộ danh sách tài khoản | Quyền |
+| CW02 | Danh sách campaign | Chỉ voucher được bật và còn hạn có thể nhận; trạng thái claim cá nhân đúng | Nghiệp vụ |
+| CW03 | Claim một voucher còn lượt | Tạo claim gắn đúng tài khoản, tăng số đã phát một lần | Nghiệp vụ |
+| CW04 | Claim lại cùng voucher | Từ chối rõ ràng; không tăng bộ đếm | Biên |
+| CW05 | Hai yêu cầu cùng tranh claim cuối | Chỉ một claim thành công; bộ đếm không vượt giới hạn | Đồng thời |
+| CW06 | Voucher tắt, hết hạn, không cho claim hoặc hết kho | Claim bị từ chối; dữ liệu không đổi | Dữ liệu lỗi |
+| CW07 | Giới hạn claim bằng 0 | Không giới hạn số tài khoản nhận, mỗi tài khoản vẫn claim tối đa một lần | Biên |
+| CW08 | Dùng campaign chưa claim tại checkout/API | Bị từ chối dù biết mã | Quyền/nghiệp vụ |
+| CW09 | Dùng campaign đã claim | Preview tính giảm giá phía server; đặt đơn giữ lượt theo giới hạn hiện hữu | Luồng chính |
+| CW10 | Thanh toán đủ, hủy, hết hạn giữ chỗ | Lượt dùng được xác nhận hoặc hoàn đúng một lần; claim vẫn gắn chủ tài khoản | Hồi quy |
+| CW11 | Voucher loyalty và coupon nhập tay cũ | Luồng hiện tại không đổi | Hồi quy |
+| CW12 | UI tài khoản và giỏ hàng | Xem, lưu, xem trạng thái và chọn voucher; không thể áp mã không đủ điều kiện | Giao diện/giả lập |
+
+**Kết quả pha 1:** đã rà route, model, helper và giao diện hiện có; ma trận trên là tiêu chí cho pha 2. Chưa sửa code nghiệp vụ và chưa đánh dấu các ca này PASS.
