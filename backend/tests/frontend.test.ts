@@ -57,6 +57,14 @@ try {
   await Account.create({ fullName: "Người xem", email: "viewer@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: viewerRole.id });
   const role = await Role.create({ name: "Quản trị kiểm thử", permissions });
   const adminAccount = await Account.create({ fullName: "Quản trị kiểm thử", email: "browser@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: role.id });
+  const scheduleLeaderRole = await Role.create({ name: "Đội trưởng lịch kiểm thử", permissions: ["calendar-team-manage"] });
+  const scheduleMemberRole = await Role.create({ name: "Nhân viên lịch kiểm thử", permissions: ["calendar-view"] });
+  const scheduleLeader = await Account.create({ fullName: "Đội trưởng lịch mô phỏng", email: "calendar-lead-ui@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: scheduleLeaderRole.id });
+  const scheduleMember = await Account.create({ fullName: "Nhân viên lịch mô phỏng", email: "calendar-member-ui@example.com", password: await bcrypt.hash("Password@123", 10), status: "active", role: scheduleMemberRole.id });
+  const SchedulePartner = require("../models/partner.model");
+  const scheduleLeaderPartner = await SchedulePartner.create({ type: "guide", name: "Đội trưởng lịch mô phỏng", accountId: scheduleLeader.id, status: "active" });
+  const scheduleMemberPartner = await SchedulePartner.create({ type: "guide", name: "Nhân viên lịch mô phỏng", accountId: scheduleMember.id, status: "active" });
+
   await Tour.updateOne({ _id: tour.id }, { createdBy: adminAccount.id });
   const uploadStorage = require("../helpers/cloudinary.helper").storage;
   uploadStorage._handleFile = (_req: unknown, file: { stream: NodeJS.ReadableStream; originalname: string }, callback: (error: unknown, result?: object) => void) => {
@@ -255,6 +263,62 @@ try {
   await page.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
   await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  await page.goto("http://127.0.0.1:3000/admin/schedule/list");
+  await page.getByRole("heading", { name: "Đội và đội trưởng", exact: true }).waitFor();
+  await page.getByLabel("Tên đội", { exact: true }).fill("Đội vận hành mô phỏng");
+  await page.locator("#calendar-team-leader").selectOption(scheduleLeader.id);
+  await page.getByRole("checkbox", { name: /Nhân viên lịch mô phỏng/ }).check();
+  await page.getByRole("button", { name: "Tạo đội", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Đã lưu thông tin đội" }).waitFor();
+  await page
+    .locator(".calendar-team-list .business-row")
+    .filter({ hasText: "Đội trưởng lịch mô phỏng" })
+    .waitFor();
+  await page.locator("#calendar-assignment-tour").selectOption(tour.id);
+  await page.locator("#calendar-assignment-assignee").selectOption("account:" + scheduleMember.id);
+  await page.locator("#calendar-assignment-service").fill("Hướng dẫn đoàn lịch tháng");
+  await page.locator("#calendar-assignment-date").fill(new Date().toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Đã lưu phân công" }).waitFor();
+  await page
+    .locator(".calendar-assignment-row")
+    .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
+    .waitFor();
+  const staffScheduleContext = await browser.newContext();
+  const staffScheduleLogin = await staffScheduleContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
+    data: { email: scheduleMember.email, password: "Password@123", rememberPassword: false }
+  });
+  assert.equal(staffScheduleLogin.status(), 200);
+  const staffSchedulePage = await staffScheduleContext.newPage();
+  await staffSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
+  await staffSchedulePage.getByRole("heading", { name: "Lịch điều hành", exact: true }).waitFor();
+  await staffSchedulePage
+    .locator(".calendar-assignment-row")
+    .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
+    .waitFor();
+  await staffSchedulePage
+    .locator(".calendar-team-summary-panel")
+    .filter({ hasText: "Đội vận hành mô phỏng" })
+    .waitFor();
+  assert.equal(await staffSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).count(), 0);
+  assert.equal(await staffSchedulePage.getByRole("link", { name: "Đối tác và tài chính", exact: true }).count(), 0);
+  const leaderScheduleContext = await browser.newContext();
+  const leaderScheduleLogin = await leaderScheduleContext.request.post("http://127.0.0.1:3000/api/v1/admin/account/login", {
+    data: { email: scheduleLeader.email, password: "Password@123", rememberPassword: false }
+  });
+  assert.equal(leaderScheduleLogin.status(), 200);
+  const leaderSchedulePage = await leaderScheduleContext.newPage();
+  await leaderSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
+  await leaderSchedulePage.getByRole("heading", { name: "Đội vận hành mô phỏng", exact: true }).waitFor();
+  await leaderSchedulePage
+    .locator(".calendar-team-summary-panel")
+    .getByText(/Nhân viên: Nhân viên lịch mô phỏng/)
+    .waitFor();
+  await leaderSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).waitFor();
+  await staffScheduleContext.close();
+  await leaderScheduleContext.close();
+  console.log("PASS: Quản lý tạo đội/phân công; đội trưởng xem đội; nhân viên chỉ thấy lịch cá nhân và không được thao tác phân công.");
+
   const crudReferenceContext = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
   await crudReferenceContext.addCookies(await page.context().cookies());
   await crudReferenceContext.route("https://fonts.googleapis.com/**", route => route.abort());

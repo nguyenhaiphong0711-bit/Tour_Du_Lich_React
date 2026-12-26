@@ -25,6 +25,7 @@ router.use('/category', authMiddleware.verifyToken, categoryRoutes)
 router.use('/travel', authMiddleware.verifyToken, require('./travel.route'))
 router.use('/guide', authMiddleware.verifyToken, require('./guide.route'))
 router.use('/business', authMiddleware.verifyToken, require('./business.route'))
+router.use('/schedule', authMiddleware.verifyToken, require('./schedule.route'))
 router.use('/operations', authMiddleware.verifyToken, require('./operations.route'))
 router.use('/departure', authMiddleware.verifyToken, require('./departure.route'))
 router.use('/tour', authMiddleware.verifyToken, tourRoutes)
@@ -46,6 +47,8 @@ router.get('/', authMiddleware.verifyToken, (req: TourRequest, res: TourResponse
     ["order-view", "order/list"],
     ["chat-serve", "chat/list"],
     ["guide-serve", "guide/list"],
+    ["calendar-team-manage", "schedule/list"],
+    ["calendar-view", "schedule/list"],
     ["operations-manage", "travel/list"],
     ["setting-manage", "setting/list"]
   ];

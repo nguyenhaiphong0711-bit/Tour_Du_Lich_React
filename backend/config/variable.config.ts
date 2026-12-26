@@ -2,6 +2,12 @@ export {};
 module.exports.pathAdmin = "admin";
 
 module.exports.permissionList = [{
+    label: "Xem lịch điều hành cá nhân",
+    value: "calendar-view"
+  }, {
+    label: "Quản lý phân công của đội",
+    value: "calendar-team-manage"
+  }, {
     label: "Hướng dẫn viên và check-in",
     value: "guide-serve"
   }, {
