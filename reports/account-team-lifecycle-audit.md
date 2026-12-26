@@ -20,7 +20,7 @@
 | ATL-03 | Cao | Sửa role đang được thành viên đội dùng, bỏ `calendar-view`. | Nhân viên vẫn nằm trong đội nhưng không xem được lịch; việc thu hồi quyền không có hướng dẫn xử lý membership. | Chặn cập nhật role khi thành viên trong đội hoạt động sẽ mất quyền xem lịch; trước hết điều chuyển/xóa thành viên khỏi đội. |
 | ATL-04 | Trung bình | Xóa mềm tài khoản có phân công lịch cũ. | Bản ghi lịch không bị xóa, nhưng cần bảo đảm lịch sử vẫn xem được và không tạo phân công mới cho tài khoản không hoạt động. | Giữ assignment lịch sử; kiểm thử quyền đọc theo phạm vi còn lại, không cho tạo/sửa giao việc mới vào tài khoản không hoạt động. |
 
-## Pha 2 cần chứng minh
+## Pha 2 — Ma trận cần chứng minh
 
 - API trả 409 rõ nguyên nhân khi vô hiệu hóa/xóa thành viên hoặc đội trưởng đang thuộc đội hoạt động.
 - API trả 409 nếu role được dùng trong đội hoạt động bị gỡ quyền tương ứng.
@@ -37,4 +37,13 @@
 - Phân công cũ không bị xóa; kiểm thử kiểm tra quản lý vẫn đọc được lịch sau khi tài khoản bị dừng và xóa mềm. Tạo phân công mới cho tài khoản inactive bị từ chối.
 - Playwright mô phỏng thao tác tạm dừng từ màn tài khoản và xác nhận thông báo 409 ngay trên giao diện.
 
-**Trạng thái kiểm tra:** chờ CI của PR chạy format, typecheck, API tests, build và Playwright simulation. Chưa merge/deploy đến khi toàn bộ job xanh.
+## Kết quả Pha 2
+
+- API test kiểm tra tạm dừng/xóa mềm thành viên, đổi quyền thành viên/đội trưởng, điều chuyển khỏi đội rồi tạm dừng, đăng nhập sau khi dừng, phân công mới cho tài khoản inactive, dữ liệu membership cũ, và bảo toàn lịch phân công. Kết quả: **112/112 API tests đạt**.
+- Playwright simulation xác nhận màn Tài khoản quản trị hiển thị thông báo khi người quản lý cố tạm dừng thành viên còn trong đội; các luồng đội trưởng, nhân viên và lịch điều hành tiếp tục đạt.
+- CI run #210 (`51977184077`) đạt trên Ubuntu Node 22/24/26: format, typecheck, API tests, build và frontend simulation; Windows Node 26 đạt format, typecheck và build. Workflow của repo không chạy API/Playwright trên Windows.
+- Preview Vercel cho commit `ed3569d` báo trạng thái success.
+
+Một lượt CI trước bị hủy ở Node 24 do một request callback thanh toán trong bộ mô phỏng frontend chờ vô hạn; test đó đã được đặt timeout 15 giây. Lượt cuối #210 hoàn tất xanh.
+
+**Trạng thái:** Pha 1/Pha 2 hoàn tất. PR #15 đang mở để chờ merge; production chỉ được xác nhận sau khi merge và Vercel production báo READY.
