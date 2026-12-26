@@ -142,7 +142,10 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
         </p>
       </div>
 
-      <form className="phone-order-grid complaint-form" onSubmit={submit}>
+      <form
+        className="phone-order-grid complaint-form"
+        onSubmit={submit}
+      >
         <label>
           Đơn đặt tour
           <select
@@ -155,7 +158,10 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
               {orders.length ? "Chọn đơn đặt tour" : "Tài khoản chưa có đơn"}
             </option>
             {orders.map((order) => (
-              <option key={order.id} value={order.id}>
+              <option
+                key={order.id}
+                value={order.id}
+              >
                 {order.code}
               </option>
             ))}
@@ -192,12 +198,18 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
       </form>
 
       {success && (
-        <p className="complaint-success" role="status">
+        <p
+          className="complaint-success"
+          role="status"
+        >
           {success}
         </p>
       )}
       {error && (
-        <p className="complaint-error" role="alert">
+        <p
+          className="complaint-error"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -210,7 +222,10 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
       </div>
 
       {loading ? (
-        <p className="complaint-empty" role="status">
+        <p
+          className="complaint-empty"
+          role="status"
+        >
           Đang tải khiếu nại...
         </p>
       ) : data.items.length === 0 ? (
@@ -221,7 +236,10 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
       ) : (
         <div className="complaint-list">
           {data.items.map((item) => (
-            <article className="complaint-card" key={item.id}>
+            <article
+              className="complaint-card"
+              key={item.id}
+            >
               <header className="complaint-card-heading">
                 <div>
                   <span className="complaint-order">
@@ -237,10 +255,19 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                 </span>
               </header>
               <p className="complaint-content">{item.content}</p>
-              <div className="complaint-timeline" aria-label="Tiến độ xử lý">
+              <div
+                className="complaint-timeline"
+                aria-label="Tiến độ xử lý"
+              >
                 {item.history.map((event, index) => (
-                  <div className="complaint-timeline-item" key={item.id + "-" + index}>
-                    <span className="complaint-timeline-dot" aria-hidden="true" />
+                  <div
+                    className="complaint-timeline-item"
+                    key={item.id + "-" + index}
+                  >
+                    <span
+                      className="complaint-timeline-dot"
+                      aria-hidden="true"
+                    />
                     <div>
                       <strong>{labelFor(event.status)}</strong>
                       <time dateTime={event.at || undefined}>
@@ -374,7 +401,10 @@ export function AdminComplaints() {
         >
           <option value="">Tất cả trạng thái</option>
           {Object.entries(labels).map(([key, label]) => (
-            <option key={key} value={key}>
+            <option
+              key={key}
+              value={key}
+            >
               {label}
             </option>
           ))}
@@ -382,17 +412,26 @@ export function AdminComplaints() {
       </label>
 
       {message && (
-        <p className="complaint-success" role="status">
+        <p
+          className="complaint-success"
+          role="status"
+        >
           {message}
         </p>
       )}
       {error && (
-        <p className="complaint-error" role="alert">
+        <p
+          className="complaint-error"
+          role="alert"
+        >
           {error}
         </p>
       )}
       {loading ? (
-        <p className="complaint-empty" role="status">
+        <p
+          className="complaint-empty"
+          role="status"
+        >
           Đang tải khiếu nại...
         </p>
       ) : data.items.length === 0 ? (
@@ -400,7 +439,10 @@ export function AdminComplaints() {
       ) : (
         <div className="complaint-list">
           {data.items.map((item) => (
-            <article className="complaint-card" key={item.id}>
+            <article
+              className="complaint-card"
+              key={item.id}
+            >
               <header className="complaint-card-heading">
                 <div>
                   <span className="complaint-order">
@@ -428,7 +470,10 @@ export function AdminComplaints() {
                       className="complaint-timeline-item"
                       key={item.id + "-admin-" + index}
                     >
-                      <span className="complaint-timeline-dot" aria-hidden="true" />
+                      <span
+                        className="complaint-timeline-dot"
+                        aria-hidden="true"
+                      />
                       <div>
                         <strong>{labelFor(event.status)}</strong>
                         <time dateTime={event.at || undefined}>
