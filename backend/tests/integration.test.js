@@ -707,7 +707,7 @@ test("Mã giảm giá tính theo server, hết hạn bị từ chối", async ()
     .stockAdult, 1);
 });
 test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async () => {
-  await request(app).post("/api/v1/admin/coupon/save").set("Cookie", cookie).send({
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie).send({
     code: "ACCOUNT-LIMIT",
     percent: 10,
     minTotal: 0,
