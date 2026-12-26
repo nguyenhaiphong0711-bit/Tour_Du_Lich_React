@@ -35,6 +35,22 @@ type Voucher = {
   reservedOrderId?: string;
 };
 
+type CampaignCoupon = {
+  id: string;
+  code: string;
+  percent: number;
+  minTotal: number;
+  maxDiscount: number;
+  claimLimit: number;
+  claimedCount: number;
+  expiresAt: string;
+  claimedAt: string | null;
+  claimed: boolean;
+  canClaim: boolean;
+  canUse: boolean;
+  status: string;
+};
+
 type RewardActivity = {
   id: string;
   type: "earned" | "redeemed";
@@ -68,6 +84,7 @@ type Account = {
   orders: Order[];
   orderCount: number;
   vouchers: Voucher[];
+  campaignCoupons: CampaignCoupon[];
   rewardHistory: RewardActivity[];
   rewardPolicy?: RewardPolicy;
 };
@@ -883,6 +900,73 @@ export default function CustomerAccount({
                           </small>
                         </div>
                         <span>Hạn dùng: {voucher.expiresAt.slice(0, 10)}</span>
+                      </article>
+                    ))
+                  )}
+                </section>
+                <section className="customer-account-card">
+                  <div className="customer-account-card-heading">
+                    <div>
+                      <h3>Voucher chiến dịch</h3>
+                      <p>Lưu ưu đãi do chương trình khuyến mại phát hành.</p>
+                    </div>
+                  </div>
+                  {!account.campaignCoupons.length ? (
+                    <p className="customer-account-empty">
+                      Hiện chưa có voucher chiến dịch nào được mở.
+                    </p>
+                  ) : (
+                    account.campaignCoupons.map((coupon) => (
+                      <article className="customer-account-order-row" key={coupon.id}>
+                        <div>
+                          <strong>{coupon.code} · giảm {coupon.percent}%</strong>
+                          <p>
+                            {coupon.claimed
+                              ? coupon.status === "expired"
+                                ? "Đã lưu · hết hạn"
+                                : coupon.status === "used"
+                                  ? "Đã đạt giới hạn sử dụng của tài khoản"
+                                  : "Đã lưu vào tài khoản"
+                              : coupon.status === "sold_out"
+                                ? "Đã hết lượt nhận hoặc lượt dùng"
+                                : "Đang mở nhận"}
+                          </p>
+                          <small>
+                            Đơn tối thiểu {money(coupon.minTotal)} · giảm tối đa{" "}
+                            {money(coupon.maxDiscount)}
+                          </small>
+                        </div>
+                        <div>
+                          {coupon.canClaim && (
+                            <button
+                              className="btn btn-primary"
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(async () => {
+                                  await post("campaign-coupons/" + coupon.id + "/claim");
+                                  await load();
+                                  setNotice("Đã lưu voucher " + coupon.code + " vào tài khoản.");
+                                })
+                              }
+                            >
+                              Lưu voucher
+                            </button>
+                          )}
+                          {coupon.canUse && (
+                            <Link
+                              className="btn btn-outline"
+                              href={"/cart?coupon=" + encodeURIComponent(coupon.code)}
+                            >
+                              Dùng mã
+                            </Link>
+                          )}
+                          <span>
+                            {coupon.claimLimit
+                              ? "Đã lưu " + coupon.claimedCount + "/" + coupon.claimLimit
+                              : "Lượt nhận không giới hạn"}
+                          </span>
+                        </div>
                       </article>
                     ))
                   )}
