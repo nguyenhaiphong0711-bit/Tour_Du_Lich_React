@@ -8,6 +8,7 @@ const Tour = require("../../models/tour.model");
 const Departure = require("../../models/departure.model");
 const Account = require("../../models/account-admin.model");
 const Team = require("../../models/operation-team.model");
+const Notification = require("../../models/operation-notification.model");
 const { contextDto } = require("../../src/helpers/dto");
 const operations = require("../../helpers/operations.helper");
 
@@ -98,7 +99,7 @@ const assignmentSchema = Joi.object({
   partnerId: Joi.string().hex().length(24).allow("").default(""),
   service: Joi.string().trim().min(2).max(150).required(),
   serviceDate: Joi.date().iso().required(),
-  status: Joi.string().valid("pending", "confirmed", "cancelled").required(),
+  status: Joi.string().valid("pending", "confirmed", "accepted", "in_progress", "completed", "declined", "cancelled").required(),
   notes: Joi.string().max(2000).allow("").default("")
 });
 const validateAssignment = async (req, currentId = "") => {
@@ -148,6 +149,20 @@ const validateAssignment = async (req, currentId = "") => {
     }
   }
   return value;
+};
+
+const notifyAccounts = async (accountIds, assignment, type, title, message) => {
+  const uniqueIds = [...new Set(accountIds.filter(Boolean).map(String))];
+  if(!uniqueIds.length) return;
+  await Notification.insertMany(uniqueIds.map(recipientAccountId => ({
+    recipientAccountId, assignmentId: String(assignment.id), type, title, message
+  })));
+};
+const assignmentAccountId = async assignment => {
+  if(assignment.accountId) return String(assignment.accountId);
+  if(!assignment.partnerId) return "";
+  const partner = await Partner.findById(assignment.partnerId).select("accountId").lean();
+  return String(partner?.accountId || "");
 };
 
 const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
@@ -220,6 +235,12 @@ module.exports.postAssignments = defineHandler(async (req, res) => {
   try {
     const value = await validateAssignment(req);
     const assignment = await Assignment.create(value);
+    const targetId = await assignmentAccountId(assignment);
+    const team = targetId ? await teamForAccount(targetId) : null;
+    await notifyAccounts([targetId], assignment, "assigned", "Bạn có phân công mới", value.service + " · " + new Date(value.serviceDate).toLocaleDateString("vi-VN"));
+    if(team?.leaderAccountId && team.leaderAccountId !== targetId) {
+      await notifyAccounts([team.leaderAccountId], assignment, "assigned", "Đội có phân công mới", value.service);
+    }
     await operations.audit("assignment.created", req.account.id, assignment.id);
     return ok(res, { id: String(assignment.id) });
   } catch(error) {
@@ -236,6 +257,8 @@ module.exports.patchAssignmentsById = defineHandler(async (req, res) => {
       { _id: req.params.id, deleted: false }, value, { new: true }
     );
     if(!assignment) return fail(res, "Không tìm thấy phân công.", 404);
+    const targetId = await assignmentAccountId(assignment);
+    await notifyAccounts([targetId], assignment, "updated", "Phân công đã được cập nhật", assignment.service);
     await operations.audit("assignment.updated", req.account.id, assignment.id);
     return ok(res, { id: String(assignment.id) });
   } catch(error) {
@@ -263,8 +286,95 @@ module.exports.deleteAssignmentsById = defineHandler(async (req, res) => {
   }
   assignment.deleted = true;
   await assignment.save();
+  const targetId = await assignmentAccountId(assignment);
+  await notifyAccounts([targetId], assignment, "cancelled", "Phân công đã bị hủy", assignment.service);
   await operations.audit("assignment.deleted", req.account.id, assignment.id);
   return ok(res);
+});
+
+module.exports.getNotifications = defineHandler(async (req, res) => {
+  if(!req.account?.id) return fail(res, "Không xác định được tài khoản.", 401);
+  const rows = await Notification.find({ recipientAccountId: String(req.account.id) })
+    .sort({ createdAt: -1 }).limit(50).lean();
+  ok(res, { notifications: rows.map(row => ({
+    id: String(row._id), type: row.type, title: row.title, message: row.message,
+    assignmentId: row.assignmentId, readAt: row.readAt || null, createdAt: row.createdAt
+  })) });
+});
+
+module.exports.patchNotificationRead = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID thông báo không hợp lệ.");
+  const row = await Notification.findOneAndUpdate(
+    { _id: req.params.id, recipientAccountId: String(req.account.id) },
+    { $set: { readAt: new Date() } }, { new: true }
+  );
+  if(!row) return fail(res, "Không tìm thấy thông báo.", 404);
+  return ok(res, { id: String(row.id), readAt: row.readAt });
+});
+
+module.exports.patchAssignmentResponse = defineHandler(async (req, res) => {
+  if(!member(req) || manager(req) || leader(req)) return fail(res, "Chỉ nhân viên được giao việc mới cập nhật trạng thái tại đây.", 403);
+  if(!validId(req.params.id)) return fail(res, "ID phân công không hợp lệ.");
+  const nextStatus = String(req.body?.status || "");
+  const transitions = { accepted: "in_progress", in_progress: "completed" };
+  const allowedInitial = ["accepted", "declined"];
+  if(!allowedInitial.includes(nextStatus) && !Object.values(transitions).includes(nextStatus)) return fail(res, "Trạng thái cập nhật không hợp lệ.");
+  const assignment = await Assignment.findOne({ _id: req.params.id, deleted: false });
+  if(!assignment) return fail(res, "Không tìm thấy phân công.", 404);
+  const assignedId = await assignmentAccountId(assignment);
+  if(assignedId !== String(req.account.id)) return fail(res, "Phân công không thuộc tài khoản của bạn.", 403);
+  const allowed = (assignment.status === "pending" || assignment.status === "confirmed")
+    ? ["accepted", "declined"]
+    : assignment.status === "accepted" ? ["in_progress"]
+    : assignment.status === "in_progress" ? ["completed"] : [];
+  if(!allowed.includes(nextStatus)) return fail(res, "Không thể chuyển phân công sang trạng thái này.", 409);
+  assignment.status = nextStatus;
+  await assignment.save();
+  const team = await teamForAccount(assignedId);
+  if(team?.leaderAccountId) await notifyAccounts([team.leaderAccountId], assignment, "response", "Nhân viên cập nhật phân công", assignment.service + " · " + nextStatus);
+  await operations.audit("assignment." + nextStatus, req.account.id, assignment.id);
+  return ok(res, { id: String(assignment.id), status: assignment.status });
+});
+
+module.exports.getReports = defineHandler(async (req, res) => {
+  if(!manager(req) && !leader(req)) return fail(res, "Bạn không có quyền xem báo cáo đội.", 403);
+  const month = String(req.query.month || "");
+  if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng báo cáo không hợp lệ.");
+  const [year, monthNumber] = month.split("-").map(Number);
+  const from = new Date(Date.UTC(year, monthNumber - 1, 1));
+  const to = new Date(Date.UTC(year, monthNumber, 1));
+  let team = null;
+  if(!manager(req)) {
+    team = await teamForLeader(req.account.id);
+    if(!team) return fail(res, "Tài khoản chưa được gán làm đội trưởng.", 403);
+  }
+  let scopeIds = team ? [team.leaderAccountId, ...(team.memberAccountIds || [])] : null;
+  const [assignments, accounts] = await Promise.all([
+    Assignment.find({ deleted: false, serviceDate: { $gte: from, $lt: to } }).lean(),
+    scopeIds ? Account.find({ _id: { $in: scopeIds }, deleted: false }).select("fullName").lean()
+      : Account.find({ status: "active", deleted: false }).select("fullName").lean()
+  ]);
+  const scoped = [];
+  for(const assignment of assignments) {
+    const accountId = await assignmentAccountId(assignment);
+    if(!accountId || (scopeIds && !scopeIds.includes(accountId))) continue;
+    scoped.push({ assignment, accountId });
+  }
+  const nameById = new Map(accounts.map(account => [String(account._id), account.fullName]));
+  const byId = new Map();
+  for(const { assignment, accountId } of scoped) {
+    const item = byId.get(accountId) || { accountId, fullName: nameById.get(accountId) || "Nhân viên", total: 0, pending: 0, accepted: 0, inProgress: 0, completed: 0, declined: 0, cancelled: 0 };
+    item.total++;
+    const key = ({ in_progress: "inProgress" })[assignment.status] || assignment.status;
+    if(Object.prototype.hasOwnProperty.call(item, key)) item[key]++;
+    byId.set(accountId, item);
+  }
+  const rows = [...byId.values()].sort((a, b) => a.fullName.localeCompare(b.fullName, "vi"));
+  ok(res, { month, teamName: team?.name || "Toàn bộ nhân viên", summary: {
+    total: scoped.length,
+    completed: scoped.filter(row => row.assignment.status === "completed").length,
+    pending: scoped.filter(row => ["pending", "confirmed"].includes(row.assignment.status)).length
+  }, employees: rows });
 });
 
 module.exports.getCatalogs = defineHandler(async (req, res) => {
@@ -357,6 +467,7 @@ module.exports.getCalendar = defineHandler(async (req, res) => {
       tourName: tourById.get(String(item.tourId)) || "Tour đã xóa",
       departureId: item.departureId || "",
       accountId: item.accountId || "",
+      assigneeAccountId: item.accountId || partner?.accountId || "",
       partnerId: item.partnerId || "",
       assigneeName,
       service: item.service,

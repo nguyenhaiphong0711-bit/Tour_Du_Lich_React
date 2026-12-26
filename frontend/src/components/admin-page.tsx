@@ -374,7 +374,7 @@ export default function AdminPage({ path }: { path: string }) {
               />
             )}
             {path === "schedule/list" && (
-              <OperationsCalendar permissions={permissions} />
+              <OperationsCalendar permissions={permissions} currentAccountId={String(data.account?.id || "")} />
             )}
             {path === "business/list" && (
               <BusinessManagement

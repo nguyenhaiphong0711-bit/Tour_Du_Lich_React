@@ -38,11 +38,12 @@ type Assignment = {
   tourName: string;
   departureId: string;
   accountId: string;
+  assigneeAccountId?: string;
   partnerId: string;
   assigneeName: string;
   service: string;
   serviceDate: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "confirmed" | "accepted" | "in_progress" | "completed" | "declined" | "cancelled";
   notes?: string;
 };
 type TeamDraft = {
@@ -57,7 +58,7 @@ type AssignmentDraft = {
   assignee: string;
   service: string;
   serviceDate: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "confirmed" | "accepted" | "in_progress" | "completed" | "declined" | "cancelled";
   notes: string;
 };
 
@@ -83,13 +84,19 @@ const emptyAssignment = (): AssignmentDraft => ({
 const statusLabels: Record<Assignment["status"], string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
+  accepted: "Đã nhận",
+  in_progress: "Đang thực hiện",
+  completed: "Hoàn thành",
+  declined: "Từ chối",
   cancelled: "Đã hủy"
 };
 
 export default function OperationsCalendar({
-  permissions
+  permissions,
+  currentAccountId
 }: {
   permissions: string[];
+  currentAccountId: string;
 }) {
   const isManager =
     permissions.includes("business-manage") ||
@@ -115,6 +122,8 @@ export default function OperationsCalendar({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [notifications, setNotifications] = useState<Array<{id:string; title:string; message:string; readAt:string|null}>>([]);
+  const [report, setReport] = useState<any>(null);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
@@ -635,6 +644,14 @@ export default function OperationsCalendar({
               >
                 <option value="pending">Chờ xác nhận</option>
                 <option value="confirmed">Đã xác nhận</option>
+                <option value="accepted">Đã nhận</option>
+                <option value="in_progress">Đang thực hiện</option>
+                <option value="completed">Hoàn thành</option>
+                <option value="declined">Từ chối</option>
+              <option value="accepted">Đã nhận</option>
+              <option value="in_progress">Đang thực hiện</option>
+              <option value="completed">Hoàn thành</option>
+              <option value="declined">Từ chối</option>
                 <option value="cancelled">Đã hủy</option>
               </select>
             </label>
@@ -670,6 +687,29 @@ export default function OperationsCalendar({
           </form>
         </section>
       )}
+
+      <section className="panel workflow-panel">
+        <h2>Thông báo công việc</h2>
+        {!notifications.length ? <p>Chưa có thông báo mới.</p> : notifications.map((item) => (
+          <article key={item.id} className="calendar-assignment-row">
+            <div><strong>{item.title}</strong><p>{item.message}</p></div>
+            {!item.readAt && <button type="button" onClick={async () => {
+              await api("/admin/schedule/notifications/" + item.id + "/read", {method:"PATCH"});
+              await loadNotifications();
+            }}>Đánh dấu đã đọc</button>}
+          </article>
+        ))}
+      </section>
+      {(isManager || isLeader) && <section className="panel workflow-panel">
+        <h2>Báo cáo đội theo tháng</h2>
+        <button type="button" onClick={() => void loadReport()}>Tải báo cáo {month}</button>
+        {report && <>
+          <p>{report.teamName}: {report.summary.total} phân công · {report.summary.completed} hoàn thành · {report.summary.pending} chờ xử lý</p>
+          <div className="calendar-table-wrap"><table><thead><tr><th>Nhân viên</th><th>Tổng</th><th>Đã nhận</th><th>Đang làm</th><th>Hoàn thành</th><th>Từ chối</th></tr></thead>
+            <tbody>{report.employees.map((row:any) => <tr key={row.accountId}><td>{row.fullName}</td><td>{row.total}</td><td>{row.accepted}</td><td>{row.inProgress}</td><td>{row.completed}</td><td>{row.declined}</td></tr>)}</tbody>
+          </table></div>
+        </>}
+      </section>}
 
       <section className="panel workflow-panel calendar-month-panel">
         <div className="calendar-month-heading">
@@ -779,6 +819,9 @@ export default function OperationsCalendar({
                     </small>
                     {item.notes && <p>{item.notes}</p>}
                   </div>
+                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "pending" && <div className="calendar-row-actions"><button type="button" disabled={busy} onClick={() => void respond(item.id, "accepted")}>Nhận việc</button><button type="button" disabled={busy} onClick={() => void respond(item.id, "declined")}>Từ chối</button></div>}
+                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "accepted" && <button type="button" disabled={busy} onClick={() => void respond(item.id, "in_progress")}>Bắt đầu</button>}
+                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "in_progress" && <button type="button" disabled={busy} onClick={() => void respond(item.id, "completed")}>Hoàn thành</button>}
                   {canEdit && (
                     <div className="calendar-row-actions">
                       <button

@@ -351,6 +351,8 @@ export const listConfig: Record<
       ["phone", "Số điện thoại"],
       ["roleName", "Nhóm quyền"],
       ["positionCompany", "Chức vụ"],
+      ["teamName", "Đội"],
+      ["teamPosition", "Vai trò trong đội"],
       ["status", "Trạng thái"],
     ],
     edit: "setting/account-admin",
