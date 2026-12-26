@@ -59,10 +59,10 @@
 
 
 ## Mã giảm giá chương trình
-- Mã giảm giá công khai do quản trị viên tạo có thể giới hạn tổng số lượt áp dụng; giá trị 0 nghĩa là không giới hạn.
-- Khi khách tạo đơn, hệ thống giữ một lượt trong cùng giao dịch với việc giữ chỗ tour. Lượt đang giữ và lượt đã sử dụng đều tính vào giới hạn để không cấp vượt số lượng khi nhiều khách đặt đồng thời.
-- Lượt chuyển thành đã dùng khi đơn thanh toán đủ. Đơn bị hủy hoặc hết hạn giữ chỗ trước khi thanh toán thì trả lại lượt. Thanh toán cọc chưa chuyển lượt thành đã dùng.
-- Quản trị viên xem được lượt đã dùng và lượt đang giữ. Khi giảm giới hạn xuống thấp hơn số lượt đang dùng/giữ, hệ thống không nhận thêm lượt mới cho đến khi tổng này thấp hơn giới hạn.
+- Mã giảm giá công khai do quản trị viên tạo có thể giới hạn tổng lượt áp dụng và số lượt cho mỗi tài khoản; giá trị 0 ở từng giới hạn nghĩa là không giới hạn.
+- Khi khách tạo đơn, hệ thống giữ một lượt tổng và một lượt của tài khoản trong cùng giao dịch với việc giữ chỗ tour. Lượt đang giữ và lượt đã sử dụng đều tính vào cả hai giới hạn để không cấp vượt số lượng khi khách đặt đồng thời.
+- Lượt chuyển thành đã dùng khi đơn thanh toán đủ. Đơn bị hủy hoặc hết hạn giữ chỗ trước khi thanh toán thì trả lại lượt tổng và lượt của tài khoản. Thanh toán cọc chưa chuyển lượt thành đã dùng.
+- Quản trị viên xem được lượt tổng đã dùng/đang giữ và cấu hình giới hạn theo từng tài khoản. Khi giảm giới hạn xuống thấp hơn số lượt đang dùng/giữ, hệ thống không nhận thêm lượt mới trong phạm vi bị vượt cho đến khi số lượt còn lại phù hợp.
 
 ## Điểm thưởng và voucher khách hàng
 - Điểm chỉ phát sinh khi đơn đã thanh toán đủ và chuyến đi được điều hành đánh dấu hoàn thành.

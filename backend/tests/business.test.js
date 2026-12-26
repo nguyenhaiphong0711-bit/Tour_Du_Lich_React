@@ -288,6 +288,7 @@ test("Mã giảm giá giới hạn lượt, giữ chỗ khi đặt và trả lư
   assert.equal(coupon.usedCount, 0);
   assert.equal(coupon.reservedCount, 0);
 
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 5 } });
   const first = await booking.create(payload({ couponCode: coupon.code }));
   assert.equal(first.discount, 100000);
   assert.equal(first.publicCouponReservationStatus, "reserved");

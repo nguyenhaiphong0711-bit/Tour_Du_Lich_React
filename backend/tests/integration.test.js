@@ -28,6 +28,7 @@ const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
 const ForgotPassword = require("../models/forgot-password.model");
 const Coupon = require("../models/coupon.model");
+const CouponCustomerUsage = require("../models/coupon-customer-usage.model");
 const Customer = require("../models/customer-account.model");
 const booking = require("../helpers/booking.helper");
 const payment = require("../helpers/payment.helper");
@@ -705,6 +706,112 @@ test("Mã giảm giá tính theo server, hết hạn bị từ chối", async ()
   assert.equal((await Tour.findById(tour.id))
     .stockAdult, 1);
 });
+test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async () => {
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie).send({
+    code: "ACCOUNT-LIMIT",
+    percent: 10,
+    minTotal: 0,
+    maxDiscount: 0,
+    usageLimit: 0,
+    perCustomerLimit: 1,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  }).expect(200);
+
+  const coupon = await Coupon.findOne({ code: "ACCOUNT-LIMIT" });
+  assert.equal(coupon.perCustomerLimit, 1);
+  const customerId = customer.id;
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 5 } });
+  const first = await booking.create(payload({
+    couponCode: coupon.code
+  }), {
+    customerId
+  });
+  await assert.rejects(
+    () => booking.create(payload({ couponCode: coupon.code }), { customerId }),
+    /số lượt tối đa cho tài khoản/
+  );
+
+  let usage = await CouponCustomerUsage.findOne({
+    couponId: coupon.id,
+    customerId
+  });
+  assert.equal(usage.usedCount, 0);
+  assert.equal(usage.reservedCount, 1);
+
+  const couponHelper = require("../helpers/coupon.helper");
+  await mongoose.connection.transaction(async session => {
+    const order = await Order.findById(first.id).session(session);
+    await couponHelper.release(order, session);
+  });
+  usage = await CouponCustomerUsage.findOne({
+    couponId: coupon.id,
+    customerId
+  });
+  assert.equal(usage.reservedCount, 0);
+
+  const second = await booking.create(payload({
+    couponCode: coupon.code
+  }), {
+    customerId
+  });
+  const paymentRecord = await Payment.create({
+    reference: "ACCOUNT-COUPON-PAYMENT",
+    orderId: second.id,
+    provider: "vnpay",
+    amount: second.total
+  });
+  await payment.settle(
+    "vnpay", paymentRecord.reference, second.total, true, "TX-ACCOUNT-COUPON"
+  );
+  usage = await CouponCustomerUsage.findOne({
+    couponId: coupon.id,
+    customerId
+  });
+  assert.equal(usage.usedCount, 1);
+  assert.equal(usage.reservedCount, 0);
+  await assert.rejects(
+    () => booking.create(payload({ couponCode: coupon.code }), { customerId }),
+    /số lượt tối đa cho tài khoản/
+  );
+
+  const otherCustomerId = new mongoose.Types.ObjectId().toString();
+  const other = await booking.create(payload({
+    couponCode: coupon.code
+  }), {
+    customerId: otherCustomerId
+  });
+  assert.equal(other.publicCouponReservationStatus, "reserved");
+});
+
+test("Hai đơn đồng thời của cùng tài khoản không vượt giới hạn voucher", async () => {
+  await Coupon.create({
+    code: "ACCOUNT-RACE",
+    percent: 5,
+    minTotal: 0,
+    maxDiscount: 0,
+    usageLimit: 0,
+    perCustomerLimit: 1,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+
+  const attempts = await Promise.allSettled([
+    booking.create(payload({ couponCode: "ACCOUNT-RACE" }), { customerId: customer.id }),
+    booking.create(payload({ couponCode: "ACCOUNT-RACE" }), { customerId: customer.id })
+  ]);
+  assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(attempts.filter(result => result.status === "rejected").length, 1);
+
+  const coupon = await Coupon.findOne({ code: "ACCOUNT-RACE" });
+  const usage = await CouponCustomerUsage.findOne({
+    couponId: coupon.id,
+    customerId: customer.id
+  });
+  assert.equal(usage.reservedCount, 1);
+  assert.equal(usage.usedCount, 0);
+});
+
 test("Hủy đơn hoàn chỗ một lần; không mở lại đơn đã hủy", async () => {
   const order = await booking.create(payload({
     paymentMethod: "money"

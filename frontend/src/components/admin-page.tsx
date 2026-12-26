@@ -434,6 +434,7 @@ export default function AdminPage({ path }: { path: string }) {
                     code: string;
                     percent: number;
                     usageLimit?: number;
+                    perCustomerLimit?: number;
                     usedCount?: number;
                     reservedCount?: number;
                     expiresAt: string;
@@ -442,7 +443,7 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
-            {isList && config && (
+            {isList && config && resource !== "coupon" && (
               <>
                 {resource === "tour" &&
                   !isTrash &&

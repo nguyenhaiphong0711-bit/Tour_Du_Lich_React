@@ -8,6 +8,7 @@ type CouponSummary = {
   code: string;
   percent: number;
   usageLimit?: number;
+  perCustomerLimit?: number;
   usedCount?: number;
   reservedCount?: number;
   expiresAt: string;
@@ -36,6 +37,7 @@ export default function CouponForm({
           minTotal: Number(form.get("minTotal")),
           maxDiscount: Number(form.get("maxDiscount")),
           usageLimit: Number(form.get("usageLimit")),
+          perCustomerLimit: Number(form.get("perCustomerLimit")),
           expiresAt: form.get("expiresAt"),
           status: form.get("status")
         })
@@ -130,9 +132,23 @@ export default function CouponForm({
             defaultValue="0"
             required
           />
-          <p className="field-hint">
-            Lượt đang giữ cho đơn chờ thanh toán cũng được tính vào giới hạn.
-          </p>
+        </div>
+        <div className="inner-group">
+          <label
+            className="inner-label"
+            htmlFor="coupon-per-customer-limit"
+          >
+            Số lượt mỗi tài khoản (0 = không giới hạn)
+          </label>
+          <input
+            id="coupon-per-customer-limit"
+            name="perCustomerLimit"
+            type="number"
+            min="0"
+            max="10000"
+            defaultValue="0"
+            required
+          />
         </div>
         <div className="inner-group">
           <label
@@ -169,7 +185,10 @@ export default function CouponForm({
         {message && <p role="status">{message}</p>}
       </form>
 
-      <section className="table-2" style={{ marginTop: "24px" }}>
+      <section
+        className="table-2"
+        style={{ marginTop: "24px" }}
+      >
         <h2 className="box-title">Mã đang phát hành</h2>
         <div style={{ overflowX: "auto" }}>
           <table>
@@ -179,7 +198,8 @@ export default function CouponForm({
                 <th>Mức giảm</th>
                 <th>Lượt đã dùng</th>
                 <th>Đang giữ</th>
-                <th>Giới hạn</th>
+                <th>Giới hạn tổng</th>
+                <th>Tối đa/tài khoản</th>
                 <th>Hết hạn</th>
                 <th>Trạng thái</th>
               </tr>
@@ -194,14 +214,23 @@ export default function CouponForm({
                   <td>
                     {coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}
                   </td>
-                  <td>{new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}</td>
-                  <td>{coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}</td>
+                  <td>
+                    {coupon.perCustomerLimit
+                      ? coupon.perCustomerLimit
+                      : "Không giới hạn"}
+                  </td>
+                  <td>
+                    {new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}
+                  </td>
+                  <td>
+                    {coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}
+                  </td>
                 </tr>
               ))}
               {coupons.length === 0 && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="empty-cell"
                   >
                     Chưa có mã giảm giá.

@@ -29,6 +29,11 @@ const schema = new mongoose.Schema({
     min: 0,
     default: 0
   },
+  perCustomerLimit: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
   usedCount: {
     type: Number,
     min: 0,

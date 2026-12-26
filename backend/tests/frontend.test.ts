@@ -291,13 +291,13 @@ try {
   }
   for(const route of ["user/list", "contact/list", "setting/account-admin/list", "setting/role/list", "tour/trash", "coupon/list"]) {
     await page.goto(`http://127.0.0.1:3000/admin/${route}`);
-    await page.locator(".legacy-admin-list table tbody tr").first().waitFor();
+    await page.locator(route === "coupon/list" ? ".table-2 table tbody tr" : ".legacy-admin-list table tbody tr").first().waitFor();
     await crudReference.goto(`http://127.0.0.1:5001/admin/${route}`);
     const selectors = [".sider", ".header", ".section-7"];
     if(route !== "coupon/list") {
       selectors.push(".section-5 .inner-search");
     } else {
-      selectors.push(".section-8");
+      selectors.push(".section-8 > form");
     }
     for(const selector of selectors) {
       if(await crudReference.locator(selector).count() === 0) {
