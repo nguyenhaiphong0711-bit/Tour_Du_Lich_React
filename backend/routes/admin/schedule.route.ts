@@ -354,3 +354,4 @@ router.get("/calendar", async (req, res) => {
   ok(res, { month, scope, assignments, count: assignments.length });
 });
 
+module.exports = router;
