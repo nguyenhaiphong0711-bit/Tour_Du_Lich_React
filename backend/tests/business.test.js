@@ -1022,3 +1022,170 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
   await request(app).patch("/api/v1/admin/business/loyalty")
     .set("Cookie", token(viewer)).send(pausedPolicy).expect(403);
 });
+
+test("Lịch điều hành phân cấp đội trưởng và nhân viên theo tháng và chặn truy cập ngoài đội", async () => {
+  const Assignment = require("../models/partner-assignment.model");
+  const leaderRole = await Role.create({
+    name: "Đội trưởng lịch",
+    permissions: ["calendar-team-manage"]
+  });
+  const staffRole = await Role.create({
+    name: "Nhân viên lịch",
+    permissions: ["calendar-view"]
+  });
+  const leaderAccount = await Account.create({
+    fullName: "Đội trưởng mô phỏng",
+    email: "calendar-lead@example.com",
+    password: await bcrypt.hash("Leader123!", 4),
+    status: "active",
+    role: leaderRole.id
+  });
+  const staffAccount = await Account.create({
+    fullName: "Nhân viên mô phỏng",
+    email: "calendar-staff@example.com",
+    password: await bcrypt.hash("Staff123!", 4),
+    status: "active",
+    role: staffRole.id
+  });
+  const outsiderAccount = await Account.create({
+    fullName: "Nhân viên ngoài đội",
+    email: "calendar-outsider@example.com",
+    password: await bcrypt.hash("Staff123!", 4),
+    status: "active",
+    role: staffRole.id
+  });
+  const leaderPartner = await Partner.create({
+    type: "guide",
+    name: "Hướng dẫn viên trưởng",
+    accountId: leaderAccount.id,
+    status: "active"
+  });
+  const staffPartner = await Partner.create({
+    type: "guide",
+    name: "Hướng dẫn viên đội",
+    accountId: staffAccount.id,
+    status: "active"
+  });
+  const outsiderPartner = await Partner.create({
+    type: "guide",
+    name: "Hướng dẫn viên khác",
+    accountId: outsiderAccount.id,
+    status: "active"
+  });
+
+  const createdTeam = await request(app)
+    .post("/api/v1/admin/schedule/teams")
+    .set("Cookie", cookie)
+    .send({
+      name: "Đội miền Bắc",
+      leaderAccountId: leaderAccount.id,
+      memberAccountIds: [staffAccount.id],
+      status: "active"
+    }).expect(200);
+  const teamId = createdTeam.body.data.id;
+  await request(app)
+    .post("/api/v1/admin/schedule/teams")
+    .set("Cookie", cookie)
+    .send({
+      name: "Đội trùng người",
+      leaderAccountId: outsiderAccount.id,
+      memberAccountIds: [staffAccount.id],
+      status: "active"
+    }).expect(400);
+
+  const day = new Date("2026-12-30T10:00:00+07:00");
+  await Assignment.create([
+    {
+      tourId: tour.id,
+      partnerId: leaderPartner.id,
+      service: "Điều phối trưởng",
+      serviceDate: day,
+      status: "confirmed"
+    },
+    {
+      tourId: tour.id,
+      partnerId: staffPartner.id,
+      service: "Hướng dẫn đoàn",
+      serviceDate: day,
+      status: "pending",
+      notes: "Ghi chú nội bộ của đội"
+    },
+    {
+      tourId: tour.id,
+      partnerId: outsiderPartner.id,
+      service: "Đoàn ngoài đội",
+      serviceDate: day,
+      status: "confirmed"
+    }
+  ]);
+
+  const managerCalendar = await request(app)
+    .get("/api/v1/admin/schedule/calendar?month=2026-12")
+    .set("Cookie", cookie)
+    .expect(200);
+  assert.equal(managerCalendar.body.data.scope, "all");
+  assert.equal(managerCalendar.body.data.count, 3);
+
+  const leaderCalendar = await request(app)
+    .get("/api/v1/admin/schedule/calendar?month=2026-12")
+    .set("Cookie", token(leaderAccount))
+    .expect(200);
+  assert.equal(leaderCalendar.body.data.scope, "team");
+  assert.equal(leaderCalendar.body.data.count, 2);
+  assert.equal(leaderCalendar.body.data.assignments.some(row => row.partnerId === outsiderPartner.id), false);
+
+  const staffCalendar = await request(app)
+    .get("/api/v1/admin/schedule/calendar?month=2026-12")
+    .set("Cookie", token(staffAccount))
+    .expect(200);
+  assert.equal(staffCalendar.body.data.scope, "self");
+  assert.equal(staffCalendar.body.data.count, 1);
+  assert.equal(staffCalendar.body.data.assignments[0].partnerId, staffPartner.id);
+  assert.equal(Object.hasOwn(staffCalendar.body.data.assignments[0], "notes"), false);
+
+  await request(app)
+    .get("/api/v1/admin/schedule/calendar?month=2026-13")
+    .set("Cookie", token(staffAccount))
+    .expect(400);
+  await request(app)
+    .get("/api/v1/admin/schedule/calendar?month=2026-12")
+    .expect(401);
+
+  const createdAssignment = await request(app)
+    .post("/api/v1/admin/schedule/assignments")
+    .set("Cookie", token(leaderAccount))
+    .send({
+      tourId: tour.id,
+      partnerId: staffPartner.id,
+      service: "Đội trưởng phân công",
+      serviceDate: "2026-12-31",
+      status: "pending",
+      notes: ""
+    }).expect(200);
+  assert.ok(createdAssignment.body.data.id);
+
+  await request(app)
+    .post("/api/v1/admin/schedule/assignments")
+    .set("Cookie", token(leaderAccount))
+    .send({
+      tourId: tour.id,
+      partnerId: outsiderPartner.id,
+      service: "Không thuộc đội",
+      serviceDate: "2026-12-31",
+      status: "pending",
+      notes: ""
+    }).expect(403);
+  await request(app)
+    .post("/api/v1/admin/schedule/assignments")
+    .set("Cookie", token(staffAccount))
+    .send({
+      tourId: tour.id,
+      partnerId: staffPartner.id,
+      service: "Nhân viên tự phân công",
+      serviceDate: "2026-12-31",
+      status: "pending",
+      notes: ""
+    }).expect(403);
+  assert.equal(teamId.length > 0, true);
+});
+
