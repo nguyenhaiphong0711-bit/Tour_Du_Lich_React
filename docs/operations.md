@@ -44,3 +44,25 @@ mật khẩu hoặc khóa dịch vụ vào Git.
 Tour yêu thích, so sánh tối đa bốn tour và lịch sử xem được lưu trong trình
 duyệt. Gợi ý sử dụng danh mục của tour đã xem hoặc lượt đặt đã thanh toán.
 Bản đồ dùng OpenStreetMap khi khách chọn một điểm đã được nhập trong quản trị.
+
+
+## Lịch điều hành và phân cấp đội
+
+Mở **Quản trị → Lịch điều hành theo tháng** tại `/admin/schedule/list`.
+Quản lý có quyền `business-manage` hoặc `setting-manage` tạo đội, chọn
+đội trưởng, xếp nhân viên và xem toàn bộ lịch. Đội trưởng có quyền
+`calendar-team-manage` xem lịch đội và tạo/sửa/xóa phân công cho thành viên
+trong đội. Nhân viên có quyền `calendar-view` chỉ xem phân công gắn với tài
+khoản của mình. Các quyền không mở trang đối tác, chi phí hoặc báo cáo tài
+chính cho nhân viên.
+
+Một nhân viên chỉ thuộc một đội đang hoạt động. Đội trưởng và thành viên phải
+là tài khoản quản trị đang hoạt động. Nhân viên tạm ngừng tài khoản không
+được thêm vào đội hoạt động. Nhóm quyền do quản trị viên cấu hình trong phần
+Phân quyền; không cần triển khai website khác.
+
+Lịch lọc theo tháng ở máy chủ, hiển thị theo ngày, tìm theo tour/người/dịch
+vụ và lọc trạng thái. Ngày của lịch khởi hành từ ô ngày được lưu theo ngày
+UTC; ranh giới tháng dùng đúng ngày lịch trong dữ liệu. Phân công gắn trực
+tiếp với tài khoản nhân viên; các phân công đối tác cũ vẫn đọc được qua hồ sơ
+đối tác có liên kết tài khoản. Nhân viên không nhận ghi chú điều phối nội bộ.
