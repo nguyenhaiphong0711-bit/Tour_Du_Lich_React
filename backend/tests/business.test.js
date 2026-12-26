@@ -1347,7 +1347,7 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
     .set("Cookie", cookie)
     .send({})
     .expect(200);
-  assert.equal(await Assignment.exists({ _id: history.id }), true);
+  assert.ok(await Assignment.exists({ _id: history.id }));
   const historyAfterDelete = await request(app)
     .get("/api/v1/admin/schedule/calendar?month=2026-12")
     .set("Cookie", cookie)
