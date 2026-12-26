@@ -869,6 +869,124 @@ test("Voucher không giới hạn lượt nhận vẫn lưu được; voucher t�
   assert.equal((await Coupon.findById(expired.id)).claimedCount, 0);
 });
 
+test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an toàn theo lượt đã phát hành", async () => {
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 8 } });
+  const coupon = await Coupon.create({
+    code: "FOLLOWUP-CAMPAIGN",
+    percent: 10,
+    minTotal: 0,
+    maxDiscount: 100000,
+    usageLimit: 3,
+    perCustomerLimit: 0,
+    claimable: true,
+    claimOpen: true,
+    claimLimit: 3,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+  const otherCustomer = await Customer.create({
+    email: "followup-other@example.com",
+    fullName: "Khách nhận thứ hai",
+    phone: "0900000005"
+  });
+  const otherCookie = "customer_token=" +
+    require("../helpers/customer-auth.helper").sign(otherCustomer);
+  await request(app).post("/customer/campaign-coupons/" + coupon.id + "/claim")
+    .set("Cookie", customerCookie).expect(200);
+  await request(app).post("/customer/campaign-coupons/" + coupon.id + "/claim")
+    .set("Cookie", otherCookie).expect(200);
+
+  const firstOrder = await booking.create(payload({ couponCode: coupon.code }), {
+    customerId: customer.id
+  });
+  const secondOrder = await booking.create(payload({ couponCode: coupon.code }), {
+    customerId: customer.id
+  });
+  assert.equal(firstOrder.publicCouponReservationStatus, "reserved");
+  assert.equal(secondOrder.publicCouponReservationStatus, "reserved");
+
+  const couponBody = {
+    code: coupon.code,
+    percent: 10,
+    minTotal: 0,
+    maxDiscount: 100000,
+    usageLimit: 3,
+    perCustomerLimit: 0,
+    claimable: true,
+    claimOpen: true,
+    claimLimit: 3,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  };
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie)
+    .send({ ...couponBody, claimLimit: 1 }).expect(409);
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie)
+    .send({ ...couponBody, usageLimit: 1 }).expect(409);
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie)
+    .send({ ...couponBody, percent: 20 }).expect(409);
+
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie)
+    .send({ ...couponBody, claimOpen: false }).expect(200);
+  const thirdCustomer = await Customer.create({
+    email: "followup-third@example.com",
+    fullName: "Khách chưa nhận được",
+    phone: "0900000006"
+  });
+  const thirdCookie = "customer_token=" +
+    require("../helpers/customer-auth.helper").sign(thirdCustomer);
+  await request(app).post("/customer/campaign-coupons/" + coupon.id + "/claim")
+    .set("Cookie", thirdCookie).expect(400);
+
+  const me = (await request(app).get("/customer/me")
+    .set("Cookie", customerCookie).expect(200)).body.data;
+  assert.equal(me.campaignCoupons.length, 1);
+  assert.equal(me.campaignCoupons[0].canUse, true);
+  assert.equal(me.campaignCoupons[0].claimOpen, false);
+  assert.ok(me.campaignCouponHistory.some(item => item.type === "claimed"));
+  assert.equal((await request(app).get("/customer/me").expect(401)).status, 401);
+
+  const report = await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+    .set("Cookie", cookie).expect(200);
+  assert.equal(report.body.data.total, 2);
+  assert.equal(report.body.data.coupon.reservedCount, 2);
+  assert.ok(report.body.data.items.some(item => item.email === customer.email));
+  await request(app).get("/admin/coupon/" + coupon.id + "/claims").expect(401);
+  const csv = await request(app).get("/admin/coupon/" + coupon.id + "/claims?format=csv")
+    .set("Cookie", cookie).expect(200);
+  assert.match(csv.headers["content-type"], /text\/csv/);
+  assert.match(csv.text, /followup-other@example\.com/);
+
+  const couponHelper = require("../helpers/coupon.helper");
+  for(const orderId of [firstOrder.id, secondOrder.id]) {
+    await mongoose.connection.transaction(async session => {
+      const order = await Order.findById(orderId).session(session);
+      await couponHelper.release(order, session);
+    });
+  }
+  const finalOrder = await booking.create(payload({ couponCode: coupon.code }), {
+    customerId: customer.id
+  });
+  const paymentRecord = await Payment.create({
+    reference: "FOLLOWUP-COUPON-PAYMENT",
+    orderId: finalOrder.id,
+    provider: "vnpay",
+    amount: finalOrder.total
+  });
+  await payment.settle(
+    "vnpay", paymentRecord.reference, finalOrder.total, true, "TX-FOLLOWUP-COUPON"
+  );
+  const finalHistory = (await request(app).get("/customer/me")
+    .set("Cookie", customerCookie).expect(200)).body.data.campaignCouponHistory;
+  assert.ok(finalHistory.some(item => item.type === "reserved"));
+  assert.ok(finalHistory.some(item => item.type === "released"));
+  assert.ok(finalHistory.some(item => item.type === "used"));
+  const updatedReport = (await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+    .set("Cookie", cookie).expect(200)).body.data;
+  const ownerRow = updatedReport.items.find(item => item.email === customer.email);
+  assert.equal(ownerRow.usedCount, 1);
+  assert.equal(ownerRow.reservedCount, 0);
+});
+
 test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async () => {
   await request(app).post("/admin/coupon/save").set("Cookie", cookie).send({
     code: "ACCOUNT-LIMIT",

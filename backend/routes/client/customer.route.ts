@@ -141,13 +141,14 @@ router.use(async (req, res, next) => {
 router.get("/me", async (req, res) => {
   const customer = res.locals.customer;
   const filter = { customerId: customer.id, deleted: false };
-  const [balance, orders, orderCount, vouchers, campaignCoupons, rewardHistory, rewardPolicy] = await Promise.all([
+  const [balance, orders, orderCount, vouchers, campaignCoupons, campaignCouponHistory, rewardHistory, rewardPolicy] = await Promise.all([
     loyalty.balance(customer),
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).limit(20)
       .select("code items total status paymentStatus createdAt"),
     Order.countDocuments(filter),
     Voucher.find({ customerId: customer.id }).sort({ createdAt: -1 }).limit(100),
     couponWallet.list(customer.id),
+    couponWallet.history(customer.id),
     loyalty.history(customer),
     loyalty.getPolicy()
   ]);
@@ -160,6 +161,7 @@ router.get("/me", async (req, res) => {
       orderCount,
       vouchers,
       campaignCoupons,
+      campaignCouponHistory,
       rewardHistory,
       rewardPolicy: {
         active: rewardPolicy.active,

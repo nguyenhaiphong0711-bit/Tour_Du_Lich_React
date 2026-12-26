@@ -1,6 +1,24 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
+
+type ClaimReportItem = {
+  customerId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  claimedAt: string;
+  usedCount: number;
+  reservedCount: number;
+  updatedAt: string;
+};
+
+type ClaimReport = {
+  items: ClaimReportItem[];
+  total: number;
+  page: number;
+  pageCount: number;
+};
 
 type CouponSummary = {
   id?: string;
@@ -10,6 +28,7 @@ type CouponSummary = {
   usageLimit?: number;
   perCustomerLimit?: number;
   claimable?: boolean;
+  claimOpen?: boolean;
   claimLimit?: number;
   claimedCount?: number;
   usedCount?: number;
@@ -27,6 +46,53 @@ export default function CouponForm({
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [expandedCoupon, setExpandedCoupon] = useState("");
+  const [claimReport, setClaimReport] = useState<ClaimReport | null>(null);
+  const [claimsLoading, setClaimsLoading] = useState(false);
+  const loadClaims = async (couponId: string, page = 1) => {
+    setClaimsLoading(true);
+    try {
+      const result = await api<ClaimReport>(
+        "/admin/coupon/" + couponId + "/claims?page=" + page
+      );
+      setClaimReport(result.data || null);
+      setExpandedCoupon(couponId);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không tải được báo cáo voucher.");
+    } finally {
+      setClaimsLoading(false);
+    }
+  };
+  const toggleClaims = async (couponId: string) => {
+    if(expandedCoupon === couponId) {
+      setExpandedCoupon("");
+      return;
+    }
+    await loadClaims(couponId);
+  };
+  const downloadClaims = async (couponId: string, code: string) => {
+    try {
+      const base = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+      const response = await fetch(
+        `${base}/admin/coupon/${couponId}/claims?format=csv`,
+        { credentials: "include", cache: "no-store" }
+      );
+      if(!response.ok) {
+        throw new Error("Không tải được báo cáo voucher.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "voucher-" + code + "-khach-nhan.csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không tải được báo cáo voucher.");
+    }
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -42,6 +108,7 @@ export default function CouponForm({
           usageLimit: Number(form.get("usageLimit")),
           perCustomerLimit: Number(form.get("perCustomerLimit")),
           claimable: form.get("claimable") === "on",
+          claimOpen: form.get("claimOpen") === "on",
           claimLimit: Number(form.get("claimLimit")),
           expiresAt: form.get("expiresAt"),
           status: form.get("status")
@@ -165,6 +232,16 @@ export default function CouponForm({
           </label>
         </div>
         <div className="inner-group">
+          <label>
+            <input
+              name="claimOpen"
+              type="checkbox"
+              defaultChecked
+            />
+            Mở nhận mới (chỉ áp dụng voucher chiến dịch)
+          </label>
+        </div>
+        <div className="inner-group">
           <label
             className="inner-label"
             htmlFor="coupon-claim-limit"
@@ -220,7 +297,7 @@ export default function CouponForm({
         className="table-2"
         style={{ marginTop: "24px" }}
       >
-        <h2 className="box-title">Mã đang phát hành</h2>
+        <h2 className="box-title">Mã giảm giá và báo cáo phát hành</h2>
         <div style={{ overflowX: "auto" }}>
           <table>
             <thead>
@@ -238,31 +315,118 @@ export default function CouponForm({
             </thead>
             <tbody>
               {coupons.map((coupon) => (
-                <tr key={coupon.id || coupon._id || coupon.code}>
-                  <td>{coupon.code}</td>
-                  <td>{coupon.percent}%</td>
-                  <td>
-                    {coupon.claimable
-                      ? `${coupon.claimedCount || 0} / ${coupon.claimLimit || "∞"}`
-                      : "Không phát hành"}
-                  </td>
-                  <td>{coupon.usedCount || 0}</td>
-                  <td>{coupon.reservedCount || 0}</td>
-                  <td>
-                    {coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}
-                  </td>
-                  <td>
-                    {coupon.perCustomerLimit
-                      ? coupon.perCustomerLimit
-                      : "Không giới hạn"}
-                  </td>
-                  <td>
-                    {new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}
-                  </td>
-                  <td>
-                    {coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}
-                  </td>
-                </tr>
+                <Fragment key={coupon.id || coupon._id || coupon.code}>
+                  <tr>
+                    <td>{coupon.code}</td>
+                    <td>{coupon.percent}%</td>
+                    <td>
+                      {coupon.claimable
+                        ? `${coupon.claimedCount || 0} / ${coupon.claimLimit || "∞"}`
+                        : "Không phát hành"}
+                      {coupon.claimable && coupon.claimOpen === false && (
+                        <small style={{ display: "block" }}>Đã đóng nhận mới</small>
+                      )}
+                    </td>
+                    <td>{coupon.usedCount || 0}</td>
+                    <td>{coupon.reservedCount || 0}</td>
+                    <td>
+                      {coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}
+                    </td>
+                    <td>
+                      {coupon.perCustomerLimit
+                        ? coupon.perCustomerLimit
+                        : "Không giới hạn"}
+                    </td>
+                    <td>
+                      {new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}
+                    </td>
+                    <td>
+                      {coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}
+                      {coupon.claimable && (coupon.id || coupon._id) && (
+                        <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            onClick={() => void toggleClaims(coupon.id || coupon._id || "")}
+                          >
+                            {expandedCoupon === (coupon.id || coupon._id) ? "Đóng danh sách" : "Xem khách đã nhận"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void downloadClaims(coupon.id || coupon._id || "", coupon.code)}
+                          >
+                            Xuất CSV
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                  {expandedCoupon === (coupon.id || coupon._id) && (
+                    <tr>
+                      <td colSpan={9}>
+                        {claimsLoading ? (
+                          <p role="status">Đang tải danh sách khách nhận voucher...</p>
+                        ) : (
+                          <div>
+                            <p>
+                              {claimReport?.total || 0} khách đã nhận ·{" "}
+                              {coupon.usedCount || 0} lượt đã dùng ·{" "}
+                              {coupon.reservedCount || 0} lượt đang giữ
+                            </p>
+                            {!claimReport?.items.length ? (
+                              <p>Chưa có khách nhận voucher.</p>
+                            ) : (
+                              <div style={{ overflowX: "auto" }}>
+                                <table>
+                                  <thead>
+                                    <tr>
+                                      <th>Khách hàng</th>
+                                      <th>Email</th>
+                                      <th>Điện thoại</th>
+                                      <th>Đã nhận</th>
+                                      <th>Đã dùng</th>
+                                      <th>Đang giữ</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {claimReport.items.map((item) => (
+                                      <tr key={item.customerId}>
+                                        <td>{item.fullName}</td>
+                                        <td>{item.email || "—"}</td>
+                                        <td>{item.phone || "—"}</td>
+                                        <td>{new Date(item.claimedAt).toLocaleString("vi-VN")}</td>
+                                        <td>{item.usedCount}</td>
+                                        <td>{item.reservedCount}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                            {claimReport && claimReport.pageCount > 1 && (
+                              <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "12px" }}>
+                                <button
+                                  type="button"
+                                  disabled={claimReport.page <= 1}
+                                  onClick={() => void loadClaims(coupon.id || coupon._id || "", claimReport.page - 1)}
+                                >
+                                  Trang trước
+                                </button>
+                                <span>Trang {claimReport.page} / {claimReport.pageCount}</span>
+                                <button
+                                  type="button"
+                                  disabled={claimReport.page >= claimReport.pageCount}
+                                  onClick={() => void loadClaims(coupon.id || coupon._id || "", claimReport.page + 1)}
+                                >
+                                  Trang sau
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
               {coupons.length === 0 && (
                 <tr>

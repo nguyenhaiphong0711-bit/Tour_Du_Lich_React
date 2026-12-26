@@ -73,7 +73,9 @@
 
 ## Voucher chiến dịch khách tự lưu
 
-- Mã giảm giá có bật chế độ phát hành voucher mới xuất hiện trong danh sách voucher của tài khoản khách. Khách phải đăng nhập và lưu voucher trước khi dùng mã đó.
-- Giới hạn lượt nhận là độc lập với giới hạn tổng lượt sử dụng; giá trị 0 nghĩa là không giới hạn. Bộ đếm lượt nhận được cập nhật nguyên tử cùng thao tác lưu để không vượt hạn mức khi nhiều khách nhận đồng thời.
-- Mỗi khách chỉ lưu một lần cho mỗi chiến dịch. Voucher đã hết hạn, bị tạm dừng hoặc hết lượt không thể lưu mới. Voucher đã lưu vẫn hiển thị trong tài khoản để khách biết trạng thái.
+- `claimable` đánh dấu mã là voucher chiến dịch gắn với tài khoản; chỉ khách đã lưu voucher mới được dùng. `claimOpen` chỉ điều khiển việc nhận mới. Tạm đóng nhận mới không biến voucher chiến dịch thành mã công khai và không xóa voucher đã lưu.
+- Giới hạn lượt nhận độc lập với giới hạn tổng lượt sử dụng; giá trị 0 nghĩa là không giới hạn. Bộ đếm lượt nhận được cập nhật nguyên tử cùng thao tác lưu để không vượt hạn mức khi nhiều khách nhận đồng thời.
+- Mỗi khách chỉ lưu một lần cho mỗi chiến dịch. Voucher hết hạn, bị tạm dừng hoặc đóng nhận mới không cho nhận mới. Voucher đã lưu tiếp tục xuất hiện trong ví với trạng thái hiện tại; voucher còn hiệu lực vẫn dùng được nếu chiến dịch chỉ đóng nhận mới.
+- Lịch sử khách hàng ghi nhận thời điểm lưu và trạng thái đơn giữ, sử dụng hoặc hoàn lượt. Admin có thể xem danh sách khách nhận, lượt dùng/đang giữ theo voucher và xuất CSV.
+- Sau khi có khách lưu, dùng hoặc giữ mã, mức giảm, điều kiện đơn tối thiểu, giảm tối đa, giới hạn mỗi tài khoản và loại voucher không được sửa. Hạn mức nhận/dùng không được hạ thấp hơn số đã phát hành, đã dùng hoặc đang giữ. Muốn đổi điều kiện, admin tạm dừng chiến dịch cũ và tạo mã mới.
 - Việc giữ chỗ và áp dụng giảm giá vẫn tuân theo giới hạn tổng, giới hạn mỗi tài khoản và quy tắc hoàn lượt hiện hành của đơn hàng.

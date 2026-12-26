@@ -2,6 +2,8 @@ export {};
 const responseHelper = require("../../helpers/response.helper");
 const Joi = require("joi");
 const Coupon = require("../../models/coupon.model");
+const CouponCustomerUsage = require("../../models/coupon-customer-usage.model");
+const Customer = require("../../models/customer-account.model");
 const {
   pick
 } = require("../../helpers/data.helper");
@@ -48,6 +50,7 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
         .max(10000)
         .default(0),
       claimable: Joi.boolean().default(false),
+      claimOpen: Joi.boolean().default(true),
       claimLimit: Joi.number()
         .integer()
         .min(0)
@@ -68,6 +71,33 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
         message: "Kiểm tra mã, mức giảm, giới hạn lượt nhận/dùng và ngày hết hạn."
       });
   }
+  const existing = await Coupon.findOne({ code: value.code });
+  if(existing) {
+    const claimedCount = Number(existing.claimedCount) || 0;
+    const reservedCount = Number(existing.reservedCount) || 0;
+    const usedCount = Number(existing.usedCount) || 0;
+    if(value.claimLimit > 0 && value.claimLimit < claimedCount) {
+      return res.status(409).json({
+        code: "error",
+        message: "Không thể giảm số lượt nhận thấp hơn số voucher khách đã lưu."
+      });
+    }
+    if(value.usageLimit > 0 && value.usageLimit < usedCount + reservedCount) {
+      return res.status(409).json({
+        code: "error",
+        message: "Không thể giảm giới hạn dùng thấp hơn số lượt đã dùng và đang giữ."
+      });
+    }
+    if((claimedCount > 0 || usedCount > 0 || reservedCount > 0) &&
+      ["percent", "minTotal", "maxDiscount", "perCustomerLimit", "claimable"]
+        .some(key => value[key] !== existing[key])) {
+      return res.status(409).json({
+        code: "error",
+        message: "Voucher đã có khách nhận hoặc đặt giữ chỗ; không thể đổi mức giảm, điều kiện hoặc loại voucher. Hãy tạm dừng voucher và tạo mã mới."
+      });
+    }
+  }
+
   await Coupon.findOneAndUpdate({
     code: value.code
   }, {
@@ -84,6 +114,96 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
     message: "Đã lưu mã giảm giá."
   });
 };
+module.exports.claims = async (req: TourRequest, res: TourResponse) => {
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id)) {
+    return res.status(400).json({ code: "error", message: "Mã voucher không hợp lệ." });
+  }
+  const page = Number(req.query.page || 1);
+  const limit = Math.min(Number(req.query.limit || 50), 100);
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
+    !Number.isSafeInteger(limit) || limit < 1) {
+    return res.status(400).json({ code: "error", message: "Trang hoặc số dòng không hợp lệ." });
+  }
+
+  const coupon = await Coupon.findById(req.params.id).lean();
+  if(!coupon) {
+    return res.status(404).json({ code: "error", message: "Không tìm thấy voucher." });
+  }
+  const filter = {
+    couponId: String(coupon._id),
+    claimedAt: { $exists: true, $ne: null }
+  };
+  const [total, usage] = await Promise.all([
+    CouponCustomerUsage.countDocuments(filter),
+    CouponCustomerUsage.find(filter)
+      .sort({ claimedAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean()
+  ]);
+  const customers = await Customer.find({
+    _id: { $in: usage.map(item => item.customerId) }
+  }).select("fullName email phone").lean();
+  const customerById = new Map(customers.map(item => [String(item._id), item]));
+  const items = usage.map(item => {
+    const customer = customerById.get(String(item.customerId));
+    return {
+      customerId: String(item.customerId),
+      fullName: customer?.fullName || "Tài khoản không còn tồn tại",
+      email: customer?.email || "",
+      phone: customer?.phone || "",
+      claimedAt: item.claimedAt,
+      usedCount: Number(item.usedCount) || 0,
+      reservedCount: Number(item.reservedCount) || 0,
+      updatedAt: item.updatedAt || item.claimedAt
+    };
+  });
+
+  if(req.query.format === "csv") {
+    const csvCell = input => {
+      const value = String(input ?? "");
+      const safe = /^[=+\\-@\\t\\r]/.test(value) ? "'" + value : value;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const rows = [
+      ["Họ tên", "Email", "Điện thoại", "Đã nhận lúc", "Lượt đã dùng", "Đang giữ", "Cập nhật gần nhất"],
+      ...items.map(item => [
+        item.fullName,
+        item.email,
+        item.phone,
+        new Date(item.claimedAt).toISOString(),
+        item.usedCount,
+        item.reservedCount,
+        new Date(item.updatedAt).toISOString()
+      ])
+    ];
+    res.set("Content-Type", "text/csv; charset=utf-8");
+    res.set("Content-Disposition", 'attachment; filename="voucher-' + coupon.code + '-claims.csv"');
+    res.set("X-Total-Claims", String(total));
+    return res.send("\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n"));
+  }
+
+  res.json({
+    code: "success",
+    data: {
+      coupon: {
+        id: String(coupon._id),
+        code: coupon.code,
+        claimLimit: coupon.claimLimit || 0,
+        claimedCount: coupon.claimedCount || 0,
+        usageLimit: coupon.usageLimit || 0,
+        usedCount: coupon.usedCount || 0,
+        reservedCount: coupon.reservedCount || 0
+      },
+      items,
+      total,
+      page,
+      limit,
+      pageCount: Math.max(1, Math.ceil(total / limit))
+    }
+  });
+};
+
 module.exports.statusPatch = async (req: TourRequest, res: TourResponse) => {
   if(!/^[a-f0-9]{24}$/i.test(req.params.id)) {
     return res.status(400)

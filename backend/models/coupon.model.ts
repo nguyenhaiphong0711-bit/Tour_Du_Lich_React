@@ -38,6 +38,12 @@ const schema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // claimable marks this as an account-bound campaign voucher.
+  // claimOpen controls only whether new customers may claim it.
+  claimOpen: {
+    type: Boolean,
+    default: true
+  },
   claimLimit: {
     type: Number,
     min: 0,
