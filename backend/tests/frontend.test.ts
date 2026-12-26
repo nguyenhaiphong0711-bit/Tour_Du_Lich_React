@@ -732,6 +732,19 @@ try {
   ]);
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu mã giảm giá." }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  const walletState = await phonePage.evaluate(async () => {
+    const response = await fetch("/api/v1/customer/me", { credentials: "include" });
+    return response.json();
+  });
+  const savedCampaign = walletState.data?.campaignCoupons?.find(
+    (coupon: { code: string }) => coupon.code === "BROWSER-CLAIM"
+  );
+  assert.equal(
+    savedCampaign?.canUse,
+    true,
+    "Voucher đã nhận phải còn dùng được sau khi đóng nhận mới: " +
+      JSON.stringify(savedCampaign)
+  );
   await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
   await phonePage.getByRole("button", { name: "Xem khách đã nhận", exact: true }).click();
