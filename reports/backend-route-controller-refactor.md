@@ -21,4 +21,4 @@ Các file route đã refactor: `backend/routes/admin/business.route.ts`, `backen
 
 ## Kiểm thử
 
-Kiểm thử CI sẽ chạy trên PR gồm format, typecheck, API test, build và mô phỏng frontend. Kết quả CI sẽ được bổ sung vào báo cáo trước khi merge.
+Kiểm thử CI trên commit `4c83e4e891e1025e3bd94f70c9abfe8f37412ff2` đã đạt 4/4 job: Node 22/24/26 trên Ubuntu và Node 26 trên Windows. Các bước format, typecheck backend/frontend, API tests, build và mô phỏng frontend đều thành công. Kết quả: [GitHub Actions run #51982018316](https://github.com/nguyenhaiphong0711-bit/Tour_Du_Lich_React/actions/runs/51982018316). PR #16 đang chờ bước merge.
