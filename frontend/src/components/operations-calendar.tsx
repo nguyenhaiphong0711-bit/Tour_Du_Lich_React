@@ -223,6 +223,7 @@ export default function OperationsCalendar({
 
   const saveAssignment = async (event: FormEvent) => {
     event.preventDefault();
+    const { assignee, ...assignment } = assignmentDraft;
     setBusy(true);
     setError("");
     setNotice("");
@@ -233,12 +234,12 @@ export default function OperationsCalendar({
         {
           method: editingAssignmentId ? "PATCH" : "POST",
           body: JSON.stringify({
-            ...assignmentDraft,
-            accountId: assignmentDraft.assignee.startsWith("account:")
-              ? assignmentDraft.assignee.slice(8)
+            ...assignment,
+            accountId: assignee.startsWith("account:")
+              ? assignee.slice(8)
               : "",
-            partnerId: assignmentDraft.assignee.startsWith("partner:")
-              ? assignmentDraft.assignee.slice(8)
+            partnerId: assignee.startsWith("partner:")
+              ? assignee.slice(8)
               : ""
           })
         }
