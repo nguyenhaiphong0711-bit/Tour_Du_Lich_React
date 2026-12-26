@@ -15,9 +15,11 @@ Quản lý kinh doanh → Công nợ khách hàng hiển thị phần còn thu c
 chưa hủy và lọc theo hạn thanh toán. Đơn không có hạn vẫn nằm trong danh
 sách chung.
 
-Công nợ đối tác được lập theo chứng từ và tour. Nhân viên ghi nhận từng
-khoản đã chi bằng mã chứng từ. Hệ thống chặn chi vượt và trùng mã trong
-cùng khoản công nợ. Thao tác chỉ ghi sổ, không chuyển tiền ngân hàng.
+Công nợ đối tác được lập theo chứng từ và tour. Mỗi lần chi lưu mã chứng từ,
+số tiền và thời điểm; hệ thống chặn khoản chi vượt và mã trùng trong cùng
+khoản công nợ. Danh sách có tổng hợp, tìm kiếm/lọc theo trạng thái, xem lịch
+sử chi và xuất CSV. Thao tác chỉ ghi sổ, không chuyển tiền ngân hàng.
+Quy tắc chi tiết và giới hạn tệp xuất nằm trong docs/business-rules.md.
 
 ## Điều hành và hợp đồng
 
