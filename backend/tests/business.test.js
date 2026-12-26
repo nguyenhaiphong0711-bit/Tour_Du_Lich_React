@@ -475,6 +475,96 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
   await request(app).get("/api/v1/complaints?page=0").set("Cookie", ownerCookie).expect(400);
 });
 
+test("CRM tra lịch sử khách theo số điện thoại có phân trang, quyền và DTO giới hạn", async () => {
+  const phone = "0907654321";
+  const linkedCustomer = await CustomerAccount.create({
+    email: "history-linked@example.com",
+    fullName: "Khách lịch sử",
+    phone
+  });
+  const CustomerProfile = require("../models/operations.model").Customer;
+  await CustomerProfile.create({
+    phone,
+    name: "Khách CRM",
+    notes: "Ghi chú nội bộ",
+    owner: "staff-internal-id"
+  });
+
+  const historyOrders = Array.from({ length: 23 }, (_, index) => ({
+    code: "HISTORY-" + String(index + 1).padStart(3, "0"),
+    fullName: "Khách lịch sử",
+    phone: index < 20 ? phone : "0901111000",
+    customerId: index < 20 ? "" : linkedCustomer.id,
+    items: [{
+      tourId: tour.id,
+      locationFrom: city.id,
+      name: "Tour lịch sử " + index,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0,
+      avatar: "internal-image.jpg",
+      priceNewAdult: 999999
+    }],
+    total: 1000000 + index,
+    paidAmount: 100000,
+    paymentStatus: "unpaid",
+    status: "initial",
+    createdAt: new Date(Date.now() - index * 1000),
+    updatedAt: new Date(Date.now() - index * 1000)
+  }));
+  historyOrders.push({
+    code: "HISTORY-DELETED",
+    fullName: "Khách lịch sử",
+    phone,
+    items: [],
+    total: 300000,
+    deleted: true
+  });
+  await Order.insertMany(historyOrders);
+
+  const path = "/api/v1/admin/operations/customer/" + phone;
+  await request(app).get(path).expect(401);
+  const restrictedRole = await Role.create({
+    name: "No operations permission",
+    permissions: []
+  });
+  const restrictedAccount = await Account.create({
+    fullName: "Viewer",
+    email: "history-viewer@example.com",
+    password: await bcrypt.hash("Viewer123!", 4),
+    status: "active",
+    role: restrictedRole.id
+  });
+  await request(app).get(path).set("Cookie", token(restrictedAccount)).expect(403);
+  await request(app).get("/api/v1/admin/operations/customer/123").set("Cookie", cookie).expect(400);
+  await request(app).get(path + "?page=0").set("Cookie", cookie).expect(400);
+  await request(app).get(path + "?page=invalid").set("Cookie", cookie).expect(400);
+
+  const first = (await request(app).get(path + "?page=1").set("Cookie", cookie).expect(200)).body.data;
+  assert.equal(first.orderCount, 23);
+  assert.equal(first.page, 1);
+  assert.equal(first.pageSize, 20);
+  assert.equal(first.pageCount, 2);
+  assert.equal(first.orders.length, 20);
+  assert.equal(first.orders[0].code, "HISTORY-001");
+  assert.equal(first.profile.name, "Khách CRM");
+  assert.equal(Object.hasOwn(first.profile, "owner"), false);
+  assert.equal(Object.hasOwn(first.orders[0], "email"), false);
+  assert.equal(Object.hasOwn(first.orders[0], "note"), false);
+  assert.equal(Object.hasOwn(first.orders[0].items[0], "avatar"), false);
+  assert.equal(Object.hasOwn(first.orders[0].items[0], "priceNewAdult"), false);
+
+  const second = (await request(app).get(path + "?page=2").set("Cookie", cookie).expect(200)).body.data;
+  assert.equal(second.orderCount, 23);
+  assert.equal(second.orders.length, 3);
+  assert.deepEqual(second.orders.map(order => order.code), [
+    "HISTORY-021",
+    "HISTORY-022",
+    "HISTORY-023"
+  ]);
+  assert.equal(second.orders.every(order => order.phone === "0901111000"), true);
+});
+
 test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khách và xuất CSV", async () => {
   const overdue = await Order.create({
     code: "REC-OVER-001",
