@@ -482,6 +482,11 @@ test("CRM tra lịch sử khách theo số điện thoại có phân trang, quy�
     fullName: "Khách lịch sử",
     phone
   });
+  const sharedPhoneCustomer = await CustomerAccount.create({
+    email: "history-shared-phone@example.com",
+    fullName: "Khách dùng chung số",
+    phone
+  });
   const CustomerProfile = require("../models/operations.model").Customer;
   await CustomerProfile.create({
     phone,
@@ -494,7 +499,7 @@ test("CRM tra lịch sử khách theo số điện thoại có phân trang, quy�
     code: "HISTORY-" + String(index + 1).padStart(3, "0"),
     fullName: "Khách lịch sử",
     phone: index < 20 ? phone : "0901111000",
-    customerId: index < 20 ? "" : linkedCustomer.id,
+    customerId: index < 20 ? "" : index === 20 ? linkedCustomer.id : sharedPhoneCustomer.id,
     items: [{
       tourId: tour.id,
       locationFrom: city.id,
