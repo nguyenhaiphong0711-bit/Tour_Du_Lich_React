@@ -56,6 +56,7 @@
 - Đơn quá hạn dựa trên hạn thanh toán đã qua; nhóm sắp đến hạn là hạn trong 7 ngày tiếp theo.
 - Lọc theo trạng thái thanh toán và tìm theo mã đơn, tên khách hoặc số điện thoại phải áp dụng nhất quán cho danh sách và tệp CSV.
 - Lịch sử giao dịch chỉ đọc từ các bản ghi thanh toán đã ghi nhận; màn hình đối soát không sửa/xóa giao dịch.
+- CSV giới hạn 10.000 dòng; nếu kết quả lớn hơn, API từ chối xuất và yêu cầu thu hẹp bộ lọc để tránh tải thiếu dữ liệu.
 
 
 ## Mã giảm giá chương trình
