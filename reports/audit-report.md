@@ -176,3 +176,27 @@ Phạm vi: bổ sung voucher chiến dịch có thể lưu vào tài khoản kh�
 | CW12 | UI tài khoản và giỏ hàng | Xem, lưu, xem trạng thái và chọn voucher; không thể áp mã không đủ điều kiện | Giao diện/giả lập |
 
 **Kết quả pha 1:** đã rà route, model, helper và giao diện hiện có; ma trận trên là tiêu chí cho pha 2. Chưa sửa code nghiệp vụ và chưa đánh dấu các ca này PASS.
+
+
+### Pha 2 — sửa, giả lập và xác minh
+
+Đã triển khai API lưu voucher chiến dịch, hạn mức nhận nguyên tử, kiểm tra chủ sở hữu khi xem trước/đặt đơn, giao diện quản trị và luồng khách lưu voucher rồi mở giỏ hàng. Đã chạy lại toàn bộ ma trận trên commit `94f67bd48a35fbfb0731cd07ed4c232745c17d0a`, GitHub Actions run `#139`.
+
+| ID | Kết quả | Bằng chứng |
+|---|---|---|
+| CW01 | PASS | API tài khoản yêu cầu đăng nhập; thao tác claim được bảo vệ bởi middleware khách hàng |
+| CW02 | PASS | Hồ sơ trả danh sách voucher chiến dịch và trạng thái claim của tài khoản |
+| CW03 | PASS | Claim thành công, lưu `claimedAt` cho đúng khách |
+| CW04 | PASS | Claim trùng trả 400 và bộ đếm chỉ tăng một lần |
+| CW05 | PASS | Hai khách tranh lượt nhận cuối: đúng một yêu cầu thành công, `claimedCount` không vượt 1 |
+| CW06 | PASS | Voucher tạm dừng, hết hạn hoặc hết lượt bị từ chối |
+| CW07 | PASS | Hạn mức nhận 0 cho phép nhiều tài khoản nhận; mỗi tài khoản vẫn chỉ claim một lần |
+| CW08 | PASS | Preview và gọi thẳng API đặt đơn với voucher chưa lưu đều bị từ chối |
+| CW09 | PASS | Khách đã lưu được preview giảm giá phía server và đơn đặt giữ đúng lượt voucher |
+| CW10 | PASS | Bộ test hồi quy coupon xác nhận giữ, hoàn và quyết toán lượt; claim vẫn gắn với tài khoản |
+| CW11 | PASS | Coupon nhập tay và voucher loyalty hiện có tiếp tục qua API/integration suite |
+| CW12 | PASS | Playwright kiểm tra khách đăng ký bằng OTP giả lập, lưu voucher, mở giỏ và mã được điền sẵn |
+
+**Lệnh xác minh:** `yarn format:tsx:check`, `yarn typecheck`, `yarn test`, `yarn build`, `yarn test:frontend`. Cả bốn job của workflow đều PASS: Node 22/24/26 trên Ubuntu và Node 26 trên Windows. Playwright chạy trên MongoDB replica set tạm; OTP email được giả lập. Không dùng dữ liệu khách hoặc thanh toán production.
+
+**Kết luận:** Pha 1 và Pha 2 hoàn tất; không còn ca CW01–CW12 ở trạng thái thiếu test trong phạm vi audit này.
