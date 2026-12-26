@@ -75,7 +75,7 @@ module.exports.prepareCustomerUsage = async (code, customerId) => {
   if(!coupon) {
     return;
   }
-  await ensureCustomerUsage(coupon.id, customerId);
+  await ensureCustomerUsage(coupon.id, customerId, null);
 };
 
 module.exports.discount = async (code, total, session) => {
