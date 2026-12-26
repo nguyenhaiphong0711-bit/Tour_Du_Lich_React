@@ -42,14 +42,14 @@ const money = (value: number) =>
   new Intl.NumberFormat("vi-VN", {
     style: "currency",
     currency: "VND",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 0
   }).format(value || 0);
 const blank = () => ({
   partnerId: "",
   tourId: "",
   reference: "",
   amount: 0,
-  dueAt: "",
+  dueAt: ""
 });
 const emptySummary: Summary = {
   count: 0,
@@ -57,12 +57,12 @@ const emptySummary: Summary = {
   paid: 0,
   balance: 0,
   overdueCount: 0,
-  overdueBalance: 0,
+  overdueBalance: 0
 };
 
 export default function PartnerPayables({
   partners,
-  tours,
+  tours
 }: {
   partners: Named[];
   tours: Named[];
@@ -93,11 +93,11 @@ export default function PartnerPayables({
     const params = new URLSearchParams({
       page: String(page),
       filter,
-      q: search,
+      q: search
     });
     if (partnerId) params.set("partnerId", partnerId);
     const result = await api<Result>(
-      "/admin/business/payables?" + params.toString(),
+      "/admin/business/payables?" + params.toString()
     );
     const data = result.data;
     setItems(data?.items || []);
@@ -110,8 +110,8 @@ export default function PartnerPayables({
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Không tải được công nợ đối tác.",
-      ),
+          : "Không tải được công nợ đối tác."
+      )
     );
   }, [load]);
 
@@ -126,8 +126,8 @@ export default function PartnerPayables({
           (isPayment && selected ? "/" + selected.id + "/payments" : ""),
         {
           method: "POST",
-          body: JSON.stringify(isPayment ? { reference, amount } : form),
-        },
+          body: JSON.stringify(isPayment ? { reference, amount } : form)
+        }
       );
       if (isPayment) {
         setSelected(null);
@@ -135,14 +135,14 @@ export default function PartnerPayables({
         setAmount(0);
       } else setForm(blank());
       setMessage(
-        isPayment ? "Đã ghi nhận khoản chi." : "Đã tạo khoản công nợ.",
+        isPayment ? "Đã ghi nhận khoản chi." : "Đã tạo khoản công nợ."
       );
       await load();
     } catch (saveError) {
       setError(
         saveError instanceof Error
           ? saveError.message
-          : "Không lưu được dữ liệu.",
+          : "Không lưu được dữ liệu."
       );
     } finally {
       setBusy(false);
@@ -160,8 +160,8 @@ export default function PartnerPayables({
         base + "/admin/business/payables/export?" + params.toString(),
         {
           credentials: "include",
-          cache: "no-store",
-        },
+          cache: "no-store"
+        }
       );
       if (!response.ok) {
         const result = await response.json().catch(() => null);
@@ -179,7 +179,7 @@ export default function PartnerPayables({
       setError(
         exportError instanceof Error
           ? exportError.message
-          : "Không xuất được báo cáo.",
+          : "Không xuất được báo cáo."
       );
     } finally {
       setExporting(false);
@@ -245,7 +245,10 @@ export default function PartnerPayables({
           >
             <option value="">Chọn đối tác</option>
             {partners.map((item) => (
-              <option key={item.id} value={item.id}>
+              <option
+                key={item.id}
+                value={item.id}
+              >
                 {item.name}
               </option>
             ))}
@@ -262,7 +265,10 @@ export default function PartnerPayables({
           >
             <option value="">Chọn tour</option>
             {tours.map((item) => (
-              <option key={item.id} value={item.id}>
+              <option
+                key={item.id}
+                value={item.id}
+              >
                 {item.name}
               </option>
             ))}
@@ -309,12 +315,18 @@ export default function PartnerPayables({
       </form>
 
       {message && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {message}
         </p>
       )}
       {error && (
-        <p className="error" role="alert">
+        <p
+          className="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -343,7 +355,10 @@ export default function PartnerPayables({
           >
             <option value="">Tất cả đối tác</option>
             {partners.map((item) => (
-              <option key={item.id} value={item.id}>
+              <option
+                key={item.id}
+                value={item.id}
+              >
                 {item.name}
               </option>
             ))}
@@ -419,7 +434,7 @@ export default function PartnerPayables({
                     Hạn trả{" "}
                     <strong>
                       {new Date(item.dueAt).toLocaleDateString("vi-VN", {
-                        timeZone: "Asia/Ho_Chi_Minh",
+                        timeZone: "Asia/Ho_Chi_Minh"
                       })}
                     </strong>
                   </span>
@@ -440,7 +455,7 @@ export default function PartnerPayables({
                           <time>
                             {payment.at
                               ? new Date(payment.at).toLocaleString("vi-VN", {
-                                  timeZone: "Asia/Ho_Chi_Minh",
+                                  timeZone: "Asia/Ho_Chi_Minh"
                                 })
                               : "—"}
                           </time>
