@@ -450,6 +450,12 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
     .set("Cookie", cookie)
     .send({ status: "processing", response: "", version: 2 })
     .expect(409);
+  const customerUpdated = (await request(app).get("/api/v1/complaints")
+    .set("Cookie", ownerCookie).expect(200)).body.data.items.find(item => item.id === complaintId);
+  assert.equal(customerUpdated.status, "resolved");
+  assert.equal(customerUpdated.response, "Đã kiểm tra và hỗ trợ đơn của chị.");
+  assert.equal(customerUpdated.history.length, 3);
+  assert.equal(customerUpdated.history[2].response, "Đã kiểm tra và hỗ trợ đơn của chị.");
 
   for(let index = 0; index < 20; index++) {
     await Complaint.create({
