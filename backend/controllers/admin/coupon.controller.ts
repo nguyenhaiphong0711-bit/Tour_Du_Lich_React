@@ -145,7 +145,12 @@ module.exports.claims = async (req: TourRequest, res: TourResponse) => {
   const customers = await Customer.find({
     _id: { $in: usage.map(item => item.customerId) }
   }).select("fullName email phone").lean();
-  const customerById = new Map(customers.map(item => [String(item._id), item]));
+  const customerById = new Map<string, { fullName?: string; email?: string; phone?: string }>(
+    customers.map((item: any): [string, { fullName?: string; email?: string; phone?: string }] => [
+      String(item._id),
+      item
+    ])
+  );
   const items = usage.map(item => {
     const customer = customerById.get(String(item.customerId));
     return {
