@@ -287,13 +287,13 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
         { memberAccountIds: id }
       ]
     }).select("_id leaderAccountId");
-    if(activeTeam && req.body.status !== "active") {
+    if(activeTeam && accountDetail.status === "active" && req.body.status !== "active") {
       return res.status(409).json({
         code: "error",
         message: "Tài khoản còn thuộc đội đang hoạt động. Hãy chuyển đội trưởng hoặc gỡ nhân viên khỏi đội trước khi tạm dừng tài khoản."
       });
     }
-    if(activeTeam && req.body.role !== accountDetail.role) {
+    if(activeTeam && (req.body.role !== accountDetail.role || req.body.status === "active")) {
       const nextRole = req.body.role
         ? await Role.findOne({ _id: req.body.role, deleted: false }).select("permissions")
         : null;
@@ -484,7 +484,6 @@ module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
     }
     const assignedAccounts = await AccountAdmin.find({
       role: id,
-      status: "active",
       deleted: false
     }).select("_id");
     const assignedIds = assignedAccounts.map(item => String(item.id));
