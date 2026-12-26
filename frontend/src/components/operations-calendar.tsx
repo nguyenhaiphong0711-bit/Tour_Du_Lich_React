@@ -352,9 +352,10 @@ export default function OperationsCalendar({
                 }
               />
             </label>
-            <label>
+            <label htmlFor="calendar-team-leader">
               Đội trưởng
               <select
+                id="calendar-team-leader"
                 required
                 value={teamDraft.leaderAccountId}
                 onChange={(event) =>
