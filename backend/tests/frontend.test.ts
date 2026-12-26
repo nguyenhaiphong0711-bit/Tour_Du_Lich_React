@@ -272,7 +272,7 @@ try {
   await page.getByRole("status").filter({ hasText: "Đã lưu thông tin đội" }).waitFor();
   await page.getByText("Đội trưởng lịch mô phỏng", { exact: true }).waitFor();
   await page.getByLabel("Tour", { exact: true }).selectOption(tour.id);
-  await page.getByLabel("Nhân viên/đối tác được phân công", { exact: true }).selectOption(scheduleMemberPartner.id);
+  await page.getByLabel("Nhân viên/đối tác được phân công", { exact: true }).selectOption("account:" + scheduleMember.id);
   await page.getByLabel("Dịch vụ/nhiệm vụ", { exact: true }).fill("Hướng dẫn đoàn lịch tháng");
   await page.getByLabel("Ngày thực hiện", { exact: true }).fill(new Date().toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
@@ -297,7 +297,7 @@ try {
   assert.equal(leaderScheduleLogin.status(), 200);
   const leaderSchedulePage = await leaderScheduleContext.newPage();
   await leaderSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
-  await leaderSchedulePage.getByRole("heading", { name: "Đội của tôi", exact: true }).waitFor();
+  await leaderSchedulePage.getByRole("heading", { name: "Đội vận hành mô phỏng", exact: true }).waitFor();
   await leaderSchedulePage.getByText("Nhân viên lịch mô phỏng", { exact: true }).waitFor();
   await leaderSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).waitFor();
   await staffScheduleContext.close();
