@@ -42,6 +42,11 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
         .min(0)
         .max(10000000)
         .default(0),
+      perCustomerLimit: Joi.number()
+        .integer()
+        .min(0)
+        .max(10000)
+        .default(0),
       expiresAt: Joi.date()
         .greater("now")
         .required(),
@@ -54,7 +59,7 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
     return res.status(400)
       .json({
         code: "error",
-        message: "Kiểm tra mã, phần trăm, số tiền, lượt dùng và ngày hết hạn."
+        message: "Kiểm tra mã, phần trăm, số tiền, giới hạn lượt dùng và ngày hết hạn."
       });
   }
   await Coupon.findOneAndUpdate({
