@@ -315,6 +315,18 @@ try {
     .getByText(/Nhân viên: Nhân viên lịch mô phỏng/)
     .waitFor();
   await leaderSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).waitFor();
+
+  await page.goto(`http://127.0.0.1:3000/admin/setting/account-admin/edit/${scheduleMember.id}`);
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("inactive");
+  await Promise.all([
+    page.waitForResponse(response =>
+      response.url().includes(`/admin/setting/account-admin/edit/${scheduleMember.id}`) &&
+      response.request().method() === "PATCH" &&
+      response.status() === 409
+    ),
+    page.getByRole("button", { name: "Lưu thông tin", exact: true }).click()
+  ]);
+  await page.getByRole("alert").filter({ hasText: "Tài khoản còn thuộc đội đang hoạt động" }).waitFor();
   await staffScheduleContext.close();
   await leaderScheduleContext.close();
   console.log("PASS: Quản lý tạo đội/phân công; đội trưởng xem đội; nhân viên chỉ thấy lịch cá nhân và không được thao tác phân công.");
