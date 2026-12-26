@@ -78,7 +78,7 @@ module.exports.prepareCustomerUsage = async (code, customerId) => {
   await ensureCustomerUsage(coupon.id, customerId, null);
 };
 
-module.exports.discount = async (code, total, session) => {
+module.exports.discount = async (code, total, session, customerId) => {
   if(!code) {
     return 0;
   }
@@ -95,6 +95,19 @@ module.exports.discount = async (code, total, session) => {
   const coupon = await query;
   if(!coupon || total < (Number(coupon.minTotal) || 0)) {
     throw new Error("Mã giảm giá không hợp lệ, đã hết hạn hoặc chưa đủ giá trị đơn tối thiểu.");
+  }
+  if(coupon.claimable) {
+    if(!customerId) {
+      throw new Error("Vui lòng đăng nhập và lưu voucher vào tài khoản trước khi dùng.");
+    }
+    let claimQuery = CouponCustomerUsage.findOne({
+      ...customerUsageFilter(coupon.id, customerId),
+      claimedAt: { $exists: true, $ne: null }
+    }).select("_id");
+    if(session) claimQuery = claimQuery.session(session);
+    if(!await claimQuery) {
+      throw new Error("Bạn cần lưu voucher vào tài khoản trước khi dùng.");
+    }
   }
   return discountAmount(coupon, total);
 };
@@ -160,6 +173,19 @@ module.exports.reserve = async (code, total, session, customerId) => {
 
   if(!coupon) {
     throw new Error("Mã giảm giá không hợp lệ, đã hết hạn, hết lượt hoặc chưa đủ giá trị đơn tối thiểu.");
+  }
+
+  if(coupon.claimable) {
+    if(!customerId) {
+      throw new Error("Vui lòng đăng nhập và lưu voucher vào tài khoản trước khi dùng.");
+    }
+    const claim = await CouponCustomerUsage.findOne({
+      ...customerUsageFilter(coupon.id, customerId),
+      claimedAt: { $exists: true, $ne: null }
+    }).session(session);
+    if(!claim) {
+      throw new Error("Bạn cần lưu voucher vào tài khoản trước khi dùng.");
+    }
   }
 
   const perCustomerLimit = Number(coupon.perCustomerLimit) || 0;
