@@ -508,9 +508,10 @@ export default function OperationsCalendar({
             className="business-form"
             onSubmit={(event) => void saveAssignment(event)}
           >
-            <label>
+            <label htmlFor="calendar-assignment-tour">
               Tour
               <select
+                id="calendar-assignment-tour"
                 required
                 value={assignmentDraft.tourId}
                 onChange={(event) =>
@@ -532,9 +533,10 @@ export default function OperationsCalendar({
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor="calendar-assignment-assignee">
               Nhân viên/đối tác được phân công
               <select
+                id="calendar-assignment-assignee"
                 required
                 value={assignmentDraft.assignee}
                 onChange={(event) =>
@@ -592,9 +594,10 @@ export default function OperationsCalendar({
                   ))}
               </select>
             </label>
-            <label>
+            <label htmlFor="calendar-assignment-service">
               Dịch vụ/nhiệm vụ
               <input
+                id="calendar-assignment-service"
                 required
                 minLength={2}
                 maxLength={150}
@@ -607,9 +610,10 @@ export default function OperationsCalendar({
                 }
               />
             </label>
-            <label>
+            <label htmlFor="calendar-assignment-date">
               Ngày thực hiện
               <input
+                id="calendar-assignment-date"
                 required
                 type="date"
                 value={assignmentDraft.serviceDate}
