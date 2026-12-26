@@ -132,9 +132,6 @@ export default function CouponForm({
             defaultValue="0"
             required
           />
-          <p className="field-hint">
-            Lượt đang giữ cho đơn chờ thanh toán cũng được tính vào giới hạn.
-          </p>
         </div>
         <div className="inner-group">
           <label
@@ -152,9 +149,6 @@ export default function CouponForm({
             defaultValue="0"
             required
           />
-          <p className="field-hint">
-            Giới hạn được tính gộp các lượt đã dùng và đang giữ của tài khoản.
-          </p>
         </div>
         <div className="inner-group">
           <label
