@@ -27,3 +27,17 @@
 3. Client nhìn thấy timeline và thông báo trạng thái rõ; form chặn thiếu dữ liệu và tải lại danh sách sau gửi.
 4. Test hai chiều: khách không xem/gửi thay người khác; role không đúng bị 403; admin xử lý và phản hồi; khách thấy thay đổi; version cũ bị 409.
 5. Cập nhật docs, CI đầy đủ, merge và xác minh Vercel production.
+
+
+## Pha 2 — Hoàn tất và kiểm thử
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Client API | DTO an toàn, không trả mã người xử lý/actor nội bộ; chỉ lấy khiếu nại của tài khoản hiện tại; phân trang 20 mục và trả tổng số. |
+| CRM admin | Bổ sung mã đơn, tên/số điện thoại khách và timeline; cập nhật trạng thái/phản hồi vẫn dùng kiểm tra version. |
+| Giao diện khách | Có timeline trạng thái/phản hồi, trạng thái tải/rỗng/lỗi, phân trang; khóa gửi khi không có đơn hợp lệ và giữ nội dung khi lỗi. |
+| API regression | Kiểm tra quyền sở hữu, không lộ metadata, phân trang, phân quyền CRM, cập nhật trạng thái, version cũ trả 409 và phản hồi hiển thị lại cho khách. |
+| Playwright simulation | Tạo khiếu nại từ trang khách → admin chuyển đang xử lý/đã giải quyết và phản hồi → tải lại trang khách xác nhận trạng thái, phản hồi. |
+| CI | Run 51919082505: Node 22/24/26 trên Ubuntu đạt format, typecheck, API tests, build và Playwright; Node 26 Windows đạt format, typecheck và build (workflow bỏ qua API/Playwright trên Windows). |
+
+**Kết luận:** Pha 1/Pha 2 hoàn tất. Đây là nâng cấp luồng khiếu nại đã có tại `/account/support`, không phải tạo trang mới.
