@@ -58,13 +58,17 @@ export default function CouponForm({
       setClaimReport(result.data || null);
       setExpandedCoupon(couponId);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không tải được báo cáo voucher.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Không tải được báo cáo voucher."
+      );
     } finally {
       setClaimsLoading(false);
     }
   };
   const toggleClaims = async (couponId: string) => {
-    if(expandedCoupon === couponId) {
+    if (expandedCoupon === couponId) {
       setExpandedCoupon("");
       return;
     }
@@ -77,7 +81,7 @@ export default function CouponForm({
         `${base}/admin/coupon/${couponId}/claims?format=csv`,
         { credentials: "include", cache: "no-store" }
       );
-      if(!response.ok) {
+      if (!response.ok) {
         throw new Error("Không tải được báo cáo voucher.");
       }
       const blob = await response.blob();
@@ -90,7 +94,11 @@ export default function CouponForm({
       anchor.remove();
       URL.revokeObjectURL(url);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không tải được báo cáo voucher.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Không tải được báo cáo voucher."
+      );
     }
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -324,7 +332,9 @@ export default function CouponForm({
                         ? `${coupon.claimedCount || 0} / ${coupon.claimLimit || "∞"}`
                         : "Không phát hành"}
                       {coupon.claimable && coupon.claimOpen === false && (
-                        <small style={{ display: "block" }}>Đã đóng nhận mới</small>
+                        <small style={{ display: "block" }}>
+                          Đã đóng nhận mới
+                        </small>
                       )}
                     </td>
                     <td>{coupon.usedCount || 0}</td>
@@ -341,18 +351,36 @@ export default function CouponForm({
                       {new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}
                     </td>
                     <td>
-                      {coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}
+                      {coupon.status === "active"
+                        ? "Đang hoạt động"
+                        : "Tạm dừng"}
                       {coupon.claimable && (coupon.id || coupon._id) && (
-                        <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            marginTop: "8px",
+                            flexWrap: "wrap"
+                          }}
+                        >
                           <button
                             type="button"
-                            onClick={() => void toggleClaims(coupon.id || coupon._id || "")}
+                            onClick={() =>
+                              void toggleClaims(coupon.id || coupon._id || "")
+                            }
                           >
-                            {expandedCoupon === (coupon.id || coupon._id) ? "Đóng danh sách" : "Xem khách đã nhận"}
+                            {expandedCoupon === (coupon.id || coupon._id)
+                              ? "Đóng danh sách"
+                              : "Xem khách đã nhận"}
                           </button>
                           <button
                             type="button"
-                            onClick={() => void downloadClaims(coupon.id || coupon._id || "", coupon.code)}
+                            onClick={() =>
+                              void downloadClaims(
+                                coupon.id || coupon._id || "",
+                                coupon.code
+                              )
+                            }
                           >
                             Xuất CSV
                           </button>
@@ -364,7 +392,9 @@ export default function CouponForm({
                     <tr>
                       <td colSpan={9}>
                         {claimsLoading ? (
-                          <p role="status">Đang tải danh sách khách nhận voucher...</p>
+                          <p role="status">
+                            Đang tải danh sách khách nhận voucher...
+                          </p>
                         ) : (
                           <div>
                             <p>
@@ -393,7 +423,11 @@ export default function CouponForm({
                                         <td>{item.fullName}</td>
                                         <td>{item.email || "—"}</td>
                                         <td>{item.phone || "—"}</td>
-                                        <td>{new Date(item.claimedAt).toLocaleString("vi-VN")}</td>
+                                        <td>
+                                          {new Date(
+                                            item.claimedAt
+                                          ).toLocaleString("vi-VN")}
+                                        </td>
                                         <td>{item.usedCount}</td>
                                         <td>{item.reservedCount}</td>
                                       </tr>
@@ -403,19 +437,41 @@ export default function CouponForm({
                               </div>
                             )}
                             {claimReport && claimReport.pageCount > 1 && (
-                              <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "12px" }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: "8px",
+                                  alignItems: "center",
+                                  marginTop: "12px"
+                                }}
+                              >
                                 <button
                                   type="button"
                                   disabled={claimReport.page <= 1}
-                                  onClick={() => void loadClaims(coupon.id || coupon._id || "", claimReport.page - 1)}
+                                  onClick={() =>
+                                    void loadClaims(
+                                      coupon.id || coupon._id || "",
+                                      claimReport.page - 1
+                                    )
+                                  }
                                 >
                                   Trang trước
                                 </button>
-                                <span>Trang {claimReport.page} / {claimReport.pageCount}</span>
+                                <span>
+                                  Trang {claimReport.page} /{" "}
+                                  {claimReport.pageCount}
+                                </span>
                                 <button
                                   type="button"
-                                  disabled={claimReport.page >= claimReport.pageCount}
-                                  onClick={() => void loadClaims(coupon.id || coupon._id || "", claimReport.page + 1)}
+                                  disabled={
+                                    claimReport.page >= claimReport.pageCount
+                                  }
+                                  onClick={() =>
+                                    void loadClaims(
+                                      coupon.id || coupon._id || "",
+                                      claimReport.page + 1
+                                    )
+                                  }
                                 >
                                   Trang sau
                                 </button>

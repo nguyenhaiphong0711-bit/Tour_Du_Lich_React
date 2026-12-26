@@ -944,8 +944,8 @@ export default function CustomerAccount({
                                 : coupon.status === "paused"
                                   ? "Đã lưu · chương trình đang tạm dừng"
                                   : coupon.status === "used"
-                                  ? "Đã đạt giới hạn sử dụng của tài khoản"
-                                  : "Đã lưu vào tài khoản"
+                                    ? "Đã đạt giới hạn sử dụng của tài khoản"
+                                    : "Đã lưu vào tài khoản"
                               : coupon.status === "sold_out"
                                 ? "Đã hết lượt nhận hoặc lượt dùng"
                                 : "Đang mở nhận"}
@@ -1006,11 +1006,16 @@ export default function CustomerAccount({
                   <div className="customer-account-card-heading">
                     <div>
                       <h3>Lịch sử voucher</h3>
-                      <p>Theo dõi lúc lưu mã, đơn đang giữ, lượt đã dùng và lượt được hoàn.</p>
+                      <p>
+                        Theo dõi lúc lưu mã, đơn đang giữ, lượt đã dùng và lượt
+                        được hoàn.
+                      </p>
                     </div>
                   </div>
                   {!account.campaignCouponHistory.length ? (
-                    <p className="customer-account-empty">Chưa có hoạt động voucher chiến dịch.</p>
+                    <p className="customer-account-empty">
+                      Chưa có hoạt động voucher chiến dịch.
+                    </p>
                   ) : (
                     account.campaignCouponHistory.map((event) => (
                       <article
@@ -1023,7 +1028,9 @@ export default function CustomerAccount({
                           {event.orderCode && (
                             <small>
                               Đơn {event.orderCode}
-                              {event.amount > 0 ? " · giảm " + money(event.amount) : ""}
+                              {event.amount > 0
+                                ? " · giảm " + money(event.amount)
+                                : ""}
                             </small>
                           )}
                         </div>
