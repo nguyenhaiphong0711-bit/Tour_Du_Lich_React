@@ -36,12 +36,12 @@ type History = {
 const orderStatus: Record<string, string> = {
   initial: "Chờ xử lý",
   done: "Hoàn thành",
-  cancel: "Đã hủy"
+  cancel: "Đã hủy",
 };
 
 const paymentStatus: Record<string, string> = {
   unpaid: "Chưa thanh toán",
-  paid: "Đã thanh toán"
+  paid: "Đã thanh toán",
 };
 
 export default function CustomerHistory({ phone }: { phone: string }) {
@@ -58,7 +58,7 @@ export default function CustomerHistory({ phone }: { phone: string }) {
         "/admin/operations/customer/" +
           encodeURIComponent(phone) +
           "?page=" +
-          targetPage
+          targetPage,
       );
       if (!result.data) {
         throw new Error("Không nhận được dữ liệu lịch sử khách hàng.");
@@ -67,7 +67,7 @@ export default function CustomerHistory({ phone }: { phone: string }) {
       setPage(result.data.page);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Không tải được lịch sử."
+        error instanceof Error ? error.message : "Không tải được lịch sử.",
       );
     } finally {
       setBusy(false);
@@ -113,14 +113,10 @@ export default function CustomerHistory({ phone }: { phone: string }) {
         <>
           <p className="customer-history-count">
             Tổng cộng {history.orderCount} đơn
-            {history.orderCount > 0 &&
-              " · Trang " + page + "/" + pageCount}
+            {history.orderCount > 0 && " · Trang " + page + "/" + pageCount}
           </p>
           {history.orders.length === 0 ? (
-            <p
-              className="customer-history-empty"
-              role="status"
-            >
+            <p className="customer-history-empty" role="status">
               Chưa có đơn đặt tour theo số điện thoại này.
             </p>
           ) : (
@@ -159,7 +155,7 @@ export default function CustomerHistory({ phone }: { phone: string }) {
                       {item.departureDate &&
                         " · Khởi hành " +
                           new Date(item.departureDate).toLocaleDateString(
-                            "vi-VN"
+                            "vi-VN",
                           )}
                     </p>
                   ))}
