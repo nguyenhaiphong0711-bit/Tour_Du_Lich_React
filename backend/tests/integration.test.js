@@ -721,6 +721,7 @@ test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async
   const coupon = await Coupon.findOne({ code: "ACCOUNT-LIMIT" });
   assert.equal(coupon.perCustomerLimit, 1);
   const customerId = customer.id;
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 5 } });
   const first = await booking.create(payload({
     couponCode: coupon.code
   }), {
