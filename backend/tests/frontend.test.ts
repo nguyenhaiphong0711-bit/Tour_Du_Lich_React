@@ -281,7 +281,7 @@ try {
   await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu phân công" }).waitFor();
   await page
-    .locator(".calendar-assignment-row")
+    .locator(".calendar-month-panel .calendar-assignment-row")
     .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
     .waitFor();
   const staffScheduleContext = await browser.newContext();
@@ -293,9 +293,12 @@ try {
   await staffSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
   await staffSchedulePage.getByRole("heading", { name: "Lịch điều hành", exact: true }).waitFor();
   await staffSchedulePage
-    .locator(".calendar-assignment-row")
+    .locator(".calendar-month-panel .calendar-assignment-row")
     .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
     .waitFor();
+  await staffSchedulePage.getByRole("button", { name: "Nhận việc", exact: true }).click();
+  await staffSchedulePage.getByRole("status").filter({ hasText: "Đã cập nhật tiến độ công việc" }).waitFor();
+  await staffSchedulePage.getByRole("heading", { name: "Thông báo công việc", exact: true }).waitFor();
   await staffSchedulePage
     .locator(".calendar-team-summary-panel")
     .filter({ hasText: "Đội vận hành mô phỏng" })
@@ -315,6 +318,13 @@ try {
     .getByText(/Nhân viên: Nhân viên lịch mô phỏng/)
     .waitFor();
   await leaderSchedulePage.getByRole("button", { name: "Tạo phân công", exact: true }).waitFor();
+  await leaderSchedulePage.getByRole("heading", { name: "Báo cáo đội theo tháng", exact: true }).waitFor();
+  await leaderSchedulePage.getByRole("button", { name: /Tải báo cáo/ }).click();
+  await leaderSchedulePage.getByText(/Đội vận hành mô phỏng: 1 phân công/).waitFor();
+  await leaderSchedulePage.getByRole("button", { name: /Tải báo cáo đội theo tháng/ }).count().then(() => {});
+  await leaderSchedulePage.getByRole("heading", { name: "Báo cáo đội theo tháng", exact: true }).waitFor();
+  await leaderSchedulePage.getByRole("button", { name: /Tải báo cáo/ }).click();
+  await leaderSchedulePage.getByText(/phân công · 0 hoàn thành/).waitFor();
 
   await page.goto(`http://127.0.0.1:3000/admin/setting/account-admin/edit/${scheduleMember.id}`);
   await page.getByLabel("Trạng thái", { exact: true }).selectOption("inactive");

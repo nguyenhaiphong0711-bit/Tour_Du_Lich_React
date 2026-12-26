@@ -72,3 +72,15 @@ tiếp với tài khoản nhân viên; các phân công đối tác cũ vẫn đ
 Trước khi tạm dừng hoặc xóa mềm tài khoản đang là đội trưởng/thành viên, mở **Lịch điều hành theo tháng** và sửa đội: chọn đội trưởng thay thế hoặc gỡ thành viên khỏi đội. Sau đó mới đổi trạng thái tài khoản trong **Cài đặt → Tài khoản quản trị**. Nếu còn trong đội hoạt động, hệ thống từ chối và nêu rõ lý do.
 
 Khi đổi nhóm quyền, giữ quyền quản lý lịch cho đội trưởng và quyền xem lịch cho thành viên đang ở đội hoạt động. Muốn thu hồi quyền, điều chuyển tài khoản khỏi đội trước. Phân công cũ vẫn được lưu và quản lý tiếp tục xem được trong lịch sử; phân công mới không thể giao cho tài khoản đã tạm dừng.
+
+
+## Luồng nhân viên và đội trưởng
+
+- Nhân viên được giao việc có thể xác nhận, từ chối, bắt đầu và hoàn thành theo chuỗi trạng thái; API kiểm tra chủ thể và trạng thái chuyển tiếp ở controller.
+- Mỗi nhân viên chỉ nhận một phân công đang hoạt động trong một ngày. Phân công đã hủy, từ chối hoặc hoàn thành không chặn việc mới.
+- Khi tạo, sửa hoặc hủy phân công, hệ thống tạo thông báo trong ứng dụng cho nhân viên liên quan; đội trưởng được báo khi đội có phân công hoặc nhân viên phản hồi.
+- Nhân viên xem thông báo cá nhân; có thể đánh dấu đã đọc. Danh sách thông báo được tải lại định kỳ trong màn lịch.
+- Báo cáo theo tháng tổng hợp phạm vi toàn hệ thống cho quản trị viên và phạm vi đội cho đội trưởng. Nhân viên không có quyền xem báo cáo.
+- Danh sách tài khoản quản trị hiển thị đội đang hoạt động và vai trò trong đội để hỗ trợ kiểm tra phân công.
+
+API mới nằm trong `backend/controllers/admin/schedule.controller.ts`; route chỉ ánh xạ endpoint sang controller.

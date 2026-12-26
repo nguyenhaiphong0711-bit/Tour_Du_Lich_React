@@ -33,6 +33,8 @@ block main
             th Số điện thoại
             th Nhóm quyền
             th Chức vụ
+            th Đội
+            th Vai trò trong đội
             th Trạng thái
             th Hành động
         tbody
@@ -45,6 +47,8 @@ block main
               td #{item.phone}
               td #{item.roleName}
               td #{item.positionCompany}
+              td #{item.teamName}
+              td #{item.teamPosition}
               td
                 if (item.status == "initial")
                   .badge.badge-orange Khởi tạo

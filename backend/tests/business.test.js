@@ -1186,6 +1186,46 @@ test("Lịch điều hành phân cấp đội trưởng và nhân viên theo th�
       status: "pending",
       notes: ""
     }).expect(403);
+  const duplicate = await request(app)
+    .post("/api/v1/admin/schedule/assignments")
+    .set("Cookie", token(leaderAccount))
+    .send({
+      tourId: tour.id, partnerId: staffPartner.id,
+      service: "Trùng lịch", serviceDate: "2026-12-31", status: "pending", notes: ""
+    }).expect(409);
+  assert.match(duplicate.body.message, /đã có phân công khác/);
+
+  const staffNotifications = await request(app)
+    .get("/api/v1/admin/schedule/notifications")
+    .set("Cookie", token(staffAccount)).expect(200);
+  const notice = staffNotifications.body.data.notifications.find(item => item.assignmentId === createdAssignment.body.data.id);
+  assert.ok(notice);
+  await request(app)
+    .patch("/api/v1/admin/schedule/notifications/" + notice.id + "/read")
+    .set("Cookie", token(staffAccount)).expect(200);
+
+  await request(app)
+    .patch("/api/v1/admin/schedule/assignments/" + createdAssignment.body.data.id + "/response")
+    .set("Cookie", token(staffAccount)).send({ status: "accepted" }).expect(200);
+  await request(app)
+    .patch("/api/v1/admin/schedule/assignments/" + createdAssignment.body.data.id + "/response")
+    .set("Cookie", token(staffAccount)).send({ status: "in_progress" }).expect(200);
+  await request(app)
+    .patch("/api/v1/admin/schedule/assignments/" + createdAssignment.body.data.id + "/response")
+    .set("Cookie", token(staffAccount)).send({ status: "completed" }).expect(200);
+  await request(app)
+    .patch("/api/v1/admin/schedule/assignments/" + createdAssignment.body.data.id + "/response")
+    .set("Cookie", token(staffAccount)).send({ status: "accepted" }).expect(409);
+
+  const leaderReport = await request(app)
+    .get("/api/v1/admin/schedule/reports?month=2026-12")
+    .set("Cookie", token(leaderAccount)).expect(200);
+  assert.equal(leaderReport.body.data.teamName, "Đội miền Bắc");
+  assert.ok(leaderReport.body.data.employees.some(item => item.accountId === staffAccount.id && item.completed === 1));
+  await request(app)
+    .get("/api/v1/admin/schedule/reports?month=2026-12")
+    .set("Cookie", token(staffAccount)).expect(403);
+
   assert.equal(teamId.length > 0, true);
 });
 

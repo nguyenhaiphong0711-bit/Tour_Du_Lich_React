@@ -145,9 +145,19 @@ module.exports.accountAdminList = async (req: TourRequest, res: TourResponse) =>
       })
       .select("name"))
     .map(item => [item.id, item.name]));
+  const teamList = await OperationTeam.find({ status: "active" }).select("name leaderAccountId memberAccountIds").lean();
+  const teamByAccount = new Map<string, { name: string; position: string }>();
+  for(const team of teamList) {
+    teamByAccount.set(String(team.leaderAccountId), { name: team.name, position: "Đội trưởng" });
+    for(const memberId of team.memberAccountIds || []) {
+      teamByAccount.set(String(memberId), { name: team.name, position: "Nhân viên" });
+    }
+  }
   for(const item of accountAdminList) {
-    item.roleName = roles.get(item.role) ||
-      "Chưa gán nhóm quyền";
+    item.roleName = roles.get(item.role) || "Chưa gán nhóm quyền";
+    const team = teamByAccount.get(String(item.id));
+    item.teamName = team?.name || "Chưa xếp đội";
+    item.teamPosition = team?.position || "—";
   }
 
   responseHelper.page(req, res, "admin/pages/setting-account-admin-list", {

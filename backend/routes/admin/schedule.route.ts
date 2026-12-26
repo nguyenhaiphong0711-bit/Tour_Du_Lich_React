@@ -12,4 +12,8 @@ router.patch("/assignments/:id", controller.patchAssignmentsById);
 router.delete("/assignments/:id", controller.deleteAssignmentsById);
 router.get("/catalogs", controller.getCatalogs);
 router.get("/calendar", controller.getCalendar);
+router.get("/notifications", controller.getNotifications);
+router.patch("/notifications/:id/read", controller.patchNotificationRead);
+router.patch("/assignments/:id/response", controller.patchAssignmentResponse);
+router.get("/reports", controller.getReports);
 module.exports = router;
