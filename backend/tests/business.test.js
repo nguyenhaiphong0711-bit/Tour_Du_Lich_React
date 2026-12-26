@@ -1189,3 +1189,68 @@ test("Lịch điều hành phân cấp đội trưởng và nhân viên theo th�
   assert.equal(teamId.length > 0, true);
 });
 
+test("Pha 1: quản lý không được khóa/xóa nhân viên còn trong đội hoạt động hoặc gỡ quyền lịch đang dùng", async () => {
+  const Team = require("../models/operation-team.model");
+  const leaderRole = await Role.create({
+    name: "Đội trưởng vòng đời",
+    permissions: ["calendar-team-manage"]
+  });
+  const staffRole = await Role.create({
+    name: "Nhân viên vòng đời",
+    permissions: ["calendar-view"]
+  });
+  const leaderAccount = await Account.create({
+    fullName: "Đội trưởng vòng đời",
+    email: "lifecycle-leader@example.com",
+    password: await bcrypt.hash("Leader123!", 4),
+    status: "active",
+    role: leaderRole.id
+  });
+  const staffAccount = await Account.create({
+    fullName: "Nhân viên vòng đời",
+    email: "lifecycle-staff@example.com",
+    password: await bcrypt.hash("Staff123!", 4),
+    status: "active",
+    role: staffRole.id
+  });
+  const team = await Team.create({
+    name: "Đội vòng đời tài khoản",
+    leaderAccountId: leaderAccount.id,
+    memberAccountIds: [staffAccount.id],
+    status: "active",
+    createdBy: account.id
+  });
+
+  const suspend = await request(app)
+    .patch(`/api/v1/admin/setting/account-admin/edit/${staffAccount.id}`)
+    .set("Cookie", cookie)
+    .send({
+      fullName: staffAccount.fullName,
+      email: staffAccount.email,
+      phone: "",
+      role: staffRole.id,
+      positionCompany: "",
+      status: "inactive",
+      password: ""
+    });
+  assert.equal(suspend.status, 409);
+  assert.match(suspend.body.message, /đội hoạt động/i);
+  assert.equal((await Account.findById(staffAccount.id)).status, "active");
+  assert.equal((await Team.findById(team.id)).memberAccountIds.includes(staffAccount.id), true);
+
+  const removePermission = await request(app)
+    .patch(`/api/v1/admin/setting/role/edit/${staffRole.id}`)
+    .set("Cookie", cookie)
+    .send({ name: staffRole.name, description: "", permissions: [] });
+  assert.equal(removePermission.status, 409);
+  assert.match(removePermission.body.message, /thành viên đang ở đội hoạt động/i);
+  assert.deepEqual((await Role.findById(staffRole.id)).permissions, ["calendar-view"]);
+
+  const removeAccount = await request(app)
+    .patch(`/api/v1/admin/setting/account-admin/delete/${staffAccount.id}`)
+    .set("Cookie", cookie)
+    .send({});
+  assert.equal(removeAccount.status, 409);
+  assert.match(removeAccount.body.message, /đội hoạt động/i);
+  assert.equal((await Account.findById(staffAccount.id)).deleted, false);
+});
