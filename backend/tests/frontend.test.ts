@@ -49,6 +49,7 @@ try {
   const otherTour = await Tour.create({ name: "Hành trình dự phòng", category: category.id, status: "active", locations: [city.id], departureDate: new Date(Date.now() + 86400000 * 5), priceAdult: 500000, priceNewAdult: 500000, stockAdult: 10 });
   const trashedTour = await Tour.create({ name: "Tour thùng rác kiểm thử", deleted: true });
   await Coupon.create({ code: "HELLO10", percent: 10, minTotal: 0, maxDiscount: 0, expiresAt: new Date(Date.now() + 86400000), status: "active" });
+  await Coupon.create({ code: "BROWSER-CLAIM", percent: 15, minTotal: 0, maxDiscount: 150000, claimable: true, claimLimit: 5, expiresAt: new Date(Date.now() + 86400000), status: "active" });
   const reviewOrder = await Order.create({ code: "OD-REVIEW-TEST", fullName: "Khách đối soát", phone: "0909999999", items: [{ tourId: tour.id, locationFrom: city.id, cityName: "Hà Nội", name: tour.name, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, priceNewAdult: 900000 }], subTotal: 900000, total: 900000, paymentMethod: "vnpay", paymentStatus: "paid", status: "cancel", stockReleased: true, paymentReview: true, createdAt: new Date("2026-01-01T10:00:00Z") });
   await Payment.create({ reference: "REVIEWTX123", orderId: reviewOrder.id, provider: "vnpay", amount: 900000, status: "paid", providerTransaction: "VNP-TEST-001" });
   const viewerRole = await Role.create({ name: "Chỉ xem đơn hàng", permissions: ["order-view"] });
@@ -712,6 +713,14 @@ try {
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
   await phonePage.getByRole("button", { name: "Xác nhận và tạo tài khoản", exact: true }).click();
   await phonePage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  await phonePage.getByRole("heading", { name: "Voucher chiến dịch", exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu voucher BROWSER-CLAIM" }).waitFor();
+  await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).click();
+  await phonePage.waitForURL(/\/cart\?coupon=BROWSER-CLAIM/);
+  await phonePage.getByLabel("Mã giảm giá").waitFor();
+  assert.equal(await phonePage.getByLabel("Mã giảm giá").inputValue(), "BROWSER-CLAIM");
   await phonePage.goto("http://127.0.0.1:3000/account/profile");
   await phonePage.getByLabel("Họ tên", { exact: true }).fill("Khách kiểm thử");
   await phonePage.getByRole("button", { name: "Lưu thay đổi" }).click();
