@@ -21,7 +21,7 @@ const queryInput = req => {
   return { page, filter, q, partnerId };
 };
 
-const balanceStages = [
+const balanceStages = () => [
   { $addFields: { balance: { $max: [0, { $subtract: ["$amount", { $ifNull: ["$paid", 0] }] }] } } },
   { $addFields: {
     overdue: { $and: [{ $gt: ["$balance", 0] }, { $lt: ["$dueAt", new Date()] }] },
@@ -71,7 +71,7 @@ router.get("/", async (req, res) => {
   const filteredMatch = await makeMatch(input);
   const [allSummary, filteredCount, rows] = await Promise.all([
     Payable.aggregate([
-      ...balanceStages,
+      ...balanceStages(),
       { $group: {
         _id: null,
         count: { $sum: 1 },
@@ -82,9 +82,9 @@ router.get("/", async (req, res) => {
         overdueBalance: { $sum: { $cond: ["$overdue", "$balance", 0] } }
       } }
     ]),
-    Payable.aggregate([...balanceStages, { $match: filteredMatch }, { $count: "count" }]),
+    Payable.aggregate([...balanceStages(), { $match: filteredMatch }, { $count: "count" }]),
     Payable.aggregate([
-      ...balanceStages,
+      ...balanceStages(),
       { $match: filteredMatch },
       { $sort: { dueAt: 1, createdAt: -1, _id: -1 } },
       { $skip: (input.page - 1) * pageSize },
@@ -120,7 +120,7 @@ router.get("/export", async (req, res) => {
   if(!input) return fail(res, "Bộ lọc công nợ không hợp lệ.");
   const match = await makeMatch(input);
   const rows = await Payable.aggregate([
-    ...balanceStages,
+    ...balanceStages(),
     { $match: match },
     { $sort: { dueAt: 1, createdAt: -1, _id: -1 } },
     { $limit: 10001 },
