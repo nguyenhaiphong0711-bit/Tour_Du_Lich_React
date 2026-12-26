@@ -13,6 +13,7 @@ const {
 const Role = require("../../models/role.model");
 const bcrypt = require("bcryptjs");
 const AccountAdmin = require("../../models/account-admin.model");
+const OperationTeam = require("../../models/operation-team.model");
 const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
 const { saveBrandingImage } = require("../../helpers/branding-image.helper");
@@ -279,6 +280,39 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
       return;
     }
 
+    const activeTeam = await OperationTeam.findOne({
+      status: "active",
+      $or: [
+        { leaderAccountId: id },
+        { memberAccountIds: id }
+      ]
+    }).select("_id leaderAccountId");
+    if(activeTeam && accountDetail.status === "active" && req.body.status !== "active") {
+      return res.status(409).json({
+        code: "error",
+        message: "Tài khoản còn thuộc đội đang hoạt động. Hãy chuyển đội trưởng hoặc gỡ nhân viên khỏi đội trước khi tạm dừng tài khoản."
+      });
+    }
+    if(activeTeam && (req.body.role !== accountDetail.role || req.body.status === "active")) {
+      const nextRole = req.body.role
+        ? await Role.findOne({ _id: req.body.role, deleted: false }).select("permissions")
+        : null;
+      const permissions = nextRole?.permissions || [];
+      const isLeader = String(activeTeam.leaderAccountId) === String(id);
+      if(isLeader && !permissions.includes("calendar-team-manage")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Tài khoản đang là đội trưởng của đội hoạt động. Hãy chuyển đội trưởng hoặc gán nhóm quyền có quyền quản lý đội trước."
+        });
+      }
+      if(!isLeader && !permissions.includes("calendar-view")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Tài khoản đang là thành viên của đội hoạt động. Hãy gỡ nhân viên khỏi đội hoặc giữ nhóm quyền có quyền xem lịch trước."
+        });
+      }
+    }
+
     const existEmail = await AccountAdmin.findOne({
       _id: {
         $ne: id
@@ -448,6 +482,33 @@ module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
           message: "Không thể tự gỡ quyền quản lý cài đặt của nhóm đang sử dụng."
         });
     }
+    const assignedAccounts = await AccountAdmin.find({
+      role: id,
+      deleted: false
+    }).select("_id");
+    const assignedIds = assignedAccounts.map(item => String(item.id));
+    if(assignedIds.length) {
+      const leaderTeam = await OperationTeam.findOne({
+        status: "active",
+        leaderAccountId: { $in: assignedIds }
+      }).select("name");
+      if(leaderTeam && !req.body.permissions.includes("calendar-team-manage")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Nhóm quyền đang được đội trưởng của một đội hoạt động sử dụng. Hãy chuyển đội trưởng hoặc giữ quyền quản lý đội trước."
+        });
+      }
+      const memberTeam = await OperationTeam.findOne({
+        status: "active",
+        memberAccountIds: { $in: assignedIds }
+      }).select("name");
+      if(memberTeam && !req.body.permissions.includes("calendar-view")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Nhóm quyền đang được thành viên của một đội hoạt động sử dụng. Hãy gỡ hoặc chuyển nhân viên khỏi đội trước."
+        });
+      }
+    }
     req.body.updatedBy = req.account.id;
 
     await Role.updateOne({
@@ -514,6 +575,19 @@ module.exports.accountAdminDeletePatch = async (req: TourRequest, res: TourRespo
         code: "error",
         message: "Không thể tự xóa tài khoản đang đăng nhập."
       });
+  }
+  const activeTeam = await OperationTeam.findOne({
+    status: "active",
+    $or: [
+      { leaderAccountId: req.params.id },
+      { memberAccountIds: req.params.id }
+    ]
+  }).select("_id");
+  if(activeTeam) {
+    return res.status(409).json({
+      code: "error",
+      message: "Tài khoản còn thuộc đội đang hoạt động. Hãy chuyển đội trưởng hoặc gỡ nhân viên khỏi đội trước khi xóa tài khoản."
+    });
   }
   const result = await AccountAdmin.updateOne({
     _id: req.params.id,

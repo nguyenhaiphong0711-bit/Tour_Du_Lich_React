@@ -6,6 +6,7 @@
 | Tra cứu lịch sử khách theo số điện thoại | IMPLEMENTED_AND_TESTED | Trung bình |
 | Công nợ khách và đối tác | IMPLEMENTED_AND_TESTED | Cao |
 | Lịch điều hành theo tháng | IMPLEMENTED_AND_TESTED | Trung bình |
+| Vòng đời tài khoản và đội điều hành | IMPLEMENTED_AND_TESTED | Cao |
 | Hợp đồng có bản chốt và PDF | MISSING_TEST | Trung bình |
 | Mời đánh giá theo đồng ý | MISSING_TEST | Cao |
 
@@ -29,3 +30,6 @@ Tra cứu lịch sử khách theo số điện thoại đã hoàn tất Pha 1/Ph
 
 
 Lịch điều hành theo tháng đã hoàn tất Pha 1/Pha 2, gồm phân quyền quản lý/đội trưởng/nhân viên và mô phỏng trình duyệt. CI run #203 đạt trên Ubuntu Node 22/24/26 và Windows Node 26; chi tiết tại `reports/operations-calendar-audit.md`.
+
+
+Vòng đời tài khoản trong đội điều hành đã hoàn tất Pha 1/Pha 2; tài khoản/role không thể tạo membership đội hoạt động mất quyền hoặc tài khoản truy cập được. Assignment lịch sử được giữ sau khi điều chuyển/xóa mềm. Ma trận và kết quả CI run #210 (112 API tests, build, Playwright, Node 22/24/26 Linux và Node 26 Windows) tại `reports/account-team-lifecycle-audit.md`. PR #15 đang mở; production chờ merge.

@@ -66,3 +66,9 @@ vụ và lọc trạng thái. Ngày của lịch khởi hành từ ô ngày đư
 UTC; ranh giới tháng dùng đúng ngày lịch trong dữ liệu. Phân công gắn trực
 tiếp với tài khoản nhân viên; các phân công đối tác cũ vẫn đọc được qua hồ sơ
 đối tác có liên kết tài khoản. Nhân viên không nhận ghi chú điều phối nội bộ.
+
+## Điều chuyển nhân viên trước khi tạm dừng tài khoản
+
+Trước khi tạm dừng hoặc xóa mềm tài khoản đang là đội trưởng/thành viên, mở **Lịch điều hành theo tháng** và sửa đội: chọn đội trưởng thay thế hoặc gỡ thành viên khỏi đội. Sau đó mới đổi trạng thái tài khoản trong **Cài đặt → Tài khoản quản trị**. Nếu còn trong đội hoạt động, hệ thống từ chối và nêu rõ lý do.
+
+Khi đổi nhóm quyền, giữ quyền quản lý lịch cho đội trưởng và quyền xem lịch cho thành viên đang ở đội hoạt động. Muốn thu hồi quyền, điều chuyển tài khoản khỏi đội trước. Phân công cũ vẫn được lưu và quản lý tiếp tục xem được trong lịch sử; phân công mới không thể giao cho tài khoản đã tạm dừng.
