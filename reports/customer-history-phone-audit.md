@@ -27,3 +27,24 @@
 3. Gộp đơn theo số điện thoại được tra và customerId của tài khoản hiện khớp số đó; không lấy đơn đã xóa.
 4. API trả DTO tối thiểu gồm mã đơn, tên, số điện thoại, tổng tiền, trạng thái, ngày tạo và thông tin tour cần cho lịch sử.
 5. Có API test, Playwright simulation, cập nhật docs và báo cáo P2; CI xanh trước khi merge.
+
+
+## Pha 2 — Hoàn thiện và kiểm thử
+
+### Thay đổi đã triển khai
+
+- API nhận `page` hợp lệ, trả 20 đơn/trang cùng `total`, `page`, `pageSize`, `pageCount`; sắp xếp theo ngày tạo giảm dần và `_id` giảm dần để kết quả ổn định.
+- Lịch sử gộp đơn khớp số điện thoại với đơn của mọi tài khoản hiện dùng số đó; chỉ lấy đơn chưa xóa.
+- API giới hạn dữ liệu hồ sơ, đơn và tour theo DTO cho màn CRM; không trả email, ghi chú đơn, mã nhân viên hay trường nội bộ của hành khách.
+- Giao diện CRM có trạng thái đang tải, lỗi, không có đơn, tổng kết quả và nút phân trang có nhãn truy cập; bố cục co giãn theo màn hình.
+- Bổ sung index hỗ trợ truy vấn theo điện thoại và quy tắc nghiệp vụ trong `docs/business-rules.md`.
+
+### Kiểm thử
+
+- API: kiểm tra chưa đăng nhập (401), thiếu quyền (403), số điện thoại/trang sai (400), phân trang 20 + 3 đơn, đơn gắn với nhiều customerId, loại đơn đã xóa và giới hạn DTO.
+- Playwright simulation: lưu hồ sơ CRM, tìm lịch sử 21 đơn, chuyển trang và kiểm tra hồ sơ không có đơn hiển thị trạng thái rỗng.
+- CI run `51922175381`: format, typecheck, API tests và build đạt trên Ubuntu Node 22/24/26; Playwright simulation đạt trên Ubuntu Node 24/26. Node 22 Playwright còn đang chạy tại thời điểm ghi nhận phần này; Windows Node 26 đạt format/typecheck/build, workflow bỏ qua API và Playwright trên Windows.
+
+### Kết luận
+
+Pha 2 đã hoàn tất về code và test. Chỉ merge sau khi job Playwright Node 22 kết thúc xanh và CI của commit tài liệu cũng đạt. Sau merge cần kiểm tra deployment production Vercel; trạng thái deploy được ghi riêng vì có thể bị giới hạn quota của tài khoản.
