@@ -32,6 +32,12 @@ type StaffAccount = {
   positionCompany?: string;
 };
 type Departure = { id: string; tourId: string; departureDate: string };
+type OperationNotification = {
+  id: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+};
 type Assignment = {
   id: string;
   tourId: string;
@@ -43,7 +49,14 @@ type Assignment = {
   assigneeName: string;
   service: string;
   serviceDate: string;
-  status: "pending" | "confirmed" | "accepted" | "in_progress" | "completed" | "declined" | "cancelled";
+  status:
+    | "pending"
+    | "confirmed"
+    | "accepted"
+    | "in_progress"
+    | "completed"
+    | "declined"
+    | "cancelled";
   notes?: string;
 };
 type TeamDraft = {
@@ -58,7 +71,14 @@ type AssignmentDraft = {
   assignee: string;
   service: string;
   serviceDate: string;
-  status: "pending" | "confirmed" | "accepted" | "in_progress" | "completed" | "declined" | "cancelled";
+  status:
+    | "pending"
+    | "confirmed"
+    | "accepted"
+    | "in_progress"
+    | "completed"
+    | "declined"
+    | "cancelled";
   notes: string;
 };
 
@@ -122,7 +142,7 @@ export default function OperationsCalendar({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [notifications, setNotifications] = useState<Array<{id:string; title:string; message:string; readAt:string|null}>>([]);
+  const [notifications, setNotifications] = useState<OperationNotification[]>([]);
   const [report, setReport] = useState<any>(null);
 
   const loadCalendar = useCallback(async () => {
@@ -183,6 +203,69 @@ export default function OperationsCalendar({
     void loadManagementData();
   }, [loadManagementData]);
 
+  const loadNotifications = useCallback(async () => {
+    try {
+      const result = await api<{ notifications: OperationNotification[] }>(
+        "/admin/schedule/notifications"
+      );
+      setNotifications(result.data?.notifications || []);
+    } catch {
+      setNotifications([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+    const timer = window.setInterval(() => void loadNotifications(), 30000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications]);
+
+  const respond = async (id: string, status: Assignment["status"]) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/admin/schedule/assignments/" + id + "/response", {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+      });
+      await Promise.all([loadCalendar(), loadNotifications()]);
+      setNotice("Đã cập nhật tiến độ công việc.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không cập nhật được trạng thái."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadReport = async () => {
+    try {
+      const result = await api<{
+        teamName: string;
+        summary: { total: number; completed: number; pending: number };
+        employees: Array<{
+          accountId: string;
+          fullName: string;
+          total: number;
+          accepted: number;
+          inProgress: number;
+          completed: number;
+          declined: number;
+        }>;
+      }>("/admin/schedule/reports?month=" + month);
+      setReport(result.data);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được báo cáo đội."
+      );
+    }
+  };
+
   const moveMonth = (amount: number) => {
     const [year, value] = month.split("-").map(Number);
     setMonth(
@@ -195,7 +278,8 @@ export default function OperationsCalendar({
     return assignments.filter((item) => {
       const statusMatches =
         filterStatus === "all" ||
-        (filterStatus === "active" && !["cancelled", "declined", "completed"].includes(item.status)) ||
+        (filterStatus === "active" &&
+          !["cancelled", "declined", "completed"].includes(item.status)) ||
         item.status === filterStatus;
       const textMatches =
         !term ||
@@ -690,26 +774,82 @@ export default function OperationsCalendar({
 
       <section className="panel workflow-panel">
         <h2>Thông báo công việc</h2>
-        {!notifications.length ? <p>Chưa có thông báo mới.</p> : notifications.map((item) => (
-          <article key={item.id} className="calendar-assignment-row">
-            <div><strong>{item.title}</strong><p>{item.message}</p></div>
-            {!item.readAt && <button type="button" onClick={async () => {
-              await api("/admin/schedule/notifications/" + item.id + "/read", {method:"PATCH"});
-              await loadNotifications();
-            }}>Đánh dấu đã đọc</button>}
-          </article>
-        ))}
+        {!notifications.length ? (
+          <p>Chưa có thông báo mới.</p>
+        ) : (
+          notifications.map((item) => (
+            <article
+              key={item.id}
+              className="calendar-assignment-row"
+            >
+              <div>
+                <strong>{item.title}</strong>
+                <p>{item.message}</p>
+              </div>
+              {!item.readAt && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api(
+                      "/admin/schedule/notifications/" + item.id + "/read",
+                      { method: "PATCH" }
+                    );
+                    await loadNotifications();
+                  }}
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </article>
+          ))
+        )}
       </section>
-      {(isManager || isLeader) && <section className="panel workflow-panel">
-        <h2>Báo cáo đội theo tháng</h2>
-        <button type="button" onClick={() => void loadReport()}>Tải báo cáo {month}</button>
-        {report && <>
-          <p>{report.teamName}: {report.summary.total} phân công · {report.summary.completed} hoàn thành · {report.summary.pending} chờ xử lý</p>
-          <div className="calendar-table-wrap"><table><thead><tr><th>Nhân viên</th><th>Tổng</th><th>Đã nhận</th><th>Đang làm</th><th>Hoàn thành</th><th>Từ chối</th></tr></thead>
-            <tbody>{report.employees.map((row:any) => <tr key={row.accountId}><td>{row.fullName}</td><td>{row.total}</td><td>{row.accepted}</td><td>{row.inProgress}</td><td>{row.completed}</td><td>{row.declined}</td></tr>)}</tbody>
-          </table></div>
-        </>}
-      </section>}
+      {(isManager || isLeader) && (
+        <section className="panel workflow-panel">
+          <h2>Báo cáo đội theo tháng</h2>
+          <button
+            type="button"
+            onClick={() => void loadReport()}
+          >
+            Tải báo cáo {month}
+          </button>
+          {report && (
+            <>
+              <p>
+                {report.teamName}: {report.summary.total} phân công ·{" "}
+                {report.summary.completed} hoàn thành ·{" "}
+                {report.summary.pending} chờ xử lý
+              </p>
+              <div className="calendar-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nhân viên</th>
+                      <th>Tổng</th>
+                      <th>Đã nhận</th>
+                      <th>Đang làm</th>
+                      <th>Hoàn thành</th>
+                      <th>Từ chối</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.employees.map((row) => (
+                      <tr key={row.accountId}>
+                        <td>{row.fullName}</td>
+                        <td>{row.total}</td>
+                        <td>{row.accepted}</td>
+                        <td>{row.inProgress}</td>
+                        <td>{row.completed}</td>
+                        <td>{row.declined}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="panel workflow-panel calendar-month-panel">
         <div className="calendar-month-heading">
@@ -819,9 +959,48 @@ export default function OperationsCalendar({
                     </small>
                     {item.notes && <p>{item.notes}</p>}
                   </div>
-                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "pending" && <div className="calendar-row-actions"><button type="button" disabled={busy} onClick={() => void respond(item.id, "accepted")}>Nhận việc</button><button type="button" disabled={busy} onClick={() => void respond(item.id, "declined")}>Từ chối</button></div>}
-                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "accepted" && <button type="button" disabled={busy} onClick={() => void respond(item.id, "in_progress")}>Bắt đầu</button>}
-                  {!canEdit && item.assigneeAccountId === currentAccountId && item.status === "in_progress" && <button type="button" disabled={busy} onClick={() => void respond(item.id, "completed")}>Hoàn thành</button>}
+                  {!canEdit &&
+                    item.assigneeAccountId === currentAccountId &&
+                    item.status === "pending" && (
+                      <div className="calendar-row-actions">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void respond(item.id, "accepted")}
+                        >
+                          Nhận việc
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void respond(item.id, "declined")}
+                        >
+                          Từ chối
+                        </button>
+                      </div>
+                    )}
+                  {!canEdit &&
+                    item.assigneeAccountId === currentAccountId &&
+                    item.status === "accepted" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void respond(item.id, "in_progress")}
+                      >
+                        Bắt đầu
+                      </button>
+                    )}
+                  {!canEdit &&
+                    item.assigneeAccountId === currentAccountId &&
+                    item.status === "in_progress" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void respond(item.id, "completed")}
+                      >
+                        Hoàn thành
+                      </button>
+                    )}
                   {canEdit && (
                     <div className="calendar-row-actions">
                       <button
