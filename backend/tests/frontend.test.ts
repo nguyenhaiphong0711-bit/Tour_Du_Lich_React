@@ -274,10 +274,10 @@ try {
     .locator(".calendar-team-list .business-row")
     .filter({ hasText: "Đội trưởng lịch mô phỏng" })
     .waitFor();
-  await page.getByLabel("Tour", { exact: true }).selectOption(tour.id);
-  await page.getByLabel("Nhân viên/đối tác được phân công", { exact: true }).selectOption("account:" + scheduleMember.id);
-  await page.getByLabel("Dịch vụ/nhiệm vụ", { exact: true }).fill("Hướng dẫn đoàn lịch tháng");
-  await page.getByLabel("Ngày thực hiện", { exact: true }).fill(new Date().toISOString().slice(0, 10));
+  await page.locator("#calendar-assignment-tour").selectOption(tour.id);
+  await page.locator("#calendar-assignment-assignee").selectOption("account:" + scheduleMember.id);
+  await page.locator("#calendar-assignment-service").fill("Hướng dẫn đoàn lịch tháng");
+  await page.locator("#calendar-assignment-date").fill(new Date().toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu phân công" }).waitFor();
   await page.getByText("Hướng dẫn đoàn lịch tháng", { exact: true }).waitFor();
