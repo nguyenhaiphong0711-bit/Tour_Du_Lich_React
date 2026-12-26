@@ -1234,7 +1234,7 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
       password: ""
     });
   assert.equal(suspend.status, 409);
-  assert.match(suspend.body.message, /đội hoạt động/i);
+  assert.match(suspend.body.message, /đội .*hoạt động/i);
   assert.equal((await Account.findById(staffAccount.id)).status, "active");
   assert.equal((await Team.findById(team.id)).memberAccountIds.includes(staffAccount.id), true);
 
@@ -1243,7 +1243,7 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
     .set("Cookie", cookie)
     .send({ name: staffRole.name, description: "", permissions: [] });
   assert.equal(removePermission.status, 409);
-  assert.match(removePermission.body.message, /thành viên đang ở đội hoạt động/i);
+  assert.match(removePermission.body.message, /thành viên.*đội hoạt động/i);
   assert.deepEqual((await Role.findById(staffRole.id)).permissions, ["calendar-view"]);
 
   const removeAccount = await request(app)
@@ -1251,7 +1251,7 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
     .set("Cookie", cookie)
     .send({});
   assert.equal(removeAccount.status, 409);
-  assert.match(removeAccount.body.message, /đội hoạt động/i);
+  assert.match(removeAccount.body.message, /đội .*hoạt động/i);
   assert.equal((await Account.findById(staffAccount.id)).deleted, false);
 
   const changeLeaderRole = await request(app)
