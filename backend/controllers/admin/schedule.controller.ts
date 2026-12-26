@@ -148,6 +148,38 @@ const validateAssignment = async (req, currentId = "") => {
       }
     }
   }
+  if(
+    assigneeAccountId &&
+    !["cancelled", "declined", "completed"].includes(value.status)
+  ) {
+    const date = new Date(value.serviceDate);
+    const from = new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+    );
+    const to = new Date(from.getTime() + 24 * 60 * 60 * 1000);
+    const linkedPartnerIds = await Partner.find({
+      accountId: assigneeAccountId,
+      status: "active",
+      deleted: false
+    }).distinct("_id");
+    const conflict = await Assignment.findOne({
+      _id: { $ne: currentId || null },
+      deleted: false,
+      serviceDate: { $gte: from, $lt: to },
+      status: { $nin: ["cancelled", "declined", "completed"] },
+      $or: [
+        { accountId: assigneeAccountId },
+        { partnerId: { $in: linkedPartnerIds } }
+      ]
+    }).select("_id");
+    if(conflict) {
+      const error = Object.assign(
+        new Error("Nhân viên đã có phân công khác trong ngày này."),
+        { status: 409 }
+      );
+      throw error;
+    }
+  }
   return value;
 };
 
