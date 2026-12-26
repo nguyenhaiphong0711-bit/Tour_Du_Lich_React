@@ -2,10 +2,7 @@
 
 ## Khiếu nại
 
-Khách đăng nhập gửi khiếu nại cho đơn thuộc tài khoản. Quản trị mở
-Vận hành và CRM → Khiếu nại để tiếp nhận, giải quyết hoặc từ chối.
-Phản hồi cuối cần có nội dung. Trạng thái và lịch sử được lưu trên máy chủ.
-Khách xem phản hồi trong tài khoản.
+Khách đăng nhập gửi khiếu nại tại Tài khoản → Hỗ trợ cho đơn của mình, sau đó theo dõi trạng thái, timeline và phản hồi. Quản trị mở Vận hành và CRM → Khiếu nại để tiếp nhận, giải quyết hoặc từ chối. Trạng thái cuối cần có phản hồi; cập nhật dùng version để chống ghi đè và tạo thông báo cho khách. API chỉ trả dữ liệu an toàn theo vai trò. Chi tiết nằm trong docs/business-rules.md và reports/customer-complaint-audit.md.
 
 ## Khách hàng và công nợ
 

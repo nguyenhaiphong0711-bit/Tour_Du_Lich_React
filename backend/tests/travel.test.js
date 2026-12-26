@@ -329,9 +329,11 @@ test("Khiếu nại chỉ thuộc khách sở hữu đơn và được xử lý 
   await update({ status: "resolved", response: "Đã kiểm tra lịch trình.", version: 0 }).expect(409);
   await update({ status: "resolved", response: "Đã kiểm tra lịch trình.", version: 1 }).expect(200);
   const list = await request(app).get("/api/v1/complaints").set("Cookie", first.cookie).expect(200);
-  assert.equal(list.body.data[0].status, "resolved");
+  assert.equal(list.body.data.items[0].status, "resolved");
+  assert.equal(list.body.data.items[0].response, "Đã kiểm tra lịch trình.");
   const otherList = await request(app).get("/api/v1/complaints").set("Cookie", otherCookie).expect(200);
-  assert.equal(otherList.body.data.length, 0);
+  assert.equal(otherList.body.data.items.length, 0);
+  assert.equal(otherList.body.data.total, 0);
   await request(app).get("/api/v1/admin/operations/complaints").set("Cookie", first.cookie).expect(401);
 });
 

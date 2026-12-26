@@ -2,6 +2,7 @@ export {};
 const router = require("express").Router();
 const Joi = require("joi");
 const Complaint = require("../../models/complaint.model");
+const Order = require("../../models/order.model");
 const operations = require("../../helpers/operations.helper");
 
 const fail = (res, message, status = 400) =>
@@ -18,10 +19,38 @@ router.get("/", async (req, res) => {
   }
   const filter = status ? { status } : {};
   const [items, total] = await Promise.all([
-    Complaint.find(filter).sort({ createdAt: -1 }).skip((page - 1) * 30).limit(30),
+    Complaint.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 30).limit(30).lean(),
     Complaint.countDocuments(filter)
   ]);
-  res.json({ code: "success", data: { items, total, page } });
+  const orderIds = [...new Set(items.map(item => item.orderId))];
+  const orders = orderIds.length
+    ? await Order.find({ _id: { $in: orderIds } }).select("code fullName phone").lean()
+    : [];
+  const orderById = new Map<string, any>();
+  for(const item of orders as any[]) orderById.set(String(item._id), item);
+  const safeItems = items.map(item => {
+    const order = orderById.get(String(item.orderId));
+    return {
+      id: String(item._id),
+      orderId: item.orderId,
+      orderCode: order?.code || "",
+      customerName: order?.fullName || "Khách hàng",
+      customerPhone: order?.phone || "",
+      subject: item.subject,
+      content: item.content,
+      status: item.status,
+      response: item.response || "",
+      version: item.version || 0,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      history: (item.history || []).map(event => ({
+        status: event.status,
+        response: event.response || "",
+        at: event.at || null
+      }))
+    };
+  });
+  res.json({ code: "success", data: { items: safeItems, total, page, pageSize: 30 } });
 });
 
 router.patch("/:id", async (req, res) => {

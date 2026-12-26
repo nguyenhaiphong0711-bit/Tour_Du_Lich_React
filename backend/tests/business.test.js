@@ -26,6 +26,7 @@ const Order = require("../models/order.model");
 const Payment = require("../models/payment.model");
 const Account = require("../models/account-admin.model");
 const CustomerAccount = require("../models/customer-account.model");
+const Complaint = require("../models/complaint.model");
 const Role = require("../models/role.model");
 const ForgotPassword = require("../models/forgot-password.model");
 const Coupon = require("../models/coupon.model");
@@ -385,6 +386,94 @@ test("Lịch sử phân trang chỉ trả đơn của khách đang đăng nhập
   await request(app).get("/api/v1/customer/orders?page=-1").set("Cookie", owner).expect(400);
 });
 
+
+test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồng bộ an toàn với CRM", async () => {
+  const owner = await CustomerAccount.create({ email: "complaint-owner@example.com", fullName: "Khách khiếu nại", phone: "0901111222" });
+  const other = await CustomerAccount.create({ email: "complaint-other@example.com", fullName: "Khách khác", phone: "0903333444" });
+  const ownerCookie = customerToken(owner);
+  const otherCookie = customerToken(other);
+  const ownerOrder = await Order.create({
+    customerId: owner.id, code: "CMP-OWNER-001", fullName: owner.fullName, phone: owner.phone,
+    items: [], total: 500000, paymentStatus: "unpaid"
+  });
+  const otherOrder = await Order.create({
+    customerId: other.id, code: "CMP-OTHER-001", fullName: other.fullName, phone: other.phone,
+    items: [], total: 500000, paymentStatus: "unpaid"
+  });
+
+  await request(app).get("/api/v1/complaints").expect(401);
+  const created = await request(app).post("/api/v1/complaints")
+    .set("Cookie", ownerCookie)
+    .send({ orderId: ownerOrder.id, subject: "Cần hỗ trợ đơn tour", content: "Tôi cần kiểm tra lại thông tin đặt tour." })
+    .expect(201);
+  const complaintId = created.body.data.id;
+  assert.equal(created.body.data.orderCode, "CMP-OWNER-001");
+  assert.equal(created.body.data.status, "pending");
+  assert.equal(created.body.data.history.length, 1);
+  assert.equal(Object.hasOwn(created.body.data, "assignedTo"), false);
+  assert.equal(Object.hasOwn(created.body.data.history[0], "actor"), false);
+  await request(app).post("/api/v1/complaints")
+    .set("Cookie", ownerCookie)
+    .send({ orderId: otherOrder.id, subject: "Đơn của người khác", content: "Tôi muốn gửi thay cho người khác." })
+    .expect(404);
+  const otherList = (await request(app).get("/api/v1/complaints").set("Cookie", otherCookie).expect(200)).body.data;
+  assert.equal(otherList.total, 0);
+  assert.deepEqual(otherList.items, []);
+
+  await request(app).get("/api/v1/admin/operations/complaints").expect(401);
+  const adminPath = "/api/v1/admin/operations/complaints";
+  const restrictedRole = await Role.create({ name: "No complaint permission", permissions: [] });
+  const restrictedAccount = await Account.create({
+    fullName: "Viewer", email: "complaint-viewer@example.com",
+    password: await bcrypt.hash("Viewer123!", 4), status: "active", role: restrictedRole.id
+  });
+  await request(app).get(adminPath).set("Cookie", token(restrictedAccount)).expect(403);
+  const initial = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
+  const crmComplaint = initial.items.find(item => item.id === complaintId);
+  assert.ok(crmComplaint);
+  assert.equal(crmComplaint.orderCode, "CMP-OWNER-001");
+  assert.equal(crmComplaint.customerName, "Khách khiếu nại");
+  assert.equal(crmComplaint.history.length, 1);
+  await request(app).patch(adminPath + "/" + complaintId)
+    .set("Cookie", cookie)
+    .send({ status: "processing", response: "", version: 0 })
+    .expect(200);
+  await request(app).patch(adminPath + "/" + complaintId)
+    .set("Cookie", cookie)
+    .send({ status: "resolved", response: "Đã kiểm tra và hỗ trợ đơn của chị.", version: 0 })
+    .expect(409);
+  await request(app).patch(adminPath + "/" + complaintId)
+    .set("Cookie", cookie)
+    .send({ status: "resolved", response: "Đã kiểm tra và hỗ trợ đơn của chị.", version: 1 })
+    .expect(200);
+  await request(app).patch(adminPath + "/" + complaintId)
+    .set("Cookie", cookie)
+    .send({ status: "processing", response: "", version: 2 })
+    .expect(409);
+  const customerUpdated = (await request(app).get("/api/v1/complaints")
+    .set("Cookie", ownerCookie).expect(200)).body.data.items.find(item => item.id === complaintId);
+  assert.equal(customerUpdated.status, "resolved");
+  assert.equal(customerUpdated.response, "Đã kiểm tra và hỗ trợ đơn của chị.");
+  assert.equal(customerUpdated.history.length, 3);
+  assert.equal(customerUpdated.history[2].response, "Đã kiểm tra và hỗ trợ đơn của chị.");
+
+  for(let index = 0; index < 20; index++) {
+    await Complaint.create({
+      customerId: owner.id, orderId: ownerOrder.id,
+      subject: "Yêu cầu kiểm thử " + index,
+      content: "Nội dung kiểm thử khiếu nại phân trang.",
+      status: "pending",
+      history: [{ status: "pending", actor: owner.id, at: new Date() }]
+    });
+  }
+  const pageOne = (await request(app).get("/api/v1/complaints?page=1").set("Cookie", ownerCookie).expect(200)).body.data;
+  const pageTwo = (await request(app).get("/api/v1/complaints?page=2").set("Cookie", ownerCookie).expect(200)).body.data;
+  assert.equal(pageOne.total, 21);
+  assert.equal(pageOne.items.length, 20);
+  assert.equal(pageTwo.items.length, 1);
+  assert.ok(pageTwo.items.every(item => !Object.hasOwn(item, "assignedTo") && item.history.every(event => !Object.hasOwn(event, "actor"))));
+  await request(app).get("/api/v1/complaints?page=0").set("Cookie", ownerCookie).expect(400);
+});
 
 test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khách và xuất CSV", async () => {
   const overdue = await Order.create({
