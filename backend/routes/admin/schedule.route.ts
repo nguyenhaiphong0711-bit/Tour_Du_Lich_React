@@ -1,0 +1,277 @@
+export {};
+const router = require("express").Router();
+const Joi = require("joi");
+const mongoose = require("mongoose");
+const Assignment = require("../../models/partner-assignment.model");
+const Partner = require("../../models/partner.model");
+const Tour = require("../../models/tour.model");
+const Departure = require("../../models/departure.model");
+const Account = require("../../models/account-admin.model");
+const Team = require("../../models/operation-team.model");
+const { contextDto } = require("../../src/helpers/dto");
+const operations = require("../../helpers/operations.helper");
+
+const manager = req => req.permissions.includes("business-manage") ||
+  req.permissions.includes("setting-manage");
+const leader = req => req.permissions.includes("calendar-team-manage");
+const member = req => req.permissions.includes("calendar-view");
+const validId = value => typeof value === "string" && mongoose.isValidObjectId(value);
+const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
+const ok = (res, data = {}) => res.json({ code: "success", data });
+
+router.use((req, res, next) => {
+  if(!manager(req) && !leader(req) && !member(req)) {
+    return fail(res, "Bạn không có quyền xem lịch điều hành.", 403);
+  }
+  next();
+});
+
+const teamForAccount = accountId => Team.findOne({
+  status: "active",
+  $or: [{ leaderAccountId: accountId }, { memberAccountIds: accountId }]
+});
+const teamForLeader = accountId => Team.findOne({ status: "active", leaderAccountId: accountId });
+const partnerIdsForAccounts = async accountIds => {
+  if(!accountIds.length) return [];
+  return (await Partner.find({ accountId: { $in: accountIds }, status: "active", deleted: false }).select("_id"))
+    .map(item => String(item.id));
+};
+const accountSummary = account => ({
+  id: String(account.id),
+  fullName: account.fullName || "",
+  email: account.email || "",
+  positionCompany: account.positionCompany || ""
+});
+const teamDto = async team => {
+  const ids = [...new Set([team.leaderAccountId, ...(team.memberAccountIds || [])])];
+  const accounts = await Account.find({ _id: { $in: ids }, deleted: false })
+    .select("fullName email positionCompany status").lean();
+  const byId = new Map(accounts.map(account => [String(account._id), {
+    id: String(account._id),
+    fullName: account.fullName || "",
+    email: account.email || "",
+    positionCompany: account.positionCompany || "",
+    status: account.status || ""
+  }]));
+  return {
+    id: String(team.id),
+    name: team.name,
+    status: team.status,
+    leader: byId.get(String(team.leaderAccountId)) || null,
+    members: (team.memberAccountIds || []).map(id => byId.get(String(id))).filter(Boolean)
+  };
+};
+
+router.get("/list", async (req, res) => {
+  ok(res, { ...contextDto(res.locals), pageTitle: "Lịch điều hành theo tháng" });
+});
+
+router.get("/accounts", async (req, res) => {
+  if(!manager(req)) return fail(res, "Chỉ quản lý được chọn tài khoản vào đội.", 403);
+  const accounts = await Account.find({ status: "active", deleted: false })
+    .select("fullName email positionCompany").sort({ fullName: 1 }).limit(500).lean();
+  ok(res, { accounts: accounts.map(account => ({
+    id: String(account._id),
+    fullName: account.fullName,
+    email: account.email,
+    positionCompany: account.positionCompany || ""
+  })) });
+});
+
+router.get("/teams", async (req, res) => {
+  let teams;
+  if(manager(req)) {
+    teams = await Team.find({}).sort({ name: 1 });
+  } else if(leader(req)) {
+    teams = await Team.find({ leaderAccountId: req.account.id, status: "active" });
+  } else {
+    teams = await Team.find({ memberAccountIds: req.account.id, status: "active" });
+  }
+  ok(res, { teams: await Promise.all(teams.map(teamDto)) });
+});
+
+const teamSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(100).required(),
+  leaderAccountId: Joi.string().hex().length(24).required(),
+  memberAccountIds: Joi.array().items(Joi.string().hex().length(24)).unique().max(100).required(),
+  status: Joi.string().valid("active", "inactive").required()
+});
+const validateTeam = async (body, currentId = "") => {
+  const { error, value } = teamSchema.validate(body);
+  if(error || value.memberAccountIds.includes(value.leaderAccountId)) {
+    throw new Error("Thông tin đội hoặc thành viên không hợp lệ.");
+  }
+  const ids = [value.leaderAccountId, ...value.memberAccountIds];
+  const accounts = await Account.find({ _id: { $in: ids }, status: "active", deleted: false }).select("_id");
+  if(accounts.length !== ids.length) throw new Error("Đội trưởng và thành viên phải là tài khoản nhân viên đang hoạt động.");
+  const conflict = await Team.exists({
+    _id: { $ne: currentId || new mongoose.Types.ObjectId("000000000000000000000000") },
+    status: "active",
+    $or: [{ leaderAccountId: { $in: ids } }, { memberAccountIds: { $in: ids } }]
+  });
+  if(conflict && value.status === "active") throw new Error("Một nhân viên chỉ được thuộc một đội đang hoạt động.");
+  return value;
+};
+
+router.post("/teams", async (req, res) => {
+  if(!manager(req)) return fail(res, "Chỉ quản lý được tạo đội.", 403);
+  try {
+    const value = await validateTeam(req.body);
+    const team = await Team.create({ ...value, createdBy: req.account.id, updatedBy: req.account.id });
+    await operations.audit("operation-team.created", req.account.id, team.id);
+    return ok(res, await teamDto(team));
+  } catch(error) {
+    return fail(res, error.message);
+  }
+});
+
+router.patch("/teams/:id", async (req, res) => {
+  if(!manager(req)) return fail(res, "Chỉ quản lý được sửa đội.", 403);
+  if(!validId(req.params.id)) return fail(res, "ID đội không hợp lệ.");
+  try {
+    const value = await validateTeam(req.body, req.params.id);
+    const team = await Team.findOneAndUpdate(
+      { _id: req.params.id }, { $set: { ...value, updatedBy: req.account.id } }, { new: true }
+    );
+    if(!team) return fail(res, "Không tìm thấy đội.", 404);
+    await operations.audit("operation-team.updated", req.account.id, team.id);
+    return ok(res, await teamDto(team));
+  } catch(error) {
+    return fail(res, error.message);
+  }
+});
+
+const assignmentSchema = Joi.object({
+  tourId: Joi.string().hex().length(24).required(),
+  departureId: Joi.string().hex().length(24).allow("").default(""),
+  partnerId: Joi.string().hex().length(24).required(),
+  service: Joi.string().trim().min(2).max(150).required(),
+  serviceDate: Joi.date().iso().required(),
+  status: Joi.string().valid("pending", "confirmed", "cancelled").required(),
+  notes: Joi.string().max(2000).allow("").default("")
+});
+const validateAssignment = async (req, currentId = "") => {
+  const { error, value } = assignmentSchema.validate(req.body);
+  if(error) throw new Error("Thông tin phân công không hợp lệ.");
+  const partner = await Partner.findOne({ _id: value.partnerId, status: "active", deleted: false });
+  if(!partner || !await Tour.exists({ _id: value.tourId, deleted: false })) {
+    throw new Error("Nhân viên hoặc tour không còn hoạt động.");
+  }
+  if(value.departureId && !await Departure.exists({ _id: value.departureId, tourId: value.tourId })) {
+    throw new Error("Lịch khởi hành không thuộc tour.");
+  }
+  if(!manager(req)) {
+    const team = await teamForLeader(req.account.id);
+    if(!team) throw new Error("Tài khoản chưa được gán làm đội trưởng.", 403);
+    const accountIds = [team.leaderAccountId, ...(team.memberAccountIds || [])];
+    const allowedPartners = await partnerIdsForAccounts(accountIds);
+    if(!allowedPartners.includes(String(value.partnerId))) {
+      throw new Error("Đội trưởng chỉ được phân công nhân viên thuộc đội mình.", 403);
+    }
+    if(currentId) {
+      const existing = await Assignment.findOne({ _id: currentId, deleted: false });
+      if(!existing || !allowedPartners.includes(String(existing.partnerId))) {
+        throw new Error("Phân công không thuộc đội của bạn.", 403);
+      }
+    }
+  }
+  return value;
+};
+
+router.post("/assignments", async (req, res) => {
+  if(!manager(req) && !leader(req)) return fail(res, "Nhân viên chỉ được xem lịch.", 403);
+  try {
+    const value = await validateAssignment(req);
+    const assignment = await Assignment.create(value);
+    await operations.audit("assignment.created", req.account.id, assignment.id);
+    return ok(res, { id: String(assignment.id) });
+  } catch(error) {
+    return fail(res, error.message, error.status || 400);
+  }
+});
+
+router.patch("/assignments/:id", async (req, res) => {
+  if(!manager(req) && !leader(req)) return fail(res, "Nhân viên chỉ được xem lịch.", 403);
+  if(!validId(req.params.id)) return fail(res, "ID phân công không hợp lệ.");
+  try {
+    const value = await validateAssignment(req, req.params.id);
+    const assignment = await Assignment.findOneAndUpdate(
+      { _id: req.params.id, deleted: false }, value, { new: true }
+    );
+    if(!assignment) return fail(res, "Không tìm thấy phân công.", 404);
+    await operations.audit("assignment.updated", req.account.id, assignment.id);
+    return ok(res, { id: String(assignment.id) });
+  } catch(error) {
+    return fail(res, error.message, error.status || 400);
+  }
+});
+
+router.delete("/assignments/:id", async (req, res) => {
+  if(!manager(req) && !leader(req)) return fail(res, "Nhân viên chỉ được xem lịch.", 403);
+  if(!validId(req.params.id)) return fail(res, "ID phân công không hợp lệ.");
+  const assignment = await Assignment.findOne({ _id: req.params.id, deleted: false });
+  if(!assignment) return fail(res, "Không tìm thấy phân công.", 404);
+  if(!manager(req)) {
+    const team = await teamForLeader(req.account.id);
+    const allowed = team ? await partnerIdsForAccounts([team.leaderAccountId, ...(team.memberAccountIds || [])]) : [];
+    if(!allowed.includes(String(assignment.partnerId))) return fail(res, "Phân công không thuộc đội của bạn.", 403);
+  }
+  assignment.deleted = true;
+  await assignment.save();
+  await operations.audit("assignment.deleted", req.account.id, assignment.id);
+  return ok(res);
+});
+
+router.get("/calendar", async (req, res) => {
+  const month = String(req.query.month || "");
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng cần xem không hợp lệ.");
+  const [year, monthNumber] = month.split("-").map(Number);
+  const from = new Date(Date.UTC(year, monthNumber - 1, 1) - 7 * 3600000);
+  const to = new Date(Date.UTC(year, monthNumber, 1) - 7 * 3600000);
+  let partnerIds = [];
+  let scope = "all";
+  if(!manager(req)) {
+    if(leader(req)) {
+      const team = await teamForLeader(req.account.id);
+      if(!team) return fail(res, "Tài khoản chưa được gán làm đội trưởng.", 403);
+      partnerIds = await partnerIdsForAccounts([team.leaderAccountId, ...(team.memberAccountIds || [])]);
+      scope = "team";
+    } else {
+      const team = await teamForAccount(req.account.id);
+      if(!team || !(team.memberAccountIds || []).includes(req.account.id)) {
+        return fail(res, "Tài khoản chưa được xếp vào đội.", 403);
+      }
+      partnerIds = await partnerIdsForAccounts([req.account.id]);
+      scope = "self";
+    }
+  }
+  const query = { deleted: false, serviceDate: { $gte: from, $lt: to } };
+  if(!manager(req)) query.partnerId = { $in: partnerIds };
+  const assignments = await Assignment.find(query).sort({ serviceDate: 1, _id: 1 }).limit(1000).lean();
+  const tourIds = [...new Set(assignments.map(item => item.tourId))];
+  const allPartnerIds = [...new Set(assignments.map(item => item.partnerId))];
+  const [tours, partners] = await Promise.all([
+    Tour.find({ _id: { $in: tourIds } }).select("name").lean(),
+    Partner.find({ _id: { $in: allPartnerIds } }).select("name accountId").lean()
+  ]);
+  const tourById = new Map(tours.map(item => [String(item._id), item.name]));
+  const partnerById = new Map(partners.map(item => [String(item._id), item]));
+  const data = assignments.map(item => {
+    const partner = partnerById.get(String(item.partnerId));
+    return {
+      id: String(item._id),
+      tourId: item.tourId,
+      tourName: tourById.get(String(item.tourId)) || "Tour đã xóa",
+      departureId: item.departureId || "",
+      partnerId: item.partnerId,
+      partnerName: partner?.name || "Nhân viên đã xóa",
+      service: item.service,
+      serviceDate: item.serviceDate,
+      status: item.status,
+      ...(manager(req) || leader(req) ? { notes: item.notes || "" } : {})
+    };
+  });
+  ok(res, { month, scope, assignments: data, count: data.length });
+});
+
+module.exports = router;
