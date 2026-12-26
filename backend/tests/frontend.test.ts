@@ -280,10 +280,7 @@ try {
         if(route === "order/list" && selector === ".toolbar-filters > select:first-child" && key === "x") {
           continue;
         }
-        if(
-          (route === "user/list" && selector === ".section-7" && key === "y") ||
-          (route === "coupon/list" && selector === ".section-8 > form" && key === "height")
-        ) {
+        if(route === "user/list" && selector === ".section-7" && key === "y") {
           continue;
         }
         assert.ok(Math.abs(expected[key] - actual[key]) <= 2, `${route} ${selector} ${key}: gốc=${expected[key]}, Next=${actual[key]}`);
