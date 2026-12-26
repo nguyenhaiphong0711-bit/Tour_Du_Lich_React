@@ -1,0 +1,259 @@
+export {};
+
+const mongoose = require("mongoose");
+const Joi = require("joi");
+const Order = require("../../models/order.model");
+const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
+const operations = require("../../helpers/operations.helper");
+const refundPolicy = require("../../helpers/refund-policy.helper");
+const { contextDto } = require("../../src/helpers/dto");
+
+
+const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
+const validId = id => mongoose.isValidObjectId(id);
+const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
+
+// Quyền vận hành được kiểm tra trước khi truy cập khiếu nại.
+
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
+
+module.exports.middleware1 = defineHandler((req, res, next) => {
+  if(!req.permissions.includes("operations-manage") && !req.permissions.includes("setting-manage")) {
+    return res.status(403).json({ code: "error", message: "Bạn không có quyền quản lý vận hành." });
+  }
+  next();
+});
+
+module.exports.getCustomerById = defineHandler(async (req, res) => {
+  const phone = req.params.phone;
+  const page = Number(req.query.page || 1);
+  const pageSize = 20;
+  if(!/^0[0-9]{9}$/.test(phone)) return fail(res, "Số điện thoại không hợp lệ.");
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return fail(res, "Trang lịch sử không hợp lệ.");
+  }
+
+  const [profile, linkedAccounts] = await Promise.all([
+    Customer.findOne({ phone })
+      .select("phone name preferences notes followUpAt followUpStatus"),
+    require("../../models/customer-account.model").find({ phone }).select("_id")
+  ]);
+  const customerIds = linkedAccounts.map(customer => String(customer.id));
+  const orderFilter = {
+    deleted: false,
+    $or: [
+      { phone },
+      ...(customerIds.length ? [{ customerId: { $in: customerIds } }] : [])
+    ]
+  };
+  const [orders, total] = await Promise.all([
+    Order.find(orderFilter)
+      .select("code fullName phone total status paymentStatus paidAmount createdAt items")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize),
+    Order.countDocuments(orderFilter)
+  ]);
+  const orderDtos = orders.map(order => ({
+    id: String(order.id),
+    code: order.code,
+    fullName: order.fullName,
+    phone: order.phone,
+    total: order.total || 0,
+    paidAmount: order.paidAmount || 0,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    createdAt: order.createdAt,
+    items: (order.items || []).map(item => ({
+      name: item.name || "",
+      departureDate: item.departureDate || null,
+      quantityAdult: item.quantityAdult || 0,
+      quantityChildren: item.quantityChildren || 0,
+      quantityBaby: item.quantityBaby || 0
+    }))
+  }));
+  reply(res, {
+    profile: profile ? {
+      phone: profile.phone,
+      name: profile.name || "",
+      preferences: profile.preferences || "",
+      notes: profile.notes || "",
+      followUpAt: profile.followUpAt || null,
+      followUpStatus: profile.followUpStatus || "none"
+    } : null,
+    orders: orderDtos,
+    orderCount: total,
+    page,
+    pageSize,
+    pageCount: Math.ceil(total / pageSize)
+  });
+});
+
+module.exports.getNotices = defineHandler(async (req, res) => {
+  const since = new Date(String(req.query.since || ""));
+  if(!Number.isFinite(+since)) return fail(res, "Thời điểm không hợp lệ.");
+  const from = new Date(Math.max(+since, Date.now() - 300000));
+  const orders = await Order.find({
+    deleted: false,
+    $or: [{ createdAt: { $gt: from } }, { paidAt: { $gt: from } }]
+  }).select("code createdAt paidAt").sort({ updatedAt: -1 }).limit(30);
+  const notices = [];
+  for(const order of orders) {
+    if(order.createdAt > from) notices.push({ kind: "created", id: order.id, code: order.code });
+    if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
+  }
+  reply(res, { notices });
+});
+
+module.exports.getList = defineHandler(async (req, res) => {
+  const [customers, refunds, audits, jobs, orders] = await Promise.all([
+    Customer.find({}).sort({ followUpAt: 1 }).limit(200),
+    Refund.find({}).sort({ createdAt: -1 }).limit(200),
+    Audit.find({}).sort({ createdAt: -1 }).limit(200),
+    Mail.find({}).select("subject status attempts nextAt").sort({ createdAt: -1 }).limit(100),
+    Order.find({ deleted: false }).select("code fullName phone items total status paymentStatus createdBy createdAt paidAt source")
+      .sort({ createdAt: -1 }).limit(500)
+  ]);
+  const tours = await require("../../models/tour.model").find({ deleted: false })
+    .select("name stops").sort({ name: 1 });
+  reply(res, { customers, refunds, audits, jobs, orders, tours });
+});
+
+module.exports.putCustomer = defineHandler(async (req, res) => {
+  const { error, value } = Joi.object({
+    phone: Joi.string().pattern(/^0[0-9]{9}$/).required(),
+    name: Joi.string().trim().max(80).allow("").required(),
+    preferences: Joi.string().max(2000).allow("").required(),
+    notes: Joi.string().max(4000).allow("").required(),
+    followUpAt: Joi.date().iso().allow(null).required(),
+    followUpStatus: Joi.string().valid("none", "pending", "done").required()
+  }).validate(req.body);
+  if(error || (value.followUpStatus === "pending" && !value.followUpAt)) return fail(res, "Thông tin khách hoặc lịch gọi lại không hợp lệ.");
+  await Customer.updateOne({ phone: value.phone }, { $set: { ...value, owner: req.account.id } }, { upsert: true });
+  await operations.audit("customer.updated", req.account.id, value.phone);
+  reply(res, {});
+});
+
+module.exports.getManifestById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const order = await Order.findOne({ _id: req.params.id, deleted: false });
+  if(!order) return fail(res, "Không tìm thấy đơn.", 404);
+  const manifest = await Passenger.findOne({ orderId: order.id });
+  reply(res, { order, passengers: manifest?.passengers || [] });
+});
+
+module.exports.putManifestById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const order = await Order.findOne({ _id: req.params.id, deleted: false, status: { $ne: "cancel" } });
+  if(!order) return fail(res, "Không tìm thấy đơn đang hoạt động.", 404);
+  const { error, value } = Joi.array().max(3000).items(Joi.object({
+    name: Joi.string().trim().min(2).max(80).required(),
+    type: Joi.string().valid("adult", "children", "baby").required(),
+    pickup: Joi.string().max(200).allow("").required()
+  })).validate(req.body?.passengers);
+  if(error) return fail(res, "Danh sách hành khách không hợp lệ.");
+  const limits = { adult: 0, children: 0, baby: 0 };
+  for(const item of order.items) {
+    limits.adult += item.quantityAdult;
+    limits.children += item.quantityChildren;
+    limits.baby += item.quantityBaby;
+  }
+  for(const type of Object.keys(limits)) {
+    if(value.filter(item => item.type === type).length > limits[type]) return fail(res, "Số hành khách vượt số đã đặt.");
+  }
+  await Passenger.updateOne({ orderId: order.id }, { $set: { passengers: value } }, { upsert: true });
+  await operations.audit("manifest.updated", req.account.id, order.id);
+  reply(res, {});
+});
+
+module.exports.postRefund = defineHandler(async (req, res) => {
+  const { orderId, amount, reason } = req.body || {};
+  if(!validId(orderId) || !Number.isSafeInteger(amount) || amount < 1 || typeof reason !== "string" ||
+    !reason.trim() || reason.length > 1000) return fail(res, "Thông tin hoàn tiền không hợp lệ.");
+  const order = await Order.findOne({ _id: orderId, status: "cancel", deleted: false });
+  const captured = order ? refundPolicy.capturedAmount(order) : 0;
+  if(!order || amount > captured) return fail(res, "Chỉ lập hoàn tiền cho đơn đã hủy; số tiền không được vượt khoản thực thu.");
+  try {
+    await Refund.create({ orderId, amount, reason: reason.trim(), updatedBy: req.account.id });
+  } catch(error) {
+    if(error.code === 11000) return fail(res, "Đơn đã có hồ sơ hoàn tiền.", 409);
+    throw error;
+  }
+  await operations.audit("refund.requested", req.account.id, orderId);
+  reply(res, {});
+});
+
+module.exports.patchRefundById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const { error, value } = Joi.object({
+    status: Joi.string().valid("approved", "completed", "rejected").required(),
+    reference: Joi.string().trim().max(100).allow("").default(""),
+    note: Joi.string().trim().max(1000).allow("").default("")
+  }).validate(req.body);
+  if(error || (value.status === "completed" && !value.reference)) {
+    return fail(res, "Khi ghi nhận đã hoàn cần có mã giao dịch hoặc chứng từ.");
+  }
+  const from = value.status === "completed" ? "approved" : "requested";
+  const update = {
+    status: value.status,
+    note: value.note,
+    updatedBy: req.account.id,
+    ...(value.status === "approved" ? { approvedAt: new Date() } : {}),
+    ...(value.status === "completed" ? { reference: value.reference, completedAt: new Date() } : {})
+  };
+  let refund;
+  try {
+    refund = await Refund.findOneAndUpdate({ _id: req.params.id, status: from }, { $set: update }, { new: true });
+  } catch(error) {
+    if(error.code === 11000) return fail(res, "Mã giao dịch hoàn tiền đã được ghi nhận.", 409);
+    throw error;
+  }
+  if(!refund) return fail(res, "Trạng thái hoàn tiền không cho phép.", 409);
+  await operations.audit("refund." + value.status, req.account.id, refund.orderId, value.reference || value.note || "");
+  reply(res, {});
+});
+
+module.exports.putTourStopsById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  const { error, value } = Joi.array().max(30).items(Joi.object({
+    name: Joi.string().trim().min(2).max(100).required(),
+    lat: Joi.number().min(-90).max(90).required(),
+    lng: Joi.number().min(-180).max(180).required()
+  })).validate(req.body?.stops);
+  if(error) return fail(res, "Tọa độ điểm tham quan không hợp lệ.");
+  const tour = await require("../../models/tour.model").findOneAndUpdate(
+    { _id: req.params.id, deleted: false }, { $set: { stops: value } }, { new: true }
+  );
+  if(!tour) return fail(res, "Không tìm thấy tour.", 404);
+  await operations.audit("tour.stops.updated", req.account.id, tour.id);
+  reply(res, {});
+});
+
+module.exports.getMetrics = defineHandler(async (req, res) => {
+  const paid = { deleted: false, paymentStatus: "paid", status: { $ne: "cancel" } };
+  const [tours, staff, monthly, chat] = await Promise.all([
+    Order.aggregate([{ $match: paid }, { $unwind: "$items" }, {
+      $group: { _id: "$items.tourId", name: { $first: "$items.name" }, seats: {
+        $sum: { $add: ["$items.quantityAdult", "$items.quantityChildren", "$items.quantityBaby"] }
+      } }
+    }, { $sort: { seats: -1 } }, { $limit: 20 }]),
+    Order.aggregate([{ $match: { deleted: false, source: "phone" } }, {
+      $group: { _id: "$createdBy", orders: { $sum: 1 }, revenue: {
+        $sum: { $cond: [{ $and: [{ $eq: ["$paymentStatus", "paid"] }, { $ne: ["$status", "cancel"] }] }, "$total", 0] }
+      } }
+    }, { $sort: { revenue: -1 } }]),
+    Order.aggregate([{ $match: paid }, { $group: {
+      _id: { $dateToString: { format: "%Y-%m", date: { $ifNull: ["$paidAt", "$createdAt"] }, timezone: "Asia/Ho_Chi_Minh" } },
+      revenue: { $sum: "$total" }, orders: { $sum: 1 }
+    } }, { $sort: { _id: -1 } }, { $limit: 24 }]),
+    require("../../models/chat-message.model").aggregate([{ $group: {
+      _id: "$conversation",
+      firstVisitor: { $min: { $cond: [{ $eq: ["$sender", "visitor"] }, "$createdAt", null] } },
+      firstStaff: { $min: { $cond: [{ $eq: ["$sender", "staff"] }, "$createdAt", null] } }
+    } }])
+  ]);
+  const times = chat.filter(item => item.firstVisitor && item.firstStaff && item.firstStaff >= item.firstVisitor)
+    .map(item => (+item.firstStaff - +item.firstVisitor) / 1000);
+  reply(res, { tours, staff, monthly, chat: { answered: times.length, averageSeconds: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null } });
+});
+
