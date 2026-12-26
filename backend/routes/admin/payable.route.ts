@@ -38,7 +38,7 @@ const balanceStages = () => [
 ];
 
 const makeMatch = async input => {
-  const match = {};
+  const match: any = {};
   if(input.partnerId) match.partnerId = input.partnerId;
   if(input.filter === "overdue") match.overdue = true;
   if(input.filter === "unpaid") {
@@ -57,7 +57,7 @@ const makeMatch = async input => {
       Partner.find({ name: pattern, deleted: false }).select("_id").limit(500).lean(),
       Tour.find({ name: pattern, deleted: false }).select("_id").limit(500).lean()
     ]);
-    const search = [{ reference: pattern }];
+    const search: any[] = [{ reference: pattern }];
     if(partners.length) search.push({ partnerId: { $in: partners.map(item => String(item._id)) } });
     if(tours.length) search.push({ tourId: { $in: tours.map(item => String(item._id)) } });
     match.$and = [...(match.$and || []), { $or: search }];
