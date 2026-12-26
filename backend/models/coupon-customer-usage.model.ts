@@ -19,7 +19,8 @@ const schema = new mongoose.Schema({
     type: Number,
     min: 0,
     default: 0
-  }
+  },
+  claimedAt: Date
 }, {
   timestamps: true
 });
