@@ -450,6 +450,11 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
   assert.match(csv.headers["content-type"], /text\/csv/);
   assert.match(csv.text, /REC-OVER-001/);
   assert.doesNotMatch(csv.text, /REC-SOON-002/);
+  const formulaOrder = await Order.create({ code: "REC-FORMULA-004", fullName: "=1+1", phone: "0904444444", items: [], total: 450000, paymentStatus: "unpaid" });
+  assert.ok(formulaOrder.id);
+  const safeCsv = await admin("get", "receivables/export?q=%3D1%2B1").expect(200);
+  assert.ok(safeCsv.text.includes("\"'=1+1\""));
+
 });
 
 
