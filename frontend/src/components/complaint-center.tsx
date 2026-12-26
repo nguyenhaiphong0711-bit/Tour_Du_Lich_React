@@ -248,6 +248,7 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                   <h4>{item.subject}</h4>
                 </div>
                 <span
+                  role="status"
                   className={"complaint-status is-" + item.status}
                   aria-label={"Trạng thái: " + labelFor(item.status)}
                 >
@@ -453,7 +454,7 @@ export function AdminComplaints() {
                   </span>
                   <h3>{item.subject}</h3>
                 </div>
-                <span className={"complaint-status is-" + item.status}>
+                <span role="status" className={"complaint-status is-" + item.status}>
                   {labelFor(item.status)}
                 </span>
               </header>
