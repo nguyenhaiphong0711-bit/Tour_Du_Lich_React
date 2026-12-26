@@ -121,7 +121,13 @@ module.exports.couponPost = async (req: TourRequest, res: TourResponse) => {
       }
       discount = result.amount;
     } else {
-      discount = await require("../../helpers/coupon.helper").discount(value.couponCode, total);
+      const customer = await require("../../helpers/customer-auth.helper").fromRequest(req);
+      discount = await require("../../helpers/coupon.helper").discount(
+        value.couponCode,
+        total,
+        null,
+        customer?.id
+      );
     }
     res.json({
       code: "success",
