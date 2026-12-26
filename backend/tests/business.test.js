@@ -1353,4 +1353,42 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
     .set("Cookie", cookie)
     .expect(200);
   assert.equal(historyAfterDelete.body.data.assignments.some(row => row.id === String(history.id)), true);
+
+  const legacyAccount = await Account.create({
+    fullName: "Nhân viên legacy bị dừng",
+    email: "lifecycle-legacy@example.com",
+    password: await bcrypt.hash("Staff123!", 4),
+    status: "inactive",
+    role: staffRole.id
+  });
+  await Team.create({
+    name: "Đội có membership cũ",
+    leaderAccountId: leaderAccount.id,
+    memberAccountIds: [legacyAccount.id],
+    status: "active",
+    createdBy: account.id
+  });
+  const reactivateLegacy = await request(app)
+    .patch(`/api/v1/admin/setting/account-admin/edit/${legacyAccount.id}`)
+    .set("Cookie", cookie)
+    .send({
+      fullName: legacyAccount.fullName,
+      email: legacyAccount.email,
+      phone: "",
+      role: staffRole.id,
+      positionCompany: "",
+      status: "active",
+      password: ""
+    });
+  assert.equal(reactivateLegacy.status, 409);
+  assert.match(reactivateLegacy.body.message, /thành viên/i);
+  assert.equal((await Account.findById(legacyAccount.id)).status, "inactive");
+
+  const changeLegacyRole = await request(app)
+    .patch(`/api/v1/admin/setting/role/edit/${staffRole.id}`)
+    .set("Cookie", cookie)
+    .send({ name: staffRole.name, description: "", permissions: ["user-view"] });
+  assert.equal(changeLegacyRole.status, 409);
+  assert.match(changeLegacyRole.body.message, /thành viên/i);
+  assert.deepEqual((await Role.findById(staffRole.id)).permissions, []);
 });
