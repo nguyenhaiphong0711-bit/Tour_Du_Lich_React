@@ -941,7 +941,9 @@ export default function CustomerAccount({
                             {coupon.claimed
                               ? coupon.status === "expired"
                                 ? "Đã lưu · hết hạn"
-                                : coupon.status === "used"
+                                : coupon.status === "paused"
+                                  ? "Đã lưu · chương trình đang tạm dừng"
+                                  : coupon.status === "used"
                                   ? "Đã đạt giới hạn sử dụng của tài khoản"
                                   : "Đã lưu vào tài khoản"
                               : coupon.status === "sold_out"

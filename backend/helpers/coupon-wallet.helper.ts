@@ -114,7 +114,7 @@ module.exports.history = async customerId => {
       customerId: String(customerId),
       publicCouponId: { $in: couponIds }
     })
-      .select("code publicCouponId publicCouponReservationStatus total discount paymentStatus status createdAt")
+      .select("code publicCouponId publicCouponReservationStatus total discount paymentStatus status createdAt updatedAt")
       .sort({ createdAt: -1, _id: -1 })
       .limit(200)
       .lean()
@@ -132,12 +132,12 @@ module.exports.history = async customerId => {
 
   for(const order of orders) {
     const reservationStatus = order.publicCouponReservationStatus;
-    const statusByReservation = {
+    const statusByReservation: Record<string, [string, string]> = {
       reserved: ["reserved", "Đang giữ cho đơn chờ thanh toán"],
       used: ["used", "Đã sử dụng"],
       released: ["released", "Đã hoàn lượt sau khi đơn hủy/hết hạn"]
     };
-    const [type, status] = statusByReservation[reservationStatus] ||
+    const [type, status] = statusByReservation[String(reservationStatus)] ||
       ["updated", "Đơn đã cập nhật"];
     events.push({
       id: "order:" + String(order._id),
@@ -146,7 +146,7 @@ module.exports.history = async customerId => {
       orderCode: order.code || "",
       amount: Number(order.discount) || 0,
       status,
-      occurredAt: order.createdAt
+      occurredAt: order.updatedAt || order.createdAt
     });
   }
   return events

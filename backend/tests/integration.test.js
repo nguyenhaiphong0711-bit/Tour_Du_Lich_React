@@ -886,7 +886,7 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   });
   const otherCustomer = await Customer.create({
     email: "followup-other@example.com",
-    fullName: "Khách nhận thứ hai",
+    fullName: "=1+1",
     phone: "0900000005"
   });
   const otherCookie = "customer_token=" +
@@ -924,6 +924,8 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
     .send({ ...couponBody, usageLimit: 1 }).expect(409);
   await request(app).post("/admin/coupon/save").set("Cookie", cookie)
     .send({ ...couponBody, percent: 20 }).expect(409);
+  await request(app).post("/admin/coupon/save").set("Cookie", cookie)
+    .send({ ...couponBody, claimable: false }).expect(409);
 
   await request(app).post("/admin/coupon/save").set("Cookie", cookie)
     .send({ ...couponBody, claimOpen: false }).expect(200);
@@ -955,6 +957,24 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
     .set("Cookie", cookie).expect(200);
   assert.match(csv.headers["content-type"], /text\/csv/);
   assert.match(csv.text, /followup-other@example\.com/);
+
+  assert.match(csv.text, /"'=1\\+1"/);
+  await request(app).get("/admin/coupon/not-an-id/claims")
+    .set("Cookie", cookie).expect(400);
+  await request(app).get("/admin/coupon/000000000000000000000000/claims")
+    .set("Cookie", cookie).expect(404);
+  await request(app).get("/admin/coupon/" + coupon.id + "/claims?page=0")
+    .set("Cookie", cookie).expect(400);
+  const viewerRole = await Role.create({ name: "Voucher viewer", permissions: ["order-view"] });
+  const viewer = await Account.create({
+    fullName: "Người xem",
+    email: "voucher-viewer@example.com",
+    password: await bcrypt.hash("Viewer123!", 4),
+    status: "active",
+    role: viewerRole.id
+  });
+  await request(app).get("/admin/coupon/" + coupon.id + "/claims")
+    .set("Cookie", token(viewer)).expect(403);
 
   const couponHelper = require("../helpers/coupon.helper");
   for(const orderId of [firstOrder.id, secondOrder.id]) {

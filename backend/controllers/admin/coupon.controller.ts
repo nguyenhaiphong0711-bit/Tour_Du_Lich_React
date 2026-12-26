@@ -118,8 +118,9 @@ module.exports.claims = async (req: TourRequest, res: TourResponse) => {
   if(!/^[a-f0-9]{24}$/i.test(req.params.id)) {
     return res.status(400).json({ code: "error", message: "Mã voucher không hợp lệ." });
   }
-  const page = Number(req.query.page || 1);
-  const limit = Math.min(Number(req.query.limit || 50), 100);
+  const isCsv = req.query.format === "csv";
+  const page = isCsv ? 1 : Number(req.query.page || 1);
+  const limit = isCsv ? 10000 : Math.min(Number(req.query.limit || 50), 100);
   if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
     !Number.isSafeInteger(limit) || limit < 1) {
     return res.status(400).json({ code: "error", message: "Trang hoặc số dòng không hợp lệ." });
@@ -160,9 +161,12 @@ module.exports.claims = async (req: TourRequest, res: TourResponse) => {
   });
 
   if(req.query.format === "csv") {
-    const csvCell = input => {
+    const csvCell = (input: unknown) => {
       const value = String(input ?? "");
-      const safe = /^[=+\\-@\\t\\r]/.test(value) ? "'" + value : value;
+      const firstCharacter = value.charAt(0);
+      const unsafe = ["=", "+", "-", "@"].includes(firstCharacter) ||
+        value.charCodeAt(0) === 9 || value.charCodeAt(0) === 13;
+      const safe = unsafe ? "'" + value : value;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const rows = [
