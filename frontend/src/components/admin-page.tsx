@@ -425,7 +425,20 @@ export default function AdminPage({ path }: { path: string }) {
               />
             )}
             {resource === "coupon" && (
-              <CouponForm refresh={(message) => void load(message)} />
+              <CouponForm
+                refresh={(message) => void load(message)}
+                coupons={(data.couponList || []) as {
+                  id?: string;
+                  _id?: string;
+                  code: string;
+                  percent: number;
+                  usageLimit?: number;
+                  usedCount?: number;
+                  reservedCount?: number;
+                  expiresAt: string;
+                  status: string;
+                }[]}
+              />
             )}
             {isList && config && (
               <>

@@ -194,6 +194,7 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       }
       if(data.status === "cancel" && order.status !== "cancel") {
         await bookingHelper.release(order, session);
+        await require("../../helpers/coupon.helper").release(order, session);
         const assessment = refundPolicy.assess(order);
         if(assessment.refundAmount > 0) {
           const { Refund } = require("../../models/operations.model");
@@ -226,8 +227,10 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       const loyalty = require("../../helpers/loyalty.helper");
       if(order.status === "cancel") {
         await loyalty.release(order.id, session);
+        await require("../../helpers/coupon.helper").release(order, session);
       } else if(order.paymentStatus === "paid") {
         await loyalty.commit(order.id, session);
+        await require("../../helpers/coupon.helper").commit(order, session);
       }
       const operations = require("../../helpers/operations.helper");
       await operations.audit("order.updated", req.account.id, order.id, data.status, session);

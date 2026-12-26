@@ -106,10 +106,13 @@ module.exports.settle = async (provider, reference, amount, success, transaction
       }
       await order.save({ session });
       const loyalty = require("./loyalty.helper");
+      const couponHelper = require("./coupon.helper");
       if(order.status === "cancel") {
         await loyalty.release(order.id, session);
+        await couponHelper.release(order, session);
       } else if(order.paymentStatus === "paid") {
         await loyalty.commit(order.id, session);
+        await couponHelper.commit(order, session);
       }
       const operations = require("./operations.helper");
       await operations.audit("payment.settled", provider, order.id, payment.reference, session);

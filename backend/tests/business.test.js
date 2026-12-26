@@ -272,6 +272,102 @@ test("Mã voucher cá nhân không được tạo trong danh sách mã công kha
   }).expect(400);
 });
 
+test("Mã giảm giá giới hạn lượt, giữ chỗ khi đặt và trả lượt khi đơn hủy", async () => {
+  const saved = await request(app).post("/api/v1/admin/coupon/save").set("Cookie", cookie).send({
+    code: "LIMITED-ONE",
+    percent: 10,
+    minTotal: 0,
+    maxDiscount: 0,
+    usageLimit: 1,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  }).expect(200);
+  assert.equal(saved.body.code, "success");
+  const coupon = await Coupon.findOne({ code: "LIMITED-ONE" });
+  assert.equal(coupon.usageLimit, 1);
+  assert.equal(coupon.usedCount, 0);
+  assert.equal(coupon.reservedCount, 0);
+
+  const first = await booking.create(payload({ couponCode: coupon.code }));
+  assert.equal(first.discount, 100000);
+  assert.equal(first.publicCouponReservationStatus, "reserved");
+  let current = await Coupon.findById(coupon.id);
+  assert.equal(current.reservedCount, 1);
+  await assert.rejects(
+    () => booking.create(payload({ couponCode: coupon.code })),
+    /hết lượt/
+  );
+
+  const couponHelper = require("../helpers/coupon.helper");
+  await mongoose.connection.transaction(async session => {
+    const order = await Order.findById(first.id).session(session);
+    await couponHelper.release(order, session);
+  });
+  current = await Coupon.findById(coupon.id);
+  assert.equal(current.reservedCount, 0);
+  assert.equal((await Order.findById(first.id)).publicCouponReservationStatus, "released");
+
+  const second = await booking.create(payload({ couponCode: coupon.code }));
+  const paymentRecord = await Payment.create({
+    reference: "LIMITED-COUPON-PAYMENT",
+    orderId: second.id,
+    provider: "vnpay",
+    amount: second.total
+  });
+  const settled = await payment.settle(
+    "vnpay", paymentRecord.reference, second.total, true, "TX-LIMITED-COUPON"
+  );
+  assert.equal(settled.order.paymentStatus, "paid");
+  assert.equal((await Order.findById(second.id)).publicCouponReservationStatus, "used");
+  current = await Coupon.findById(coupon.id);
+  assert.equal(current.usedCount, 1);
+  assert.equal(current.reservedCount, 0);
+  await assert.rejects(
+    () => booking.create(payload({ couponCode: coupon.code })),
+    /hết lượt/
+  );
+});
+
+test("Hai đơn tranh lượt cuối của mã giảm giá chỉ có một đơn giữ được lượt", async () => {
+  await Coupon.create({
+    code: "RACE-ONE",
+    percent: 5,
+    minTotal: 0,
+    maxDiscount: 0,
+    usageLimit: 1,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+  const attempts = await Promise.allSettled([
+    booking.create(payload({ couponCode: "RACE-ONE" })),
+    booking.create(payload({ couponCode: "RACE-ONE" }))
+  ]);
+  assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(attempts.filter(result => result.status === "rejected").length, 1);
+  const coupon = await Coupon.findOne({ code: "RACE-ONE" });
+  assert.equal(coupon.usedCount, 0);
+  assert.equal(coupon.reservedCount, 1);
+});
+
+test("Mã giảm giá không giới hạn lượt khi admin đặt giới hạn bằng 0", async () => {
+  await request(app).post("/api/v1/admin/coupon/save").set("Cookie", cookie).send({
+    code: "NO-LIMIT",
+    percent: 5,
+    minTotal: 0,
+    maxDiscount: 0,
+    usageLimit: 0,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  }).expect(200);
+  const first = await booking.create(payload({ couponCode: "NO-LIMIT" }));
+  const second = await booking.create(payload({ couponCode: "NO-LIMIT" }));
+  assert.equal(first.publicCouponReservationStatus, "reserved");
+  assert.equal(second.publicCouponReservationStatus, "reserved");
+  const coupon = await Coupon.findOne({ code: "NO-LIMIT" });
+  assert.equal(coupon.usageLimit, 0);
+  assert.equal(coupon.reservedCount, 2);
+});
+
 test("Lịch sử phân trang chỉ trả đơn của khách đang đăng nhập", async () => {
   const owner = await login("pages@example.com");
   const customer = await Customer.findOne({ email: "pages@example.com" });

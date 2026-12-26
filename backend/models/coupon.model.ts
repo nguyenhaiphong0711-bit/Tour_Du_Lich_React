@@ -24,6 +24,21 @@ const schema = new mongoose.Schema({
     min: 0,
     default: 0
   },
+  usageLimit: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  usedCount: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  reservedCount: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
   expiresAt: {
     type: Date,
     required: true

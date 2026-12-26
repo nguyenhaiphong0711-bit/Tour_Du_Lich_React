@@ -1,0 +1,106 @@
+export {};
+const Coupon = require("../models/coupon.model");
+
+const normalizeCode = code => String(code || "").trim().toUpperCase();
+const calculateDiscount = (coupon, total) => {
+  const discount = Math.floor(total * coupon.percent / 100);
+  return Math.min(total, coupon.maxDiscount > 0 ? Math.min(discount, coupon.maxDiscount) : discount);
+};
+const isAvailable = coupon =>
+  !coupon.usageLimit || (Number(coupon.usedCount || 0) + Number(coupon.reservedCount || 0) < coupon.usageLimit);
+
+module.exports.discount = async (code, total, session) => {
+  if(!code) return 0;
+  let query = Coupon.findOne({
+    code: normalizeCode(code),
+    status: "active",
+    expiresAt: { $gt: new Date() }
+  });
+  if(session) query = query.session(session);
+  const coupon = await query;
+  if(!coupon || total < coupon.minTotal) {
+    throw new Error("Mã giảm giá không hợp lệ, đã hết hạn hoặc chưa đủ giá trị đơn tối thiểu.");
+  }
+  if(!isAvailable(coupon)) {
+    throw new Error("Mã giảm giá đã hết lượt sử dụng.");
+  }
+  return calculateDiscount(coupon, total);
+};
+
+module.exports.reserve = async (code, total, session) => {
+  if(!code) return null;
+  const coupon = await Coupon.findOne({
+    code: normalizeCode(code),
+    status: "active",
+    expiresAt: { $gt: new Date() }
+  }).session(session);
+  if(!coupon || total < coupon.minTotal) {
+    throw new Error("Mã giảm giá không hợp lệ, đã hết hạn hoặc chưa đủ giá trị đơn tối thiểu.");
+  }
+  const reserved = await Coupon.findOneAndUpdate({
+    _id: coupon._id,
+    status: "active",
+    expiresAt: { $gt: new Date() },
+    minTotal: { $lte: total },
+    $expr: {
+      $or: [
+        { $eq: [{ $ifNull: ["$usageLimit", 0] }, 0] },
+        {
+          $lt: [
+            {
+              $add: [
+                { $ifNull: ["$usedCount", 0] },
+                { $ifNull: ["$reservedCount", 0] }
+              ]
+            },
+            "$usageLimit"
+          ]
+        }
+      ]
+    }
+  }, {
+    $inc: { reservedCount: 1 }
+  }, {
+    new: true,
+    session
+  });
+  if(!reserved) {
+    throw new Error("Mã giảm giá vừa hết lượt sử dụng. Vui lòng chọn mã khác.");
+  }
+  return {
+    coupon: reserved,
+    amount: calculateDiscount(reserved, total)
+  };
+};
+
+module.exports.commit = async (order, session) => {
+  if(!order?.publicCouponId || order.publicCouponReservationStatus !== "reserved") return false;
+  const result = await Coupon.updateOne({
+    _id: order.publicCouponId,
+    reservedCount: { $gt: 0 }
+  }, {
+    $inc: { reservedCount: -1, usedCount: 1 }
+  }, { session });
+  if(result.modifiedCount !== 1) {
+    throw new Error("Không thể xác nhận lượt sử dụng mã giảm giá.");
+  }
+  order.publicCouponReservationStatus = "used";
+  await order.save({ session });
+  return true;
+};
+
+module.exports.release = async (order, session) => {
+  if(!order?.publicCouponId || order.publicCouponReservationStatus !== "reserved") return false;
+  const result = await Coupon.updateOne({
+    _id: order.publicCouponId,
+    reservedCount: { $gt: 0 }
+  }, {
+    $inc: { reservedCount: -1 }
+  }, { session });
+  if(result.modifiedCount !== 1) {
+    throw new Error("Không thể trả lại lượt sử dụng mã giảm giá.");
+  }
+  order.publicCouponReservationStatus = "released";
+  await order.save({ session });
+  return true;
+};

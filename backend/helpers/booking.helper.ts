@@ -87,7 +87,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     if(personal && !voucher) {
       throw new Error("Không tìm thấy voucher cá nhân.");
     }
-    const discount = voucher ? voucher.amount : await couponHelper.discount(value.couponCode, subTotal, session);
+    const campaignCoupon = voucher ? null : await couponHelper.reserve(value.couponCode, subTotal, session);
+    const discount = voucher ? voucher.amount : campaignCoupon?.amount || 0;
     if(discount >= subTotal && ["vnpay", "zalopay"].includes(value.paymentMethod)) {
       throw new Error("Đơn miễn phí vui lòng chọn thanh toán tiền mặt.");
     }
@@ -119,6 +120,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
       discount,
       total: subTotal - discount,
       couponCode: value.couponCode?.toUpperCase(),
+      publicCouponId: campaignCoupon?.coupon.id || "",
+      publicCouponReservationStatus: campaignCoupon ? "reserved" : "",
       reservationExpiresAt: ["vnpay", "zalopay"].includes(value.paymentMethod) ?
         new Date(Date.now() + 30 * 60 * 1000) : undefined
     }], {
@@ -195,6 +198,7 @@ module.exports.releaseExpired = async () => {
         session
       });
       await require("./loyalty.helper").release(order.id, session);
+      await couponHelper.release(order, session);
     });
   }
 };

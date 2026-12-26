@@ -2,10 +2,24 @@
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 
+type CouponSummary = {
+  id?: string;
+  _id?: string;
+  code: string;
+  percent: number;
+  usageLimit?: number;
+  usedCount?: number;
+  reservedCount?: number;
+  expiresAt: string;
+  status: string;
+};
+
 export default function CouponForm({
-  refresh
+  refresh,
+  coupons = []
 }: {
   refresh: (message?: string) => void;
+  coupons?: CouponSummary[];
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,6 +35,7 @@ export default function CouponForm({
           percent: Number(form.get("percent")),
           minTotal: Number(form.get("minTotal")),
           maxDiscount: Number(form.get("maxDiscount")),
+          usageLimit: Number(form.get("usageLimit")),
           expiresAt: form.get("expiresAt"),
           status: form.get("status")
         })
@@ -102,6 +117,26 @@ export default function CouponForm({
         <div className="inner-group">
           <label
             className="inner-label"
+            htmlFor="coupon-usage-limit"
+          >
+            Số lượt sử dụng tối đa (0 = không giới hạn)
+          </label>
+          <input
+            id="coupon-usage-limit"
+            name="usageLimit"
+            type="number"
+            min="0"
+            max="10000000"
+            defaultValue="0"
+            required
+          />
+          <p className="field-hint">
+            Lượt đang giữ cho đơn chờ thanh toán cũng được tính vào giới hạn.
+          </p>
+        </div>
+        <div className="inner-group">
+          <label
+            className="inner-label"
             htmlFor="coupon-expiry"
           >
             Hết hạn
@@ -133,6 +168,48 @@ export default function CouponForm({
         </div>
         {message && <p role="status">{message}</p>}
       </form>
+
+      <section className="table-2" style={{ marginTop: "24px" }}>
+        <h2 className="box-title">Mã đang phát hành</h2>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Mức giảm</th>
+                <th>Lượt đã dùng</th>
+                <th>Đang giữ</th>
+                <th>Giới hạn</th>
+                <th>Hết hạn</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coupons.map((coupon) => (
+                <tr key={coupon.id || coupon._id || coupon.code}>
+                  <td>{coupon.code}</td>
+                  <td>{coupon.percent}%</td>
+                  <td>{coupon.usedCount || 0}</td>
+                  <td>{coupon.reservedCount || 0}</td>
+                  <td>{coupon.usageLimit ? coupon.usageLimit : "Không giới hạn"}</td>
+                  <td>{new Date(coupon.expiresAt).toLocaleDateString("vi-VN")}</td>
+                  <td>{coupon.status === "active" ? "Đang hoạt động" : "Tạm dừng"}</td>
+                </tr>
+              ))}
+              {coupons.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="empty-cell"
+                  >
+                    Chưa có mã giảm giá.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   );
 }

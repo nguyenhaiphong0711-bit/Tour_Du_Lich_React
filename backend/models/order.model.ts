@@ -85,6 +85,12 @@ const schema = new mongoose.Schema({
     min: 0
   },
   couponCode: String,
+  publicCouponId: String,
+  publicCouponReservationStatus: {
+    type: String,
+    enum: ["", "reserved", "used", "released"],
+    default: ""
+  },
   paymentPlan: { type: String, enum: ["full", "deposit"], default: "full" },
   paidAmount: { type: Number, min: 0, default: 0 },
   rewardPointsPerVnd: { type: Number, min: 0 },
