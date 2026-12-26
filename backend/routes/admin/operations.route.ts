@@ -71,7 +71,14 @@ router.get("/customer/:phone", async (req, res) => {
     }))
   }));
   reply(res, {
-    profile,
+    profile: profile ? {
+      phone: profile.phone,
+      name: profile.name || "",
+      preferences: profile.preferences || "",
+      notes: profile.notes || "",
+      followUpAt: profile.followUpAt || null,
+      followUpStatus: profile.followUpStatus || "none"
+    } : null,
     orders: orderDtos,
     orderCount: total,
     page,
