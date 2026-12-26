@@ -316,7 +316,7 @@ router.get("/calendar", async (req, res) => {
     }
     partnerIds = await partnerIdsForAccounts(accountIds);
   }
-  const query = { deleted: false, serviceDate: { $gte: from, $lt: to } };
+  const query: any = { deleted: false, serviceDate: { $gte: from, $lt: to } };
   if(!manager(req)) {
     query.$or = [
       { accountId: { $in: accountIds } },
@@ -332,9 +332,9 @@ router.get("/calendar", async (req, res) => {
     Partner.find({ _id: { $in: rowPartnerIds } }).select("name accountId").lean(),
     Account.find({ _id: { $in: rowAccountIds } }).select("fullName").lean()
   ]);
-  const tourById = new Map(tours.map(item => [String(item._id), item.name]));
-  const partnerById = new Map(partners.map(item => [String(item._id), item]));
-  const accountById = new Map(accounts.map(item => [String(item._id), item.fullName]));
+  const tourById = new Map<string, string>(tours.map(item => [String(item._id), item.name]));
+  const partnerById = new Map<string, any>(partners.map(item => [String(item._id), item]));
+  const accountById = new Map<string, string>(accounts.map(item => [String(item._id), item.fullName]));
   const assignments = rows.map(item => {
     const partner = partnerById.get(String(item.partnerId || ""));
     const assigneeName = item.accountId
