@@ -958,7 +958,7 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   assert.match(csv.headers["content-type"], /text\/csv/);
   assert.match(csv.text, /followup-other@example\.com/);
 
-  assert.match(csv.text, /"'=1\\+1"/);
+  assert.ok(csv.text.includes("'=1+1"));
   await request(app).get("/admin/coupon/not-an-id/claims")
     .set("Cookie", cookie).expect(400);
   await request(app).get("/admin/coupon/000000000000000000000000/claims")

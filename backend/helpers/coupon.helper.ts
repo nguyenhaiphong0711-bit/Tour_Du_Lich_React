@@ -187,7 +187,7 @@ module.exports.reserve = async (code, total, session, customerId) => {
     throw new Error("Mã giảm giá không hợp lệ, đã hết hạn, hết lượt hoặc chưa đủ giá trị đơn tối thiểu.");
   }
 
-  if(coupon.claimable) {
+  if(await requiresClaim(coupon, session)) {
     if(!customerId) {
       throw new Error("Vui lòng đăng nhập và lưu voucher vào tài khoản trước khi dùng.");
     }
