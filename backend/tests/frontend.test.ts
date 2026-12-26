@@ -720,6 +720,17 @@ try {
   await phonePage.getByRole("heading", { name: "Lịch sử voucher", exact: true }).waitFor();
   await phonePage.getByText("Đã lưu vào tài khoản", { exact: true }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
+  const campaignRow = phonePage.getByRole("row").filter({ hasText: "BROWSER-CLAIM" });
+  await campaignRow.getByRole("button", { name: "Chỉnh sửa", exact: true }).click();
+  await phonePage.getByLabel("Mở nhận mới (chỉ áp dụng voucher chiến dịch)", { exact: true }).uncheck();
+  await Promise.all([
+    phonePage.waitForResponse(response => response.url().endsWith("/admin/coupon/save") && response.request().method() === "POST"),
+    phonePage.getByRole("button", { name: "Lưu thay đổi", exact: true }).click()
+  ]);
+  await phonePage.getByRole("status").filter({ hasText: "Đã lưu mã giảm giá." }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
   await phonePage.getByRole("button", { name: "Xem khách đã nhận", exact: true }).click();
   await phonePage.getByRole("cell", { name: "customer-browser@example.com", exact: true }).waitFor();
   const csvDownload = await Promise.all([

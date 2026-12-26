@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 
 type ClaimReportItem = {
@@ -25,6 +25,8 @@ type CouponSummary = {
   _id?: string;
   code: string;
   percent: number;
+  minTotal?: number;
+  maxDiscount?: number;
   usageLimit?: number;
   perCustomerLimit?: number;
   claimable?: boolean;
@@ -49,6 +51,8 @@ export default function CouponForm({
   const [expandedCoupon, setExpandedCoupon] = useState("");
   const [claimReport, setClaimReport] = useState<ClaimReport | null>(null);
   const [claimsLoading, setClaimsLoading] = useState(false);
+  const [editingCode, setEditingCode] = useState("");
+  const formRef = useRef<HTMLFormElement | null>(null);
   const loadClaims = async (couponId: string, page = 1) => {
     setClaimsLoading(true);
     try {
@@ -101,6 +105,42 @@ export default function CouponForm({
       );
     }
   };
+  const editCoupon = (coupon: CouponSummary) => {
+    const editForm = formRef.current;
+    if (!editForm) return;
+    const setValue = (name: string, value: string) => {
+      const field = editForm.elements.namedItem(name);
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLSelectElement
+      ) {
+        field.value = value;
+      }
+    };
+    setValue("code", coupon.code);
+    setValue("percent", String(coupon.percent));
+    setValue("minTotal", String(coupon.minTotal || 0));
+    setValue("maxDiscount", String(coupon.maxDiscount || 0));
+    setValue("usageLimit", String(coupon.usageLimit || 0));
+    setValue("perCustomerLimit", String(coupon.perCustomerLimit || 0));
+    setValue("claimLimit", String(coupon.claimLimit || 0));
+    setValue("status", coupon.status);
+    const expiresAt = new Date(coupon.expiresAt);
+    const localExpiry = new Date(
+      expiresAt.getTime() - expiresAt.getTimezoneOffset() * 60000
+    )
+      .toISOString()
+      .slice(0, 16);
+    setValue("expiresAt", localExpiry);
+    const claimable = editForm.elements.namedItem("claimable");
+    const claimOpen = editForm.elements.namedItem("claimOpen");
+    if (claimable instanceof HTMLInputElement)
+      claimable.checked = Boolean(coupon.claimable);
+    if (claimOpen instanceof HTMLInputElement)
+      claimOpen.checked = coupon.claimOpen !== false;
+    setEditingCode(coupon.code);
+    editForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -123,6 +163,8 @@ export default function CouponForm({
         })
       });
       setMessage(result.message || "Đã lưu.");
+      formRef.current?.reset();
+      setEditingCode("");
       refresh(result.message || "Đã lưu mã giảm giá.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không thể lưu mã.");
@@ -132,7 +174,10 @@ export default function CouponForm({
   };
   return (
     <section className="section-8">
-      <form onSubmit={submit}>
+      <form
+        ref={formRef}
+        onSubmit={submit}
+      >
         <div className="inner-group">
           <label
             className="inner-label"
@@ -146,6 +191,7 @@ export default function CouponForm({
             pattern="[A-Za-z0-9_-]{3,40}"
             placeholder="VD: HEMOI"
             required
+            readOnly={Boolean(editingCode)}
           />
         </div>
         <div className="inner-group">
@@ -296,7 +342,21 @@ export default function CouponForm({
           </select>
         </div>
         <div className="inner-button inner-two-col">
-          <button disabled={busy}>Lưu mã giảm giá</button>
+          <button disabled={busy}>
+            {editingCode ? "Lưu thay đổi" : "Tạo mã giảm giá"}
+          </button>
+          {editingCode && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                formRef.current?.reset();
+                setEditingCode("");
+              }}
+            >
+              Hủy chỉnh sửa
+            </button>
+          )}
         </div>
         {message && <p role="status">{message}</p>}
       </form>
@@ -354,6 +414,21 @@ export default function CouponForm({
                       {coupon.status === "active"
                         ? "Đang hoạt động"
                         : "Tạm dừng"}
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "8px",
+                          marginTop: "8px",
+                          flexWrap: "wrap"
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => editCoupon(coupon)}
+                        >
+                          Chỉnh sửa
+                        </button>
+                      </div>
                       {coupon.claimable && (coupon.id || coupon._id) && (
                         <div
                           style={{
