@@ -19,14 +19,16 @@ type Team = {
 type Account = TeamMember;
 type Tour = { id: string; name: string };
 type Partner = { id: string; name: string };
+type StaffAccount = { id: string; fullName: string; email: string; positionCompany?: string };
 type Departure = { id: string; tourId: string; departureDate: string };
 type Assignment = {
   id: string;
   tourId: string;
   tourName: string;
   departureId: string;
+  accountId: string;
   partnerId: string;
-  partnerName: string;
+  assigneeName: string;
   service: string;
   serviceDate: string;
   status: "pending" | "confirmed" | "cancelled";
@@ -41,7 +43,7 @@ type TeamDraft = {
 type AssignmentDraft = {
   tourId: string;
   departureId: string;
-  partnerId: string;
+  assignee: string;
   service: string;
   serviceDate: string;
   status: "pending" | "confirmed" | "cancelled";
@@ -61,7 +63,7 @@ const emptyTeam = (): TeamDraft => ({
 const emptyAssignment = (): AssignmentDraft => ({
   tourId: "",
   departureId: "",
-  partnerId: "",
+  assignee: "",
   service: "",
   serviceDate: today(),
   status: "pending",
@@ -89,6 +91,7 @@ export default function OperationsCalendar({
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [partners, setPartners] = useState<Partner[]>([]);
+  const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>([]);
   const [departures, setDepartures] = useState<Departure[]>([]);
   const [filterStatus, setFilterStatus] = useState("active");
   const [query, setQuery] = useState("");
@@ -124,12 +127,14 @@ export default function OperationsCalendar({
         canEdit ? api<{
           tours: Tour[];
           partners: Partner[];
+          accounts: StaffAccount[];
           departures: Departure[];
         }>("/admin/schedule/catalogs") : Promise.resolve({ data: undefined })
       ]);
       setTeams(teamResult.data?.teams || []);
       setTours(catalogResult.data?.tours || []);
       setPartners(catalogResult.data?.partners || []);
+      setStaffAccounts(catalogResult.data?.accounts || []);
       setDepartures(catalogResult.data?.departures || []);
       if (isManager) {
         const accountResult = await api<{ accounts: Account[] }>("/admin/schedule/accounts");
@@ -204,7 +209,11 @@ export default function OperationsCalendar({
           (editingAssignmentId ? "/" + editingAssignmentId : ""),
         {
           method: editingAssignmentId ? "PATCH" : "POST",
-          body: JSON.stringify(assignmentDraft)
+          body: JSON.stringify({
+            ...assignmentDraft,
+            accountId: assignmentDraft.assignee.startsWith("account:") ? assignmentDraft.assignee.slice(8) : "",
+            partnerId: assignmentDraft.assignee.startsWith("partner:") ? assignmentDraft.assignee.slice(8) : ""
+          })
         }
       );
       setAssignmentDraft(emptyAssignment());
@@ -223,7 +232,7 @@ export default function OperationsCalendar({
     setAssignmentDraft({
       tourId: item.tourId,
       departureId: item.departureId || "",
-      partnerId: item.partnerId,
+      assignee: item.accountId ? "account:" + item.accountId : "partner:" + item.partnerId,
       service: item.service,
       serviceDate: item.serviceDate.slice(0, 10),
       status: item.status,
@@ -395,11 +404,16 @@ export default function OperationsCalendar({
               Nhân viên/đối tác được phân công
               <select
                 required
-                value={assignmentDraft.partnerId}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, partnerId: event.target.value })}
+                value={assignmentDraft.assignee}
+                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, assignee: event.target.value })}
               >
                 <option value="">Chọn nhân viên</option>
-                {partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.name}</option>)}
+                <optgroup label="Nhân viên">
+                  {staffAccounts.map((account) => <option key={account.id} value={"account:" + account.id}>{account.fullName} · {account.positionCompany || account.email}</option>)}
+                </optgroup>
+                <optgroup label="Đối tác dịch vụ">
+                  {partners.map((partner) => <option key={partner.id} value={"partner:" + partner.id}>{partner.name}</option>)}
+                </optgroup>
               </select>
             </label>
             <label>
@@ -503,7 +517,7 @@ export default function OperationsCalendar({
               <article className="calendar-assignment-row" key={item.id}>
                 <div className="calendar-assignment-main">
                   <strong>{item.tourName}</strong>
-                  <span>{item.partnerName} · {item.service}</span>
+                  <span>{item.assigneeName} · {item.service}</span>
                   <small>{item.serviceDate.slice(0, 10)} · {statusLabels[item.status]}</small>
                   {item.notes && <p>{item.notes}</p>}
                 </div>
