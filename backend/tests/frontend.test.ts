@@ -717,6 +717,17 @@ try {
   await phonePage.getByRole("heading", { name: "Voucher chiến dịch", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu voucher BROWSER-CLAIM" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Lịch sử voucher", exact: true }).waitFor();
+  await phonePage.getByText("Đã lưu vào tài khoản", { exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/coupon/list");
+  await phonePage.getByRole("button", { name: "Xem khách đã nhận", exact: true }).click();
+  await phonePage.getByRole("cell", { name: "customer-browser@example.com", exact: true }).waitFor();
+  const csvDownload = await Promise.all([
+    phonePage.waitForEvent("download"),
+    phonePage.getByRole("button", { name: "Xuất CSV", exact: true }).click()
+  ]).then(([download]) => download);
+  assert.equal(csvDownload.suggestedFilename(), "voucher-BROWSER-CLAIM-khach-nhan.csv");
+  console.log("PASS: Ví khách hiển thị lịch sử; admin mở báo cáo người nhận và tải CSV.");
   await phonePage.evaluate(
     ({ tourId, locationFrom }) =>
       localStorage.setItem(
