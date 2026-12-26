@@ -169,7 +169,7 @@ module.exports.reserve = async (code, total, session, customerId) => {
 
   if(customerId) {
     const filter = customerUsageFilter(coupon.id, customerId);
-    let usageFilter = filter;
+    let usageFilter: any = filter;
     if(perCustomerLimit > 0) {
       usageFilter = {
         ...filter,
