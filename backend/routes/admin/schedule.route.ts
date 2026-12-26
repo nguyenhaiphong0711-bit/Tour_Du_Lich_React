@@ -162,16 +162,16 @@ const validateAssignment = async (req, currentId = "") => {
   }
   if(!manager(req)) {
     const team = await teamForLeader(req.account.id);
-    if(!team) throw new Error("Tài khoản chưa được gán làm đội trưởng.", 403);
+    if(!team) const error = new Error("Tài khoản chưa được gán làm đội trưởng."); error.status = 403; throw error;
     const accountIds = [team.leaderAccountId, ...(team.memberAccountIds || [])];
     const allowedPartners = await partnerIdsForAccounts(accountIds);
     if(!allowedPartners.includes(String(value.partnerId))) {
-      throw new Error("Đội trưởng chỉ được phân công nhân viên thuộc đội mình.", 403);
+      const error = new Error("Đội trưởng chỉ được phân công nhân viên thuộc đội mình."); error.status = 403; throw error;
     }
     if(currentId) {
       const existing = await Assignment.findOne({ _id: currentId, deleted: false });
       if(!existing || !allowedPartners.includes(String(existing.partnerId))) {
-        throw new Error("Phân công không thuộc đội của bạn.", 403);
+        const error = new Error("Phân công không thuộc đội của bạn."); error.status = 403; throw error;
       }
     }
   }
@@ -220,6 +220,28 @@ router.delete("/assignments/:id", async (req, res) => {
   await assignment.save();
   await operations.audit("assignment.deleted", req.account.id, assignment.id);
   return ok(res);
+});
+
+router.get("/catalogs", async (req, res) => {
+  const [tours, partners, departures] = await Promise.all([
+    Tour.find({ deleted: false }).select("name").sort({ name: 1 }).lean(),
+    Partner.find({ deleted: false, status: "active" }).select("name accountId").sort({ name: 1 }).lean(),
+    Departure.find({}).select("tourId departureDate").sort({ departureDate: 1 }).limit(2000).lean()
+  ]);
+  let allowedPartners = partners;
+  if(!manager(req)) {
+    const team = await teamForLeader(req.account.id);
+    if(!team) return fail(res, "Tài khoản chưa được gán làm đội trưởng.", 403);
+    const ids = [team.leaderAccountId, ...(team.memberAccountIds || [])];
+    allowedPartners = partners.filter(item => ids.includes(item.accountId));
+  }
+  ok(res, {
+    tours: tours.map(item => ({ id: String(item._id), name: item.name })),
+    partners: allowedPartners.map(item => ({ id: String(item._id), name: item.name })),
+    departures: departures.map(item => ({
+      id: String(item._id), tourId: item.tourId, departureDate: item.departureDate
+    }))
+  });
 });
 
 router.get("/calendar", async (req, res) => {
