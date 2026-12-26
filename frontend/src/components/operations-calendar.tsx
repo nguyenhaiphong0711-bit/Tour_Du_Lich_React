@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { api } from "@/lib/api-client";
 
 type TeamMember = {
@@ -19,7 +25,12 @@ type Team = {
 type Account = TeamMember;
 type Tour = { id: string; name: string };
 type Partner = { id: string; name: string };
-type StaffAccount = { id: string; fullName: string; email: string; positionCompany?: string };
+type StaffAccount = {
+  id: string;
+  fullName: string;
+  email: string;
+  positionCompany?: string;
+};
 type Departure = { id: string; tourId: string; departureDate: string };
 type Assignment = {
   id: string;
@@ -58,7 +69,7 @@ const emptyTeam = (): TeamDraft => ({
   name: "",
   leaderAccountId: "",
   memberAccountIds: [],
-  status: "active"
+  status: "active",
 });
 const emptyAssignment = (): AssignmentDraft => ({
   tourId: "",
@@ -67,16 +78,16 @@ const emptyAssignment = (): AssignmentDraft => ({
   service: "",
   serviceDate: today(),
   status: "pending",
-  notes: ""
+  notes: "",
 });
 const statusLabels: Record<Assignment["status"], string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
-  cancelled: "Đã hủy"
+  cancelled: "Đã hủy",
 };
 
 export default function OperationsCalendar({
-  permissions
+  permissions,
 }: {
   permissions: string[];
 }) {
@@ -114,7 +125,11 @@ export default function OperationsCalendar({
       }>("/admin/schedule/calendar?month=" + month);
       setAssignments(result.data?.assignments || []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được lịch điều hành.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được lịch điều hành.",
+      );
     } finally {
       setLoading(false);
     }
@@ -124,12 +139,14 @@ export default function OperationsCalendar({
     try {
       const [teamResult, catalogResult] = await Promise.all([
         api<{ teams: Team[] }>("/admin/schedule/teams"),
-        canEdit ? api<{
-          tours: Tour[];
-          partners: Partner[];
-          accounts: StaffAccount[];
-          departures: Departure[];
-        }>("/admin/schedule/catalogs") : Promise.resolve({ data: undefined })
+        canEdit
+          ? api<{
+              tours: Tour[];
+              partners: Partner[];
+              accounts: StaffAccount[];
+              departures: Departure[];
+            }>("/admin/schedule/catalogs")
+          : Promise.resolve({ data: undefined }),
       ]);
       setTeams(teamResult.data?.teams || []);
       setTours(catalogResult.data?.tours || []);
@@ -137,11 +154,17 @@ export default function OperationsCalendar({
       setStaffAccounts(catalogResult.data?.accounts || []);
       setDepartures(catalogResult.data?.departures || []);
       if (isManager) {
-        const accountResult = await api<{ accounts: Account[] }>("/admin/schedule/accounts");
+        const accountResult = await api<{ accounts: Account[] }>(
+          "/admin/schedule/accounts",
+        );
         setAccounts(accountResult.data?.accounts || []);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được danh sách đội.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được danh sách đội.",
+      );
     }
   }, [canEdit, isManager]);
 
@@ -155,7 +178,9 @@ export default function OperationsCalendar({
 
   const moveMonth = (amount: number) => {
     const [year, value] = month.split("-").map(Number);
-    setMonth(new Date(Date.UTC(year, value - 1 + amount, 1)).toISOString().slice(0, 7));
+    setMonth(
+      new Date(Date.UTC(year, value - 1 + amount, 1)).toISOString().slice(0, 7),
+    );
   };
 
   const filtered = useMemo(() => {
@@ -168,7 +193,7 @@ export default function OperationsCalendar({
       const textMatches =
         !term ||
         [item.tourName, item.partnerName, item.service].some((value) =>
-          value.toLocaleLowerCase("vi").includes(term)
+          value.toLocaleLowerCase("vi").includes(term),
         );
       return statusMatches && textMatches;
     });
@@ -184,8 +209,8 @@ export default function OperationsCalendar({
         "/admin/schedule/teams" + (editingTeamId ? "/" + editingTeamId : ""),
         {
           method: editingTeamId ? "PATCH" : "POST",
-          body: JSON.stringify(teamDraft)
-        }
+          body: JSON.stringify(teamDraft),
+        },
       );
       setTeamDraft(emptyTeam());
       setEditingTeamId("");
@@ -211,17 +236,23 @@ export default function OperationsCalendar({
           method: editingAssignmentId ? "PATCH" : "POST",
           body: JSON.stringify({
             ...assignmentDraft,
-            accountId: assignmentDraft.assignee.startsWith("account:") ? assignmentDraft.assignee.slice(8) : "",
-            partnerId: assignmentDraft.assignee.startsWith("partner:") ? assignmentDraft.assignee.slice(8) : ""
-          })
-        }
+            accountId: assignmentDraft.assignee.startsWith("account:")
+              ? assignmentDraft.assignee.slice(8)
+              : "",
+            partnerId: assignmentDraft.assignee.startsWith("partner:")
+              ? assignmentDraft.assignee.slice(8)
+              : "",
+          }),
+        },
       );
       setAssignmentDraft(emptyAssignment());
       setEditingAssignmentId("");
       await loadCalendar();
       setNotice("Đã lưu phân công.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không lưu được phân công.");
+      setError(
+        cause instanceof Error ? cause.message : "Không lưu được phân công.",
+      );
     } finally {
       setBusy(false);
     }
@@ -232,11 +263,13 @@ export default function OperationsCalendar({
     setAssignmentDraft({
       tourId: item.tourId,
       departureId: item.departureId || "",
-      assignee: item.accountId ? "account:" + item.accountId : "partner:" + item.partnerId,
+      assignee: item.accountId
+        ? "account:" + item.accountId
+        : "partner:" + item.partnerId,
       service: item.service,
       serviceDate: item.serviceDate.slice(0, 10),
       status: item.status,
-      notes: item.notes || ""
+      notes: item.notes || "",
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -250,7 +283,9 @@ export default function OperationsCalendar({
       await loadCalendar();
       setNotice("Đã xóa phân công.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không xóa được phân công.");
+      setError(
+        cause instanceof Error ? cause.message : "Không xóa được phân công.",
+      );
     } finally {
       setBusy(false);
     }
@@ -262,7 +297,7 @@ export default function OperationsCalendar({
       name: team.name,
       leaderAccountId: team.leader?.id || "",
       memberAccountIds: team.members.map((item) => item.id),
-      status: team.status
+      status: team.status,
     });
   };
 
@@ -277,8 +312,16 @@ export default function OperationsCalendar({
 
   return (
     <div className="business-page operations-calendar">
-      {error && <p role="alert" className="error">{error}</p>}
-      {notice && <p role="status" className="success">{notice}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="success">
+          {notice}
+        </p>
+      )}
 
       {isManager && (
         <section className="panel workflow-panel calendar-team-panel">
@@ -289,7 +332,10 @@ export default function OperationsCalendar({
               <p>Quản lý tạo đội, chọn đội trưởng và xếp nhân viên vào đội.</p>
             </div>
           </div>
-          <form className="business-form" onSubmit={(event) => void saveTeam(event)}>
+          <form
+            className="business-form"
+            onSubmit={(event) => void saveTeam(event)}
+          >
             <label>
               Tên đội
               <input
@@ -297,7 +343,9 @@ export default function OperationsCalendar({
                 minLength={2}
                 maxLength={100}
                 value={teamDraft.name}
-                onChange={(event) => setTeamDraft({ ...teamDraft, name: event.target.value })}
+                onChange={(event) =>
+                  setTeamDraft({ ...teamDraft, name: event.target.value })
+                }
               />
             </label>
             <label>
@@ -305,11 +353,19 @@ export default function OperationsCalendar({
               <select
                 required
                 value={teamDraft.leaderAccountId}
-                onChange={(event) => setTeamDraft({ ...teamDraft, leaderAccountId: event.target.value })}
+                onChange={(event) =>
+                  setTeamDraft({
+                    ...teamDraft,
+                    leaderAccountId: event.target.value,
+                  })
+                }
               >
                 <option value="">Chọn đội trưởng</option>
                 {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.fullName} · {account.positionCompany || account.email}</option>
+                  <option key={account.id} value={account.id}>
+                    {account.fullName} ·{" "}
+                    {account.positionCompany || account.email}
+                  </option>
                 ))}
               </select>
             </label>
@@ -317,7 +373,12 @@ export default function OperationsCalendar({
               Trạng thái đội
               <select
                 value={teamDraft.status}
-                onChange={(event) => setTeamDraft({ ...teamDraft, status: event.target.value as TeamDraft["status"] })}
+                onChange={(event) =>
+                  setTeamDraft({
+                    ...teamDraft,
+                    status: event.target.value as TeamDraft["status"],
+                  })
+                }
               >
                 <option value="active">Đang hoạt động</option>
                 <option value="inactive">Tạm dừng</option>
@@ -330,37 +391,62 @@ export default function OperationsCalendar({
                   <input
                     type="checkbox"
                     checked={teamDraft.memberAccountIds.includes(account.id)}
-                    onChange={(event) => setTeamDraft({
-                      ...teamDraft,
-                      memberAccountIds: event.target.checked
-                        ? [...teamDraft.memberAccountIds, account.id]
-                        : teamDraft.memberAccountIds.filter((id) => id !== account.id)
-                    })}
+                    onChange={(event) =>
+                      setTeamDraft({
+                        ...teamDraft,
+                        memberAccountIds: event.target.checked
+                          ? [...teamDraft.memberAccountIds, account.id]
+                          : teamDraft.memberAccountIds.filter(
+                              (id) => id !== account.id,
+                            ),
+                      })
+                    }
                   />
-                  <span>{account.fullName} · {account.positionCompany || account.email}</span>
+                  <span>
+                    {account.fullName} ·{" "}
+                    {account.positionCompany || account.email}
+                  </span>
                 </label>
               ))}
             </fieldset>
             <div className="calendar-form-actions">
-              <button disabled={busy}>{editingTeamId ? "Cập nhật đội" : "Tạo đội"}</button>
+              <button disabled={busy}>
+                {editingTeamId ? "Cập nhật đội" : "Tạo đội"}
+              </button>
               {editingTeamId && (
-                <button type="button" onClick={() => { setEditingTeamId(""); setTeamDraft(emptyTeam()); }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTeamId("");
+                    setTeamDraft(emptyTeam());
+                  }}
+                >
                   Hủy sửa
                 </button>
               )}
             </div>
           </form>
           <div className="calendar-team-list">
-            {!teams.length && <p className="calendar-empty">Chưa có đội nào được tạo.</p>}
+            {!teams.length && (
+              <p className="calendar-empty">Chưa có đội nào được tạo.</p>
+            )}
             {teams.map((team) => (
               <article className="business-row" key={team.id}>
                 <div className="calendar-team-summary">
                   <strong>{team.name}</strong>
-                  <span>{team.status === "active" ? "Đang hoạt động" : "Tạm dừng"}</span>
+                  <span>
+                    {team.status === "active" ? "Đang hoạt động" : "Tạm dừng"}
+                  </span>
                 </div>
                 <p>Đội trưởng: {team.leader?.fullName || "Chưa chọn"}</p>
-                <p>Nhân viên: {team.members.map((item) => item.fullName).join(", ") || "Chưa xếp nhân viên"}</p>
-                <button type="button" onClick={() => editTeam(team)}>Sửa đội</button>
+                <p>
+                  Nhân viên:{" "}
+                  {team.members.map((item) => item.fullName).join(", ") ||
+                    "Chưa xếp nhân viên"}
+                </p>
+                <button type="button" onClick={() => editTeam(team)}>
+                  Sửa đội
+                </button>
               </article>
             ))}
           </div>
@@ -370,13 +456,23 @@ export default function OperationsCalendar({
       {!isManager && (
         <section className="panel workflow-panel calendar-team-summary-panel">
           <span className="calendar-eyebrow">ĐỘI CỦA TÔI</span>
-          {teams.length ? teams.map((team) => (
-            <article key={team.id}>
-              <h2>{team.name}</h2>
-              <p>Đội trưởng: {team.leader?.fullName || "Chưa xác định"}</p>
-              {isLeader && <p>Nhân viên: {team.members.map((item) => item.fullName).join(", ") || "Chưa có nhân viên"}</p>}
-            </article>
-          )) : <p className="calendar-empty">Tài khoản chưa được xếp vào đội.</p>}
+          {teams.length ? (
+            teams.map((team) => (
+              <article key={team.id}>
+                <h2>{team.name}</h2>
+                <p>Đội trưởng: {team.leader?.fullName || "Chưa xác định"}</p>
+                {isLeader && (
+                  <p>
+                    Nhân viên:{" "}
+                    {team.members.map((item) => item.fullName).join(", ") ||
+                      "Chưa có nhân viên"}
+                  </p>
+                )}
+              </article>
+            ))
+          ) : (
+            <p className="calendar-empty">Tài khoản chưa được xếp vào đội.</p>
+          )}
         </section>
       )}
 
@@ -384,20 +480,39 @@ export default function OperationsCalendar({
         <section className="panel workflow-panel calendar-assignment-panel">
           <div className="calendar-section-heading">
             <div>
-              <span className="calendar-eyebrow">{isManager ? "QUẢN LÝ TOÀN HỆ THỐNG" : "ĐỘI CỦA TÔI"}</span>
-              <h2>{isManager ? "Tạo và cập nhật phân công" : "Phân công nhân viên trong đội"}</h2>
+              <span className="calendar-eyebrow">
+                {isManager ? "QUẢN LÝ TOÀN HỆ THỐNG" : "ĐỘI CỦA TÔI"}
+              </span>
+              <h2>
+                {isManager
+                  ? "Tạo và cập nhật phân công"
+                  : "Phân công nhân viên trong đội"}
+              </h2>
             </div>
           </div>
-          <form className="business-form" onSubmit={(event) => void saveAssignment(event)}>
+          <form
+            className="business-form"
+            onSubmit={(event) => void saveAssignment(event)}
+          >
             <label>
               Tour
               <select
                 required
                 value={assignmentDraft.tourId}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, tourId: event.target.value, departureId: "" })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    tourId: event.target.value,
+                    departureId: "",
+                  })
+                }
               >
                 <option value="">Chọn tour</option>
-                {tours.map((tour) => <option key={tour.id} value={tour.id}>{tour.name}</option>)}
+                {tours.map((tour) => (
+                  <option key={tour.id} value={tour.id}>
+                    {tour.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -405,14 +520,28 @@ export default function OperationsCalendar({
               <select
                 required
                 value={assignmentDraft.assignee}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, assignee: event.target.value })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    assignee: event.target.value,
+                  })
+                }
               >
                 <option value="">Chọn nhân viên</option>
                 <optgroup label="Nhân viên">
-                  {staffAccounts.map((account) => <option key={account.id} value={"account:" + account.id}>{account.fullName} · {account.positionCompany || account.email}</option>)}
+                  {staffAccounts.map((account) => (
+                    <option key={account.id} value={"account:" + account.id}>
+                      {account.fullName} ·{" "}
+                      {account.positionCompany || account.email}
+                    </option>
+                  ))}
                 </optgroup>
                 <optgroup label="Đối tác dịch vụ">
-                  {partners.map((partner) => <option key={partner.id} value={"partner:" + partner.id}>{partner.name}</option>)}
+                  {partners.map((partner) => (
+                    <option key={partner.id} value={"partner:" + partner.id}>
+                      {partner.name}
+                    </option>
+                  ))}
                 </optgroup>
               </select>
             </label>
@@ -420,12 +549,21 @@ export default function OperationsCalendar({
               Lịch khởi hành
               <select
                 value={assignmentDraft.departureId}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, departureId: event.target.value })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    departureId: event.target.value,
+                  })
+                }
               >
                 <option value="">Không gắn lịch cụ thể</option>
-                {departures.filter((item) => item.tourId === assignmentDraft.tourId).map((item) => (
-                  <option key={item.id} value={item.id}>{item.departureDate.slice(0, 10)}</option>
-                ))}
+                {departures
+                  .filter((item) => item.tourId === assignmentDraft.tourId)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.departureDate.slice(0, 10)}
+                    </option>
+                  ))}
               </select>
             </label>
             <label>
@@ -435,7 +573,12 @@ export default function OperationsCalendar({
                 minLength={2}
                 maxLength={150}
                 value={assignmentDraft.service}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, service: event.target.value })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    service: event.target.value,
+                  })
+                }
               />
             </label>
             <label>
@@ -444,14 +587,24 @@ export default function OperationsCalendar({
                 required
                 type="date"
                 value={assignmentDraft.serviceDate}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, serviceDate: event.target.value })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    serviceDate: event.target.value,
+                  })
+                }
               />
             </label>
             <label>
               Trạng thái
               <select
                 value={assignmentDraft.status}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, status: event.target.value as AssignmentDraft["status"] })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    status: event.target.value as AssignmentDraft["status"],
+                  })
+                }
               >
                 <option value="pending">Chờ xác nhận</option>
                 <option value="confirmed">Đã xác nhận</option>
@@ -463,13 +616,26 @@ export default function OperationsCalendar({
               <textarea
                 maxLength={2000}
                 value={assignmentDraft.notes}
-                onChange={(event) => setAssignmentDraft({ ...assignmentDraft, notes: event.target.value })}
+                onChange={(event) =>
+                  setAssignmentDraft({
+                    ...assignmentDraft,
+                    notes: event.target.value,
+                  })
+                }
               />
             </label>
             <div className="calendar-form-actions">
-              <button disabled={busy}>{editingAssignmentId ? "Cập nhật phân công" : "Tạo phân công"}</button>
+              <button disabled={busy}>
+                {editingAssignmentId ? "Cập nhật phân công" : "Tạo phân công"}
+              </button>
               {editingAssignmentId && (
-                <button type="button" onClick={() => { setEditingAssignmentId(""); setAssignmentDraft(emptyAssignment()); }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAssignmentId("");
+                    setAssignmentDraft(emptyAssignment());
+                  }}
+                >
                   Hủy sửa
                 </button>
               )}
@@ -481,24 +647,56 @@ export default function OperationsCalendar({
       <section className="panel workflow-panel calendar-month-panel">
         <div className="calendar-month-heading">
           <div>
-            <span className="calendar-eyebrow">{isManager ? "TOÀN BỘ PHÂN CÔNG" : isLeader ? "PHÂN CÔNG CỦA ĐỘI" : "PHÂN CÔNG CÁ NHÂN"}</span>
+            <span className="calendar-eyebrow">
+              {isManager
+                ? "TOÀN BỘ PHÂN CÔNG"
+                : isLeader
+                  ? "PHÂN CÔNG CỦA ĐỘI"
+                  : "PHÂN CÔNG CÁ NHÂN"}
+            </span>
             <h2>Lịch điều hành</h2>
             <p>Xem theo ngày, tháng và phạm vi quyền của tài khoản.</p>
           </div>
           <div className="calendar-month-controls">
-            <button type="button" aria-label="Tháng trước" onClick={() => moveMonth(-1)}>←</button>
-            <input type="month" aria-label="Tháng điều hành" value={month} onChange={(event) => event.target.value && setMonth(event.target.value)} />
-            <button type="button" aria-label="Tháng sau" onClick={() => moveMonth(1)}>→</button>
+            <button
+              type="button"
+              aria-label="Tháng trước"
+              onClick={() => moveMonth(-1)}
+            >
+              ←
+            </button>
+            <input
+              type="month"
+              aria-label="Tháng điều hành"
+              value={month}
+              onChange={(event) =>
+                event.target.value && setMonth(event.target.value)
+              }
+            />
+            <button
+              type="button"
+              aria-label="Tháng sau"
+              onClick={() => moveMonth(1)}
+            >
+              →
+            </button>
           </div>
         </div>
         <div className="calendar-filters">
           <label>
             Tìm tour, người hoặc dịch vụ
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập từ khóa" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Nhập từ khóa"
+            />
           </label>
           <label>
             Trạng thái
-            <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
+            <select
+              value={filterStatus}
+              onChange={(event) => setFilterStatus(event.target.value)}
+            >
               <option value="active">Đang hoạt động</option>
               <option value="all">Tất cả</option>
               <option value="pending">Chờ xác nhận</option>
@@ -507,30 +705,65 @@ export default function OperationsCalendar({
             </select>
           </label>
         </div>
-        <p className="calendar-result-count">{filtered.length} phân công trong tháng {month}</p>
-        {loading && <p className="calendar-loading" role="status">Đang tải lịch điều hành…</p>}
-        {!loading && !filtered.length && <p className="calendar-empty">Không có phân công phù hợp trong tháng này.</p>}
-        {!loading && days.map(([day, rows]) => (
-          <section className="calendar-day" key={day}>
-            <h3>{new Date(day + "T12:00:00").toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</h3>
-            {rows.map((item) => (
-              <article className="calendar-assignment-row" key={item.id}>
-                <div className="calendar-assignment-main">
-                  <strong>{item.tourName}</strong>
-                  <span>{item.assigneeName} · {item.service}</span>
-                  <small>{item.serviceDate.slice(0, 10)} · {statusLabels[item.status]}</small>
-                  {item.notes && <p>{item.notes}</p>}
-                </div>
-                {canEdit && (
-                  <div className="calendar-row-actions">
-                    <button type="button" onClick={() => editAssignment(item)}>Sửa</button>
-                    <button type="button" disabled={busy} onClick={() => void removeAssignment(item.id)}>Xóa</button>
+        <p className="calendar-result-count">
+          {filtered.length} phân công trong tháng {month}
+        </p>
+        {loading && (
+          <p className="calendar-loading" role="status">
+            Đang tải lịch điều hành…
+          </p>
+        )}
+        {!loading && !filtered.length && (
+          <p className="calendar-empty">
+            Không có phân công phù hợp trong tháng này.
+          </p>
+        )}
+        {!loading &&
+          days.map(([day, rows]) => (
+            <section className="calendar-day" key={day}>
+              <h3>
+                {new Date(day + "T12:00:00").toLocaleDateString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </h3>
+              {rows.map((item) => (
+                <article className="calendar-assignment-row" key={item.id}>
+                  <div className="calendar-assignment-main">
+                    <strong>{item.tourName}</strong>
+                    <span>
+                      {item.assigneeName} · {item.service}
+                    </span>
+                    <small>
+                      {item.serviceDate.slice(0, 10)} ·{" "}
+                      {statusLabels[item.status]}
+                    </small>
+                    {item.notes && <p>{item.notes}</p>}
                   </div>
-                )}
-              </article>
-            ))}
-          </section>
-        ))}
+                  {canEdit && (
+                    <div className="calendar-row-actions">
+                      <button
+                        type="button"
+                        onClick={() => editAssignment(item)}
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void removeAssignment(item.id)}
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+          ))}
       </section>
     </div>
   );
