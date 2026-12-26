@@ -454,7 +454,10 @@ export function AdminComplaints() {
                   </span>
                   <h3>{item.subject}</h3>
                 </div>
-                <span role="status" className={"complaint-status is-" + item.status}>
+                <span
+                  role="status"
+                  className={"complaint-status is-" + item.status}
+                >
                   {labelFor(item.status)}
                 </span>
               </header>
