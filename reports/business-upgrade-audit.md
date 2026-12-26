@@ -2,7 +2,7 @@
 
 | Nghiệp vụ | Trạng thái | Severity |
 | --- | --- | --- |
-| Khiếu nại có phân công và phản hồi | MISSING_TEST | Cao |
+| Cổng khiếu nại khách hàng và CRM | IMPLEMENTED_AND_TESTED | Cao |
 | Tra cứu lịch sử khách theo số điện thoại | MISSING_TEST | Trung bình |
 | Công nợ khách và đối tác | IMPLEMENTED_AND_TESTED | Cao |
 | Lịch điều hành theo tháng | MISSING_TEST | Trung bình |
@@ -20,3 +20,6 @@ gọi lại nhưng chưa có màn hình lịch sử theo số điện thoại.
 
 
 Công nợ khách hàng và đối tác đã hoàn tất Pha 1/Pha 2; chi tiết triển khai và kết quả CI nằm trong `reports/receivables-payables-audit.md`. API tests 108/108, frontend simulation 20/20; CI matrix Node 22/24/26 Ubuntu và Node 26 Windows đều đạt.
+
+
+Cổng khiếu nại khách hàng đã hoàn tất Pha 1/Pha 2; hiện có tại `/account/support` và CRM `/admin/operations/complaints`. Chi tiết ma trận, phạm vi kiểm thử API/Playwright và CI: `reports/customer-complaint-audit.md`. CI run 51919082505 đạt trên Ubuntu Node 22/24/26 (đủ API tests, build, Playwright) và Windows Node 26 (format, typecheck, build).
