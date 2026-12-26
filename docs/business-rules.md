@@ -107,3 +107,12 @@
 - Danh sách mới nhất đứng trước; khi thời điểm tạo bằng nhau, sắp xếp theo ID để phân trang ổn định. Mỗi trang có 20 đơn và API trả tổng số/trang.
 - DTO lịch sử chỉ có mã đơn, tên/số điện thoại, số tiền, trạng thái, ngày tạo và tên/ngày/số lượng hành khách của tour. Không trả email, ghi chú đơn, mã nhân viên, ảnh nội bộ hoặc giá chi tiết từng hành khách.
 - API từ chối số điện thoại hoặc số trang không hợp lệ; không trả đơn đã xóa.
+
+## Lịch điều hành theo đội
+
+- Quản lý có quyền `business-manage` hoặc `setting-manage` xem mọi phân công, tạo/sửa/tạm dừng đội và phân công nhân viên. Đội trưởng có quyền `calendar-team-manage` chỉ xem thành viên trong đội và phân công trong đội. Nhân viên có quyền `calendar-view` chỉ xem nhiệm vụ gắn với tài khoản của mình; API không cho nhân viên tự tạo, sửa hoặc xóa phân công.
+- Mỗi tài khoản chỉ thuộc tối đa một đội đang hoạt động. Đội trưởng và thành viên phải là tài khoản quản trị đang hoạt động. Đội trưởng không được đồng thời khai báo là thành viên của chính đội.
+- API kiểm tra quyền và phạm vi đội trên từng yêu cầu. Đội trưởng không thể đọc, sửa hoặc xóa phân công của đội khác bằng cách truyền ID. Tài khoản nhân viên không nhận ghi chú điều phối nội bộ.
+- Lịch tháng được truy vấn ở máy chủ theo khoảng đầu tháng đến đầu tháng sau. Ngày nhập từ trường ngày được lưu tại UTC 00:00 để giữ nguyên ngày nghiệp vụ Việt Nam; thứ tự ổn định theo ngày và ID. Bộ lọc trạng thái và từ khóa chỉ thay đổi phần hiển thị của kết quả đã phân quyền.
+- Phân công mới gắn trực tiếp với tài khoản nhân viên. Phân công cũ gắn với đối tác vẫn được đọc nếu đối tác có liên kết tài khoản. Mỗi phân công chỉ gắn một tài khoản hoặc một đối tác; tour và lịch khởi hành phải tồn tại và thuộc đúng tour.
+- Chức năng lịch dùng chung website quản trị tại `/admin/schedule/list`; sidebar và API dữ liệu hiển thị theo quyền. Vai trò hướng dẫn viên hiện có vẫn dùng khu vực `/admin/guide/list`.
