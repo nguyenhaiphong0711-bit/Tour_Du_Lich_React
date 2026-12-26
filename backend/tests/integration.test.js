@@ -946,6 +946,7 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   assert.equal(me.campaignCoupons[0].canUse, true);
   assert.equal(me.campaignCoupons[0].claimOpen, false);
   assert.ok(me.campaignCouponHistory.some(item => item.type === "claimed"));
+  assert.ok(me.campaignCouponHistory.some(item => item.type === "reserved"));
   assert.equal((await request(app).get("/customer/me").expect(401)).status, 401);
 
   const report = await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims")
@@ -998,7 +999,6 @@ test("Lịch sử voucher của khách, báo cáo admin và chỉnh sửa an to�
   );
   const finalHistory = (await request(app).get("/customer/me")
     .set("Cookie", customerCookie).expect(200)).body.data.campaignCouponHistory;
-  assert.ok(finalHistory.some(item => item.type === "reserved"));
   assert.ok(finalHistory.some(item => item.type === "released"));
   assert.ok(finalHistory.some(item => item.type === "used"));
   const updatedReport = (await request(apiApp).get("/api/v1/admin/coupon/" + coupon.id + "/claims")
