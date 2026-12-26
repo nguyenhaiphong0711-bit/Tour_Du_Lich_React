@@ -89,3 +89,12 @@
 - Danh sách phân loại theo trạng thái: chưa chi, chi một phần, đã chi, quá hạn. Số còn phải trả bằng số phải trả trừ tổng số đã chi.
 - Tìm kiếm/lọc phải áp dụng thống nhất cho danh sách và CSV; chỉ nhân viên có quyền quản lý tài chính được xem, tạo và ghi khoản chi.
 - Đây là sổ đối soát nội bộ, không thực hiện lệnh chuyển tiền ngân hàng.
+
+
+## Khiếu nại khách hàng
+
+- Khách phải đăng nhập; chỉ được tạo và xem khiếu nại gắn với đơn thuộc tài khoản của mình. API không nhận quyền từ orderId do client gửi ngoài bước kiểm tra chủ đơn.
+- Tiêu đề dài 5–120 ký tự; nội dung 10–3.000 ký tự. Lịch sử lưu lần gửi và từng lần đổi trạng thái/phản hồi.
+- Trạng thái đi theo luồng: chờ tiếp nhận → đang xử lý → đã giải quyết hoặc đã từ chối; chờ tiếp nhận cũng có thể từ chối. Trạng thái kết thúc cần có phản hồi.
+- Cập nhật admin kiểm tra version nguyên tử; yêu cầu cũ không được ghi đè thay đổi mới. Lịch sử nội bộ ghi actor ID; API khách chỉ trả nội dung lịch sử cần thiết, không trả mã nhân viên.
+- Khi CRM cập nhật, khách nhận thông báo trong tài khoản.
