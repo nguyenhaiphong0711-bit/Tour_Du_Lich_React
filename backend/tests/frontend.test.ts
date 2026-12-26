@@ -681,6 +681,40 @@ try {
   await phonePage.getByLabel("Ghi chú").fill("Gọi tư vấn");
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu thay đổi" }).waitFor();
+  const historyAccount = await CustomerAccount.create({
+    email: "history-browser@example.com",
+    fullName: "Khách CRM",
+    phone: "0907654321"
+  });
+  await Order.insertMany(Array.from({ length: 21 }, (_, index) => ({
+    code: "HISTORY-" + String(index + 1).padStart(3, "0"),
+    customerId: index < 18 ? "" : historyAccount.id,
+    fullName: "Khách CRM",
+    phone: index < 18 ? "0907654321" : "0901111000",
+    items: [{
+      tourId: operationsTour.id,
+      locationFrom: city.id,
+      name: "Tour lịch sử " + index,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }],
+    total: 1000000 + index,
+    paidAmount: 0,
+    paymentStatus: "unpaid",
+    status: "initial",
+    createdAt: new Date(Date.now() - index * 1000),
+    updatedAt: new Date(Date.now() - index * 1000)
+  })));
+  await phonePage.getByRole("button", { name: "Xem lịch sử", exact: true }).click();
+  await phonePage.getByText("Trang 1 / 2", { exact: true }).waitFor();
+  await phonePage.getByRole("link", { name: "HISTORY-001", exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Trang sau", exact: true }).click();
+  await phonePage.getByText("Trang 2 / 2", { exact: true }).waitFor();
+  await phonePage.getByRole("link", { name: "HISTORY-021", exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Trang trước", exact: true }).click();
+  await phonePage.getByText("Trang 1 / 2", { exact: true }).waitFor();
+  console.log("PASS: CRM tra lịch sử theo điện thoại, nối đơn qua customerId và chuyển trang.");
   await phonePage.goto("http://127.0.0.1:3000/tour/" + operationsTour.slug);
   await phonePage.getByLabel("Lịch khởi hành").waitFor();
   await phonePage.getByRole("button", { name: "♡ Yêu thích" }).click();
