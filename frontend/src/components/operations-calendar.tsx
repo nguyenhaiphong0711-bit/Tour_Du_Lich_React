@@ -142,7 +142,9 @@ export default function OperationsCalendar({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [notifications, setNotifications] = useState<OperationNotification[]>([]);
+  const [notifications, setNotifications] = useState<OperationNotification[]>(
+    []
+  );
   const [report, setReport] = useState<any>(null);
 
   const loadCalendar = useCallback(async () => {
@@ -259,9 +261,7 @@ export default function OperationsCalendar({
       setReport(result.data);
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Không tải được báo cáo đội."
+        cause instanceof Error ? cause.message : "Không tải được báo cáo đội."
       );
     }
   };
@@ -732,10 +732,10 @@ export default function OperationsCalendar({
                 <option value="in_progress">Đang thực hiện</option>
                 <option value="completed">Hoàn thành</option>
                 <option value="declined">Từ chối</option>
-              <option value="accepted">Đã nhận</option>
-              <option value="in_progress">Đang thực hiện</option>
-              <option value="completed">Hoàn thành</option>
-              <option value="declined">Từ chối</option>
+                <option value="accepted">Đã nhận</option>
+                <option value="in_progress">Đang thực hiện</option>
+                <option value="completed">Hoàn thành</option>
+                <option value="declined">Từ chối</option>
                 <option value="cancelled">Đã hủy</option>
               </select>
             </label>
@@ -817,8 +817,8 @@ export default function OperationsCalendar({
             <>
               <p>
                 {report.teamName}: {report.summary.total} phân công ·{" "}
-                {report.summary.completed} hoàn thành ·{" "}
-                {report.summary.pending} chờ xử lý
+                {report.summary.completed} hoàn thành · {report.summary.pending}{" "}
+                chờ xử lý
               </p>
               <div className="calendar-table-wrap">
                 <table>
