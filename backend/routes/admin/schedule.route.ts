@@ -177,14 +177,12 @@ const validateAssignment = async (req, currentId = "") => {
   if(!manager(req)) {
     const team = await teamForLeader(req.account.id);
     if(!team) {
-      const error = new Error("Tài khoản chưa được gán làm đội trưởng.");
-      error.status = 403;
+      const error = Object.assign(new Error("Tài khoản chưa được gán làm đội trưởng."), { status: 403 });
       throw error;
     }
     const allowedAccountIds = [team.leaderAccountId, ...(team.memberAccountIds || [])];
     if(!assigneeAccountId || !allowedAccountIds.includes(assigneeAccountId)) {
-      const error = new Error("Đội trưởng chỉ được phân công nhân viên thuộc đội mình.");
-      error.status = 403;
+      const error = Object.assign(new Error("Đội trưởng chỉ được phân công nhân viên thuộc đội mình."), { status: 403 });
       throw error;
     }
     if(currentId) {
@@ -195,8 +193,7 @@ const validateAssignment = async (req, currentId = "") => {
         existingAccountId = existingPartner?.accountId || "";
       }
       if(!existing || !existingAccountId || !allowedAccountIds.includes(existingAccountId)) {
-        const error = new Error("Phân công không thuộc đội của bạn.");
-        error.status = 403;
+        const error = Object.assign(new Error("Phân công không thuộc đội của bạn."), { status: 403 });
         throw error;
       }
     }
