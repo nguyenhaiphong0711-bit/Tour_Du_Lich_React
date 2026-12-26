@@ -152,7 +152,6 @@ beforeEach(async () => {
 const Customer = require("../models/customer-account.model");
 const Voucher = require("../models/customer-voucher.model");
 const Partner = require("../models/partner.model");
-const Payable = require("../models/partner-payable.model");
 const Expense = require("../models/tour-expense.model");
 const mail = require("../helpers/mail.helper");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/business/" + path).set("Cookie", cookie);
@@ -494,6 +493,7 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
   await admin("get", "payables?filter=invalid").expect(400);
   await admin("get", "payables?page=0").expect(400);
   await request(app).get("/api/v1/admin/business/payables").expect(401);
+  await request(app).get("/api/v1/admin/business/payables").set("Cookie", token(await Account.create({ fullName: "Viewer", email: "viewer@example.com", password: await bcrypt.hash("Viewer123!", 4), status: "active", role: (await Role.create({ name: "No business permission", permissions: [] })).id }))).expect(403);
 
   await admin("post", "payables").send({
     partnerId: partner.id, tourId: tour.id, reference: "=ABC-TEST",
