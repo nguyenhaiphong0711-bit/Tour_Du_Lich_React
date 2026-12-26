@@ -717,6 +717,23 @@ try {
   await phonePage.getByRole("heading", { name: "Voucher chiến dịch", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Lưu voucher", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu voucher BROWSER-CLAIM" }).waitFor();
+  await phonePage.evaluate(
+    ({ tourId, locationFrom }) =>
+      localStorage.setItem(
+        "tour-cart",
+        JSON.stringify([
+          {
+            tourId,
+            locationFrom,
+            quantityAdult: 1,
+            quantityChildren: 0,
+            quantityBaby: 0,
+            checked: true
+          }
+        ])
+      ),
+    { tourId: tour.id, locationFrom: city.id }
+  );
   await phonePage.getByRole("link", { name: "Dùng mã", exact: true }).click();
   await phonePage.waitForURL(/\/cart\?coupon=BROWSER-CLAIM/);
   await phonePage.getByLabel("Mã giảm giá").waitFor();
