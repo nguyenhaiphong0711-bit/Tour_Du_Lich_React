@@ -706,6 +706,99 @@ test("Mã giảm giá tính theo server, hết hạn bị từ chối", async ()
   assert.equal((await Tour.findById(tour.id))
     .stockAdult, 1);
 });
+test("Voucher chiến dịch cần đăng nhập, nhận một lần và dùng sau khi đã lưu", async () => {
+  await Coupon.create({
+    code: "CLAIM-CAMPAIGN",
+    percent: 15,
+    minTotal: 0,
+    maxDiscount: 200000,
+    claimable: true,
+    claimLimit: 2,
+    claimedCount: 0,
+    usageLimit: 0,
+    perCustomerLimit: 1,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+
+  await request(app).get("/customer/me").expect(401);
+  const account = await request(app)
+    .get("/customer/me")
+    .set("Cookie", customerCookie)
+    .expect(200);
+  assert.equal(account.body.data.campaignCoupons[0].canClaim, true);
+
+  const coupon = await Coupon.findOne({ code: "CLAIM-CAMPAIGN" });
+  const unclaimedPreview = await request(app)
+    .post("/cart/coupon")
+    .send({ couponCode: coupon.code, items: payload().items });
+  assert.equal(unclaimedPreview.status, 400);
+  assert.match(unclaimedPreview.body.message, /lưu voucher vào tài khoản/);
+
+  await request(app)
+    .post("/customer/campaign-coupons/" + coupon.id + "/claim")
+    .set("Cookie", customerCookie)
+    .expect(200);
+  await request(app)
+    .post("/customer/campaign-coupons/" + coupon.id + "/claim")
+    .set("Cookie", customerCookie)
+    .expect(400);
+
+  const claimedPreview = await request(app)
+    .post("/cart/coupon")
+    .set("Cookie", customerCookie)
+    .send({ couponCode: coupon.code, items: payload().items })
+    .expect(200);
+  assert.equal(claimedPreview.body.discount, 150000);
+
+  const order = await booking.create(payload({ couponCode: coupon.code }), {
+    customerId: customer.id
+  });
+  assert.equal(order.discount, 150000);
+  assert.equal(order.publicCouponReservationStatus, "reserved");
+  const claim = await CouponCustomerUsage.findOne({
+    couponId: coupon.id,
+    customerId: customer.id
+  });
+  assert.ok(claim.claimedAt);
+  assert.equal(claim.reservedCount, 1);
+});
+
+test("Lượt nhận voucher chiến dịch không vượt hạn mức khi hai khách nhận đồng thời", async () => {
+  const coupon = await Coupon.create({
+    code: "CLAIM-RACE",
+    percent: 10,
+    claimable: true,
+    claimLimit: 1,
+    claimedCount: 0,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+  const secondCustomer = await Customer.create({
+    email: "second-claim@example.com",
+    fullName: "Khách thứ hai",
+    phone: "0900000002"
+  });
+  const secondCookie = "customer_token=" +
+    require("../helpers/customer-auth.helper").sign(secondCustomer);
+
+  const responses = await Promise.all([
+    request(app)
+      .post("/customer/campaign-coupons/" + coupon.id + "/claim")
+      .set("Cookie", customerCookie),
+    request(app)
+      .post("/customer/campaign-coupons/" + coupon.id + "/claim")
+      .set("Cookie", secondCookie)
+  ]);
+  assert.equal(responses.filter(response => response.status === 200).length, 1);
+  assert.equal(responses.filter(response => response.status === 400).length, 1);
+  assert.equal((await Coupon.findById(coupon.id)).claimedCount, 1);
+  assert.equal(await CouponCustomerUsage.countDocuments({
+    couponId: coupon.id,
+    claimedAt: { $ne: null }
+  }), 1);
+});
+
 test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async () => {
   await request(app).post("/admin/coupon/save").set("Cookie", cookie).send({
     code: "ACCOUNT-LIMIT",
