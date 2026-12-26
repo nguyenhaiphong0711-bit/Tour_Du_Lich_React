@@ -51,7 +51,7 @@ const makeMatch = async input => {
   }
   if(input.filter === "paid") match.balance = { $lte: 0 };
   if(input.q) {
-    const escaped = input.q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = new RegExp(escaped, "i");
     const [partners, tours] = await Promise.all([
       Partner.find({ name: pattern, deleted: false }).select("_id").limit(500).lean(),
@@ -68,10 +68,7 @@ const makeMatch = async input => {
 router.get("/", async (req, res) => {
   const input = queryInput(req);
   if(!input) return fail(res, "Bộ lọc công nợ không hợp lệ.");
-  const [baseMatch, filteredMatch] = await Promise.all([
-    makeMatch({ ...input, filter: "all", q: "", partnerId: "" }),
-    makeMatch(input)
-  ]);
+  const filteredMatch = await makeMatch(input);
   const [allSummary, filteredCount, rows] = await Promise.all([
     Payable.aggregate([
       ...balanceStages,
