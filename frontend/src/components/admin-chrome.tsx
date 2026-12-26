@@ -17,7 +17,7 @@ const groups = [
         "business/loyalty",
         "Điểm thưởng và voucher",
         "business-manage",
-        "ticket"
+        "ticket",
       ],
       ["operations/list", "Vận hành và CRM", "operations-manage", "orders"],
       ["travel/list", "Yêu cầu và báo giá", "operations-manage", "orders"],
@@ -27,8 +27,8 @@ const groups = [
       ["category/list", "Danh mục tour", "category-view", "layers"],
       ["phone-order/list", "Đặt tour tổng đài", "phone-order-manage", "orders"],
       ["order/list", "Đơn đặt tour", "order-view", "orders"],
-      ["user/list", "Khách hàng", "user-view", "users"]
-    ]
+      ["user/list", "Khách hàng", "user-view", "users"],
+    ],
   },
   {
     label: "CÔNG CỤ",
@@ -38,8 +38,8 @@ const groups = [
       ["review/list", "Đánh giá và bình luận", "setting-manage", "mail"],
       ["banner/list", "Quản lý banner", "setting-manage", "layers"],
       ["coupon/list", "Mã giảm giá", "coupon-manage", "ticket"],
-      ["contact/list", "Thông tin liên hệ", "contact-view", "mail"]
-    ]
+      ["contact/list", "Thông tin liên hệ", "contact-view", "mail"],
+    ],
   },
   {
     label: "QUẢN TRỊ HỆ THỐNG",
@@ -50,18 +50,18 @@ const groups = [
         "setting/account-admin/list",
         "Tài khoản quản trị",
         "setting-manage",
-        "users"
+        "users",
       ],
       ["setting/role/list", "Phân quyền", "setting-manage", "layers"],
-      ["setting/list", "Cài đặt chung", "setting-manage", "settings"]
-    ]
-  }
+      ["setting/list", "Cài đặt chung", "setting-manage", "settings"],
+    ],
+  },
 ];
 export default function AdminChrome({
   path,
   data,
   logout,
-  children
+  children,
 }: {
   path: string;
   data: PageData;
@@ -74,20 +74,22 @@ export default function AdminChrome({
   const canSee = (permission: string) =>
     permissions.includes(permission) ||
     (permission === "calendar-view" &&
-      ["business-manage", "setting-manage", "calendar-team-manage"].some(value => permissions.includes(value))) ||
+      ["business-manage", "setting-manage", "calendar-team-manage"].some(
+        (value) => permissions.includes(value),
+      )) ||
     ([
       "chat-serve",
       "phone-order-manage",
       "operations-manage",
       "business-manage",
-      "calendar-team-manage"
+      "calendar-team-manage",
     ].includes(permission) &&
       permissions.includes("setting-manage"));
   useChatSocket(
     canSee("chat-serve"),
     null,
     () => {},
-    () => {}
+    () => {},
   );
   const account = data.account as
     | { fullName?: string; avatar?: string; roleName?: string }
@@ -107,10 +109,7 @@ export default function AdminChrome({
       <div
         className={`original-admin${collapsed ? " nav-collapsed" : ""}${mobileOpen ? " sidebar-open" : ""}`}
       >
-        <a
-          className="skip-link"
-          href="#main-content"
-        >
+        <a className="skip-link" href="#main-content">
           Đến nội dung chính
         </a>
         <header className="header">
@@ -133,10 +132,7 @@ export default function AdminChrome({
             </button>
             <div className="header-context">
               <Link href="/admin">Không gian quản trị</Link>
-              <Icon
-                name="chevron"
-                size={12}
-              />
+              <Icon name="chevron" size={12} />
               <span>{data.pageTitle || "Quản trị"}</span>
             </div>
           </div>
@@ -147,10 +143,7 @@ export default function AdminChrome({
                 action="/admin/tour/list"
                 role="search"
               >
-                <Icon
-                  name="search"
-                  size={18}
-                />
+                <Icon name="search" size={18} />
                 <input
                   type="search"
                   name="keyword"
@@ -167,10 +160,7 @@ export default function AdminChrome({
             >
               <div className="avatar">
                 {account?.avatar ? (
-                  <img
-                    src={account.avatar}
-                    alt=""
-                  />
+                  <img src={account.avatar} alt="" />
                 ) : (
                   <span>
                     {(account?.fullName || "A").charAt(0).toUpperCase()}
@@ -181,10 +171,7 @@ export default function AdminChrome({
                 <strong>{account?.fullName || "Tài khoản"}</strong>
                 <span>{account?.roleName || "Chưa gán nhóm quyền"}</span>
               </div>
-              <Icon
-                name="chevron"
-                size={14}
-              />
+              <Icon name="chevron" size={14} />
             </Link>
           </div>
         </header>
@@ -204,10 +191,7 @@ export default function AdminChrome({
             aria-label="Tour Admin · Trang quản trị"
           >
             <div className="brand-symbol">
-              <Icon
-                name="plane"
-                size={22}
-              />
+              <Icon name="plane" size={22} />
             </div>
             <div className="brand-copy">
               <strong>Tour Admin</strong>
@@ -244,21 +228,10 @@ export default function AdminChrome({
             ))}
           </div>
           <div className="sidebar-bottom">
-            <a
-              className="visit-site"
-              href="/"
-              target="_blank"
-              rel="noopener"
-            >
-              <Icon
-                name="external"
-                size={18}
-              />
+            <a className="visit-site" href="/" target="_blank" rel="noopener">
+              <Icon name="external" size={18} />
               <span>Xem website</span>
-              <Icon
-                name="arrow"
-                size={16}
-              />
+              <Icon name="arrow" size={16} />
             </a>
             <ul className="inner-menu">
               <li>
@@ -271,10 +244,7 @@ export default function AdminChrome({
                 </Link>
               </li>
               <li>
-                <button
-                  className="inner-logout"
-                  onClick={logout}
-                >
+                <button className="inner-logout" onClick={logout}>
                   <Icon name="logout" />
                   <span>Đăng xuất</span>
                 </button>
@@ -283,10 +253,7 @@ export default function AdminChrome({
             <div className="sidebar-version">Không gian quản trị tour</div>
           </div>
         </nav>
-        <main
-          className="main"
-          id="main-content"
-        >
+        <main className="main" id="main-content">
           {children}
         </main>
       </div>
