@@ -994,7 +994,7 @@ try {
   assert.equal(await phone.isVisible(), true);
   await linksContext.close();
   console.log("PASS: Admin lưu Facebook, Zalo, điện thoại; SVG và liên kết hiển thị trên desktop/mobile.");
-  const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0 });
+  const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0, timeout: 15000 });
   assert.equal(callback.status(), 303);
   await new Promise<void>(resolve => chatIo!.close(() => resolve()));
   chatIo = undefined;
