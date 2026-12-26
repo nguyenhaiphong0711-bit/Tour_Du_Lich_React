@@ -255,11 +255,13 @@ router.delete("/assignments/:id", async (req, res) => {
 });
 
 router.get("/catalogs", async (req, res) => {
-  const [tours, departures] = await Promise.all([
+  const [tours, departures, activePartners] = await Promise.all([
     Tour.find({ deleted: false }).select("name").sort({ name: 1 }).lean(),
-    Departure.find({}).select("tourId departureDate").sort({ departureDate: 1 }).limit(2000).lean()
+    Departure.find({}).select("tourId departureDate").sort({ departureDate: 1 }).limit(2000).lean(),
+    Partner.find({ deleted: false, status: "active" }).select("name accountId").sort({ name: 1 }).lean()
   ]);
   let accounts;
+  let allowedPartners = activePartners;
   if(manager(req)) {
     accounts = await Account.find({ status: "active", deleted: false })
       .select("fullName email positionCompany").sort({ fullName: 1 }).limit(500).lean();
@@ -267,6 +269,7 @@ router.get("/catalogs", async (req, res) => {
     const team = await teamForLeader(req.account.id);
     if(!team) return fail(res, "Tài khoản chưa được gán làm đội trưởng.", 403);
     const ids = [team.leaderAccountId, ...(team.memberAccountIds || [])];
+    allowedPartners = activePartners.filter(item => ids.includes(item.accountId));
     accounts = await Account.find({ _id: { $in: ids }, status: "active", deleted: false })
       .select("fullName email positionCompany").sort({ fullName: 1 }).lean();
   }
@@ -278,6 +281,7 @@ router.get("/catalogs", async (req, res) => {
       email: item.email,
       positionCompany: item.positionCompany || ""
     })),
+    partners: allowedPartners.map(item => ({ id: String(item._id), name: item.name })),
     departures: departures.map(item => ({
       id: String(item._id), tourId: item.tourId, departureDate: item.departureDate
     }))
