@@ -1,3 +1,4 @@
+export {};
 const router = require("express").Router();
 const controller = require("../../controllers/admin/complaint.controller");
 router.get("/", controller.get);

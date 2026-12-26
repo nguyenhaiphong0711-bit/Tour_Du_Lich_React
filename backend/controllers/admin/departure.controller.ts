@@ -17,7 +17,7 @@ const schema = Joi.object({
   status: Joi.string().valid("active", "inactive").required()
 });
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.getList = defineHandler(async (req, res) => {
   const tours = await Tour.find({ deleted: false }).select("name managedDepartures").sort({ name: 1 });

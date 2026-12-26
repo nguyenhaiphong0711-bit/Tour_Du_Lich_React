@@ -1,3 +1,4 @@
+export {};
 const router = require("express").Router();
 const controller = require("../../controllers/client/customer.controller");
 router.post("/code", controller.limits.otp, controller.postCode);

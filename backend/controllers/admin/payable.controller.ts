@@ -65,7 +65,7 @@ const makeMatch = async input => {
   return match;
 };
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.get = defineHandler(async (req, res) => {
   const input = queryInput(req);

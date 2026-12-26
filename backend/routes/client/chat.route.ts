@@ -1,3 +1,4 @@
+export {};
 const router = require("express").Router();
 const controller = require("../../controllers/client/chat.controller");
 router.post("/session", controller.sessionLimit, controller.postSession);

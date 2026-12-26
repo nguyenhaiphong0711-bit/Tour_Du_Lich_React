@@ -3,7 +3,7 @@ export {};
 const Article = require("../../models/article.model");
 const { pagination } = require("../../helpers/data.helper");
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.get = defineHandler(async (req: TourRequest, res: TourResponse) => {
   const find = { deleted: false, status: "active" };

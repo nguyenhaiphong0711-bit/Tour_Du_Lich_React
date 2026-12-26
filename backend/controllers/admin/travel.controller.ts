@@ -15,7 +15,7 @@ const refundPolicy = require("../../helpers/refund-policy.helper");
 const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const ok = (res, data = {}) => res.json({ code: "success", data });
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!["operations-manage", "setting-manage"].some(permission => req.permissions.includes(permission))) {

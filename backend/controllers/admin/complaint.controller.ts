@@ -8,7 +8,7 @@ const operations = require("../../helpers/operations.helper");
 const fail = (res, message, status = 400) =>
   res.status(status).json({ code: "error", message });
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.get = defineHandler(async (req, res) => {
   const status = String(req.query.status || "");

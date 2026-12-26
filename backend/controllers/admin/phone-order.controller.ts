@@ -49,7 +49,7 @@ const phoneOrder = async (req, res, next) => {
   next();
 };
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("phone-order-manage") && !req.permissions.includes("setting-manage")) {

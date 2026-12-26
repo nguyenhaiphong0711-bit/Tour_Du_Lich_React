@@ -1,3 +1,4 @@
+export {};
 const router = require("express").Router();
 const controller = require("../../controllers/client/travel.controller");
 router.use(controller.middleware1);

@@ -30,7 +30,7 @@ const profile = customer => ({
 
 // Chính sách chỉ chứa thông tin công khai, giỏ hàng cần đọc được cả khi khách chưa đăng nhập.
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.postCode = defineHandler(async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();

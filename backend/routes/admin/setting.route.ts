@@ -1,3 +1,4 @@
+export {};
 const router = require("express").Router();
 const controller = require("../../controllers/admin/setting-route.controller");
 router.use(controller.checkPermission("setting-manage"));

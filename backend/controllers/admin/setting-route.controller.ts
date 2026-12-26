@@ -14,7 +14,7 @@ const logoUpload = multer({
   fileFilter: cloudinaryHelper.options.fileFilter
 });
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
     logoUpload.single('logo')(req, res, (error) => {

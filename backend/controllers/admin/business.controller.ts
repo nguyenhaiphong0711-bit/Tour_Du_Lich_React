@@ -171,7 +171,7 @@ const receivableQuery = req => {
   return { page, filter, search };
 };
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("business-manage") && !req.permissions.includes("setting-manage")) {

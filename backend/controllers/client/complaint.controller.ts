@@ -28,7 +28,7 @@ const complaintDto = (item, orderCode = "") => ({
   }))
 });
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   const customer = await auth.fromRequest(req);

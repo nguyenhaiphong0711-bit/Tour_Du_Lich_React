@@ -16,7 +16,7 @@ const visitor = async (req, res, next) => {
   next();
 };
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.postSession = defineHandler(async (req, res) => {
   const data = await chat.createVisitor(req.body?.page);

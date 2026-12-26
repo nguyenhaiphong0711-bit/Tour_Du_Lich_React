@@ -150,7 +150,7 @@ const validateAssignment = async (req, currentId = "") => {
   return value;
 };
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!manager(req) && !leader(req) && !member(req)) {

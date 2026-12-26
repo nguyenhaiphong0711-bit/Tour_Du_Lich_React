@@ -17,7 +17,7 @@ const permitted = (rows, item) => rows.some(row => row.tourId === item.tourId &&
   (row.departureId ? row.departureId === (item.departureId || "") :
     day(row.serviceDate) === day(item.departureDate)));
 
-const defineHandler = (handler: (req: TourRequest, res: TourResponse, next: any) => any) => handler;
+const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   if(!req.permissions.includes("guide-serve")) {
