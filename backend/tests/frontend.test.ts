@@ -266,7 +266,7 @@ try {
   await page.goto("http://127.0.0.1:3000/admin/schedule/list");
   await page.getByRole("heading", { name: "Đội và đội trưởng", exact: true }).waitFor();
   await page.getByLabel("Tên đội", { exact: true }).fill("Đội vận hành mô phỏng");
-  await page.getByLabel("Đội trưởng", { exact: true }).selectOption(scheduleLeader.id);
+  await page.locator("#calendar-team-leader").selectOption(scheduleLeader.id);
   await page.getByRole("checkbox", { name: /Nhân viên lịch mô phỏng/ }).check();
   await page.getByRole("button", { name: "Tạo đội", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu thông tin đội" }).waitFor();
