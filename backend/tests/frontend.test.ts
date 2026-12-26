@@ -281,7 +281,7 @@ try {
   await page.getByRole("button", { name: "Tạo phân công", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Đã lưu phân công" }).waitFor();
   await page
-    .locator(".calendar-assignment-row")
+    .locator(".calendar-month-panel .calendar-assignment-row")
     .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
     .waitFor();
   const staffScheduleContext = await browser.newContext();
@@ -293,7 +293,7 @@ try {
   await staffSchedulePage.goto("http://127.0.0.1:3000/admin/schedule/list");
   await staffSchedulePage.getByRole("heading", { name: "Lịch điều hành", exact: true }).waitFor();
   await staffSchedulePage
-    .locator(".calendar-assignment-row")
+    .locator(".calendar-month-panel .calendar-assignment-row")
     .filter({ hasText: "Hướng dẫn đoàn lịch tháng" })
     .waitFor();
   await staffSchedulePage.getByRole("button", { name: "Nhận việc", exact: true }).click();
