@@ -1,4 +1,3 @@
-npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 "use client";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
