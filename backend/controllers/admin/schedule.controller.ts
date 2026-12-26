@@ -339,7 +339,7 @@ module.exports.patchAssignmentResponse = defineHandler(async (req, res) => {
 module.exports.getReports = defineHandler(async (req, res) => {
   if(!manager(req) && !leader(req)) return fail(res, "Bạn không có quyền xem báo cáo đội.", 403);
   const month = String(req.query.month || "");
-  if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng báo cáo không hợp lệ.");
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng báo cáo không hợp lệ.");
   const [year, monthNumber] = month.split("-").map(Number);
   const from = new Date(Date.UTC(year, monthNumber - 1, 1));
   const to = new Date(Date.UTC(year, monthNumber, 1));
@@ -363,7 +363,7 @@ module.exports.getReports = defineHandler(async (req, res) => {
   const nameById = new Map(accounts.map(account => [String(account._id), account.fullName]));
   const byId = new Map();
   for(const { assignment, accountId } of scoped) {
-    const item = byId.get(accountId) || { accountId, fullName: nameById.get(accountId) || "Nhân viên", total: 0, pending: 0, accepted: 0, inProgress: 0, completed: 0, declined: 0, cancelled: 0 };
+    const item = byId.get(accountId) || { accountId, fullName: nameById.get(accountId) || "Nhân viên", total: 0, pending: 0, confirmed: 0, accepted: 0, inProgress: 0, completed: 0, declined: 0, cancelled: 0 };
     item.total++;
     const key = ({ in_progress: "inProgress" })[assignment.status] || assignment.status;
     if(Object.prototype.hasOwnProperty.call(item, key)) item[key]++;
