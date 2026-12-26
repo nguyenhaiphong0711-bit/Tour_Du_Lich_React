@@ -286,7 +286,7 @@ router.get("/catalogs", async (req, res) => {
 
 router.get("/calendar", async (req, res) => {
   const month = String(req.query.month || "");
-  if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng cần xem không hợp lệ.");
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(res, "Tháng cần xem không hợp lệ.");
   const [year, monthNumber] = month.split("-").map(Number);
   // Assignment serviceDate is stored from an HTML date input as UTC midnight.
   const from = new Date(Date.UTC(year, monthNumber - 1, 1));
