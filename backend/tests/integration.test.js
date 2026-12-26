@@ -799,6 +799,56 @@ test("Lượt nhận voucher chiến dịch không vượt hạn mức khi hai k
   }), 1);
 });
 
+test("Voucher không giới hạn lượt nhận vẫn lưu được; voucher tắt hoặc hết hạn bị từ chối", async () => {
+  const unlimited = await Coupon.create({
+    code: "CLAIM-UNLIMITED",
+    percent: 5,
+    claimable: true,
+    claimLimit: 0,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "active"
+  });
+  const secondCustomer = await Customer.create({
+    email: "unlimited-claim@example.com",
+    fullName: "Khách nhận không giới hạn",
+    phone: "0900000003"
+  });
+  const secondCookie = "customer_token=" +
+    require("../helpers/customer-auth.helper").sign(secondCustomer);
+  await request(app)
+    .post("/customer/campaign-coupons/" + unlimited.id + "/claim")
+    .set("Cookie", customerCookie)
+    .expect(200);
+  await request(app)
+    .post("/customer/campaign-coupons/" + unlimited.id + "/claim")
+    .set("Cookie", secondCookie)
+    .expect(200);
+  assert.equal((await Coupon.findById(unlimited.id)).claimedCount, 2);
+
+  const inactive = await Coupon.create({
+    code: "CLAIM-INACTIVE",
+    percent: 5,
+    claimable: true,
+    expiresAt: new Date(Date.now() + 86400000),
+    status: "inactive"
+  });
+  const expired = await Coupon.create({
+    code: "CLAIM-EXPIRED",
+    percent: 5,
+    claimable: true,
+    expiresAt: new Date(Date.now() - 1000),
+    status: "active"
+  });
+  for(const item of [inactive, expired]) {
+    await request(app)
+      .post("/customer/campaign-coupons/" + item.id + "/claim")
+      .set("Cookie", customerCookie)
+      .expect(400);
+  }
+  assert.equal((await Coupon.findById(inactive.id)).claimedCount, 0);
+  assert.equal((await Coupon.findById(expired.id)).claimedCount, 0);
+});
+
 test("Mã giảm giá giới hạn số lượt theo từng tài khoản", async () => {
   await request(app).post("/admin/coupon/save").set("Cookie", cookie).send({
     code: "ACCOUNT-LIMIT",
