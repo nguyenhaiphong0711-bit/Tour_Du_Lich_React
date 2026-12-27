@@ -4,7 +4,11 @@ const {
   checkPermission
 } = require("../../middlewares/admin/auth.middleware");
 
-const settingController = require("../../controllers/admin/setting.controller");
+const settingController = {
+  ...require("../../controllers/admin/setting.controller"),
+  ...require("../../controllers/admin/setting-account-admin.controller"),
+  ...require("../../controllers/admin/setting-role.controller")
+};
 const multer = require('multer');
 const cloudinaryHelper = require("../../helpers/cloudinary.helper");
 const upload = multer(cloudinaryHelper.options);

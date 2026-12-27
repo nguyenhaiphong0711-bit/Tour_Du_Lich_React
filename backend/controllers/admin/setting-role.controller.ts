@@ -1,0 +1,204 @@
+export {};
+const responseHelper = require("../../helpers/response.helper");
+const { pagination, escapeRegex, pick } = require("../../helpers/data.helper");
+const { permissionList } = require("../../config/variable.config");
+const Role = require("../../models/role.model");
+const AccountAdmin = require("../../models/account-admin.model");
+const OperationTeam = require("../../models/operation-team.model");
+
+module.exports.roleList = async (req: TourRequest, res: TourResponse) => {
+  const find: Record<string, any> = {
+    deleted: false
+  };
+  if(req.query.keyword) {
+    find.$or = ["name"].map(field => ({
+      [field]: new RegExp(escapeRegex(String(req.query.keyword)
+        .slice(0, 100)), "i")
+    }));
+  }
+  const pageInfo = await pagination(Role, find, req.query);
+  const roleList = await Role.find(find)
+    .sort({
+      createdAt: -1
+    })
+    .skip(pageInfo.skip)
+    .limit(pageInfo.limit);
+
+  responseHelper.page(req, res, "admin/pages/setting-role-list", {
+    pageTitle: "Phân quyền",
+    pagination: pageInfo,
+    listCount: roleList.length,
+    roleList: roleList
+  });
+}
+
+module.exports.roleCreate = async (req: TourRequest, res: TourResponse) => {
+  responseHelper.page(req, res, "admin/pages/setting-role-create", {
+    pageTitle: "Tạo nhóm quyền",
+    permissionList: permissionList
+  });
+}
+
+module.exports.roleCreatePost = async (req: TourRequest, res: TourResponse) => {
+  try {
+    req.body = pick(req.body, ["name", "description", "permissions"]);
+    if(!req.body.name || !Array.isArray(req.body.permissions) || req.body.permissions.some(
+        value => !permissionList.some(item => item.value === value))) {
+      return res.json({
+        code: "error",
+        message: "Tên hoặc danh sách quyền không hợp lệ."
+      });
+    }
+    req.body.createdBy = req.account.id;
+    req.body.updatedBy = req.account.id;
+
+    const newRecord = new Role(req.body);
+    await newRecord.save();
+
+    res.json({
+      code: "success",
+      message: "Tạo nhóm quyền thành công!"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Dữ liệu không hợp lệ!"
+    })
+  }
+}
+
+module.exports.roleEdit = async (req: TourRequest, res: TourResponse) => {
+  try {
+    const id = req.params.id;
+
+    const roleDetail = await Role.findOne({
+      _id: id,
+      deleted: false
+    })
+
+    if(!roleDetail) {
+      responseHelper.redirect(req, res, `/${pathAdmin}/setting/role/list`);
+      return;
+    }
+
+    responseHelper.page(req, res, "admin/pages/setting-role-edit", {
+      pageTitle: "Chỉnh sửa nhóm quyền",
+      permissionList: permissionList,
+      roleDetail: roleDetail
+    });
+  } catch (error) {
+    responseHelper.redirect(req, res, `/${pathAdmin}/setting/role/list`);
+  }
+}
+
+module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
+  try {
+    req.body = pick(req.body, ["name", "description", "permissions"]);
+    if(!req.body.name || !Array.isArray(req.body.permissions) || req.body.permissions.some(
+        value => !permissionList.some(item => item.value === value))) {
+      return res.json({
+        code: "error",
+        message: "Tên hoặc danh sách quyền không hợp lệ."
+      });
+    }
+    const id = req.params.id;
+
+    const roleDetail = await Role.findOne({
+      _id: id,
+      deleted: false
+    })
+
+    if(!roleDetail) {
+      res.json({
+        code: "error",
+        message: "Bản ghi không tồn tại!"
+      })
+      return;
+    }
+
+    if(req.account.role === id && !req.body.permissions.includes("setting-manage")) {
+      return res.status(400)
+        .json({
+          code: "error",
+          message: "Không thể tự gỡ quyền quản lý cài đặt của nhóm đang sử dụng."
+        });
+    }
+    const assignedAccounts = await AccountAdmin.find({
+      role: id,
+      deleted: false
+    }).select("_id");
+    const assignedIds = assignedAccounts.map(item => String(item.id));
+    if(assignedIds.length) {
+      const leaderTeam = await OperationTeam.findOne({
+        status: "active",
+        leaderAccountId: { $in: assignedIds }
+      }).select("name");
+      if(leaderTeam && !req.body.permissions.includes("calendar-team-manage")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Nhóm quyền đang được đội trưởng của một đội hoạt động sử dụng. Hãy chuyển đội trưởng hoặc giữ quyền quản lý đội trước."
+        });
+      }
+      const memberTeam = await OperationTeam.findOne({
+        status: "active",
+        memberAccountIds: { $in: assignedIds }
+      }).select("name");
+      if(memberTeam && !req.body.permissions.includes("calendar-view")) {
+        return res.status(409).json({
+          code: "error",
+          message: "Nhóm quyền đang được thành viên của một đội hoạt động sử dụng. Hãy gỡ hoặc chuyển nhân viên khỏi đội trước."
+        });
+      }
+    }
+    req.body.updatedBy = req.account.id;
+
+    await Role.updateOne({
+      _id: id,
+      deleted: false
+    }, req.body);
+
+    res.json({
+      code: "success",
+      message: "Cập nhật nhóm quyền thành công!"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Dữ liệu không hợp lệ!"
+    })
+  }
+}
+
+module.exports.roleDeletePatch = async (req: TourRequest, res: TourResponse) => {
+  if(await AccountAdmin.exists({
+      role: req.params.id,
+      deleted: false
+    })) {
+    return res.status(400)
+      .json({
+        code: "error",
+        message: "Nhóm quyền đang được sử dụng. Hãy chuyển tài khoản sang nhóm khác trước."
+      });
+  }
+  const result = await Role.updateOne({
+    _id: req.params.id,
+    deleted: false
+  }, {
+    deleted: true,
+    deletedBy: req.account.id,
+    deletedAt: new Date()
+  });
+  if(!result.matchedCount) {
+    return res.status(404)
+      .json({
+        code: "error",
+        message: "Nhóm quyền không tồn tại hoặc đã xóa."
+      });
+  }
+  res.json({
+    code: "success",
+    message: "Đã xóa nhóm quyền."
+  });
+};
+
+// Logo trang chủ
