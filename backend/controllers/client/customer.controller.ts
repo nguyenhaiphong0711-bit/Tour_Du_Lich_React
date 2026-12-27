@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -16,21 +17,12 @@ const limits = require("../../middlewares/admin/rate-limit.middleware");
 
 const hashCode = (email, code) => crypto.createHmac("sha256", process.env.JWT_SECRET)
   .update(email + ":" + code).digest("hex");
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const profile = customer => ({
   id: customer.id, email: customer.email, fullName: customer.fullName, phone: customer.phone,
   reviewOptIn: customer.reviewOptIn || false
 });
 
-
-
-
-
-
-
 // Chính sách chỉ chứa thông tin công khai, giỏ hàng cần đọc được cả khi khách chưa đăng nhập.
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.postCode = defineHandler(async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();

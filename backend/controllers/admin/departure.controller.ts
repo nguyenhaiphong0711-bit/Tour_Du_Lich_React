@@ -1,4 +1,5 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const Joi = require("joi");
@@ -8,7 +9,6 @@ const Departure = require("../../models/departure.model");
 const Order = require("../../models/order.model");
 const { contextDto } = require("../../src/helpers/dto");
 
-
 const schema = Joi.object({
   tourId: Joi.string().hex().length(24).required(),
   departureDate: Joi.date().iso().required(),
@@ -16,8 +16,6 @@ const schema = Joi.object({
     .map(field => [field, Joi.number().integer().min(0).max(Number.MAX_SAFE_INTEGER).required()])),
   status: Joi.string().valid("active", "inactive").required()
 });
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.getList = defineHandler(async (req, res) => {
   const tours = await Tour.find({ deleted: false }).select("name managedDepartures").sort({ name: 1 });

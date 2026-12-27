@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const Joi = require("joi");
 const mongoose = require("mongoose");
@@ -6,7 +7,6 @@ const Payable = require("../../models/partner-payable.model");
 const Partner = require("../../models/partner.model");
 const Tour = require("../../models/tour.model");
 const operations = require("../../helpers/operations.helper");
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const pageSize = 30;
 const filters = ["all", "overdue", "unpaid", "partial", "paid"];
 
@@ -64,8 +64,6 @@ const makeMatch = async input => {
   }
   return match;
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.get = defineHandler(async (req, res) => {
   const input = queryInput(req);

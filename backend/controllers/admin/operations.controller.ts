@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const Joi = require("joi");
@@ -8,14 +9,10 @@ const operations = require("../../helpers/operations.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
-
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
 const validId = id => mongoose.isValidObjectId(id);
 const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
 
 // Quyền vận hành được kiểm tra trước khi truy cập khiếu nại.
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("operations-manage") && !req.permissions.includes("setting-manage")) {

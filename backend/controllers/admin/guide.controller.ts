@@ -1,13 +1,11 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const Partner = require("../../models/partner.model");
 const Assignment = require("../../models/partner-assignment.model");
 const Order = require("../../models/order.model");
 const Ticket = require("../../models/travel-ticket.model");
 const operations = require("../../helpers/operations.helper");
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
-
-
 
 const assignments = res => Assignment.find({
   partnerId: { $in: res.locals.tourIds }, status: "confirmed", deleted: false
@@ -16,8 +14,6 @@ const day = value => new Date(value).toLocaleDateString("en-CA", { timeZone: "As
 const permitted = (rows, item) => rows.some(row => row.tourId === item.tourId &&
   (row.departureId ? row.departureId === (item.departureId || "") :
     day(row.serviceDate) === day(item.departureDate)));
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   if(!req.permissions.includes("guide-serve")) {

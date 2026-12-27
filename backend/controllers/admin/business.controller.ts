@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail, ok } = require("../../helpers/controller.helper");
 
 const Joi = require("joi");
 const mongoose = require("mongoose");
@@ -16,9 +17,6 @@ const finance = require("../../helpers/finance.helper");
 const { contextDto } = require("../../src/helpers/dto");
 const operations = require("../../helpers/operations.helper");
 
-
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
-const ok = (res, data = {}) => res.json({ code: "success", data });
 const validId = id => typeof id === "string" && mongoose.isValidObjectId(id);
 const text = (max, required = false) => {
   const schema = Joi.string().trim().max(max);
@@ -46,20 +44,6 @@ const expenseSchema = Joi.object({
   notes: text(2000)
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const validateExpense = async body => {
   const { error, value } = expenseSchema.validate(body);
   if(error || !await Tour.exists({ _id: value.tourId, deleted: false })) {
@@ -73,12 +57,6 @@ const validateExpense = async body => {
   }
   return value;
 };
-
-
-
-
-
-
 
 const assignmentSchema = Joi.object({
   tourId: Joi.string().hex().length(24).required(),
@@ -101,12 +79,6 @@ const validateAssignment = async body => {
   }
   return value;
 };
-
-
-
-
-
-
 
 // Công nợ khách hàng chỉ tính trên đơn còn hiệu lực, còn số dư phải thu.
 const receivableBase = () => {
@@ -170,8 +142,6 @@ const receivableQuery = req => {
   }
   return { page, filter, search };
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("business-manage") && !req.permissions.includes("setting-manage")) {

@@ -1,4 +1,5 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 
 const { rateLimit } = require("express-rate-limit");
 const chat = require("../../helpers/chat.helper");
@@ -15,8 +16,6 @@ const visitor = async (req, res, next) => {
   res.locals.conversation = conversation;
   next();
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.postSession = defineHandler(async (req, res) => {
   const data = await chat.createVisitor(req.body?.page);

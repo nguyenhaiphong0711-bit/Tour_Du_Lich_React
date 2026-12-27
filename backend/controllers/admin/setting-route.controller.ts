@@ -1,8 +1,8 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 const {
   checkPermission
 } = require("../../middlewares/admin/auth.middleware");
-
 
 const settingController = require("../../controllers/admin/setting.controller");
 const multer = require('multer');
@@ -13,8 +13,6 @@ const logoUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: cloudinaryHelper.options.fileFilter
 });
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
     logoUpload.single('logo')(req, res, (error) => {
