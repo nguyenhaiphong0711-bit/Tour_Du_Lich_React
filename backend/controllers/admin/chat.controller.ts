@@ -1,16 +1,11 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const { rateLimit } = require("express-rate-limit");
 const Conversation = require("../../models/chat-conversation.model");
 const chat = require("../../helpers/chat.helper");
 const { contextDto } = require("../../src/helpers/dto");
-
-
-
-
-
-
 
 const findConversation = async (req, res, next) => {
   if(!mongoose.isValidObjectId(req.params.id)) {
@@ -26,8 +21,6 @@ const findConversation = async (req, res, next) => {
   res.locals.conversation = conversation;
   next();
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("chat-serve") && !req.permissions.includes("setting-manage")) {

@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const Joi = require("joi");
 const auth = require("../../helpers/customer-auth.helper");
@@ -6,8 +7,6 @@ const Order = require("../../models/order.model");
 const Complaint = require("../../models/complaint.model");
 const limits = require("../../middlewares/admin/rate-limit.middleware");
 
-const fail = (res, message, status = 400) =>
-  res.status(status).json({ code: "error", message });
 const pageSize = 20;
 
 const complaintDto = (item, orderCode = "") => ({
@@ -27,8 +26,6 @@ const complaintDto = (item, orderCode = "") => ({
     at: event.at || null
   }))
 });
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   const customer = await auth.fromRequest(req);

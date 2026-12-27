@@ -1,11 +1,10 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 
 const uploadController = require("../../controllers/admin/upload.controller");
 const multer = require('multer');
 const cloudinaryHelper = require("../../helpers/cloudinary.helper");
 const upload = multer(cloudinaryHelper.options);
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req: TourRequest, res: TourResponse, next: TourNext) => req.permissions.some(item => ['tour-create', 'tour-edit', 'category-create',
     'category-edit', 'setting-manage'

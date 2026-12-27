@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const Joi = require("joi");
@@ -9,10 +10,6 @@ const Order = require("../../models/order.model");
 const tickets = require("../../helpers/ticket.helper");
 const booking = require("../../helpers/booking.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
-
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   const customer = await auth.fromRequest(req);

@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail, ok } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const Joi = require("joi");
@@ -12,10 +13,6 @@ const category = require("../../helpers/category.helper");
 const notice = require("../../helpers/travel-notice.helper");
 const operations = require("../../helpers/operations.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
-const ok = (res, data = {}) => res.json({ code: "success", data });
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!["operations-manage", "setting-manage"].some(permission => req.permissions.includes(permission))) {

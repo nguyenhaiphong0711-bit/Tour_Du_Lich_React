@@ -1,4 +1,5 @@
 export {};
+const { defineHandler, fail, ok } = require("../../helpers/controller.helper");
 
 const Joi = require("joi");
 const mongoose = require("mongoose");
@@ -17,10 +18,6 @@ const manager = req => req.permissions.includes("business-manage") ||
 const leader = req => req.permissions.includes("calendar-team-manage");
 const member = req => req.permissions.includes("calendar-view");
 const validId = value => typeof value === "string" && mongoose.isValidObjectId(value);
-const fail = (res, message, status = 400) => res.status(status).json({ code: "error", message });
-const ok = (res, data = {}) => res.json({ code: "success", data });
-
-
 
 const teamForAccount = accountId => Team.findOne({
   status: "active",
@@ -58,12 +55,6 @@ const teamDto = async team => {
   };
 };
 
-
-
-
-
-
-
 const teamSchema = Joi.object({
   name: Joi.string().trim().min(2).max(100).required(),
   leaderAccountId: Joi.string().hex().length(24).required(),
@@ -87,10 +78,6 @@ const validateTeam = async (body, currentId = "") => {
   if(conflict && value.status === "active") throw new Error("Một nhân viên chỉ được thuộc một đội đang hoạt động.");
   return value;
 };
-
-
-
-
 
 const assignmentSchema = Joi.object({
   tourId: Joi.string().hex().length(24).required(),
@@ -196,8 +183,6 @@ const assignmentAccountId = async assignment => {
   const partner = await Partner.findById(assignment.partnerId).select("accountId").lean();
   return String(partner?.accountId || "");
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!manager(req) && !leader(req) && !member(req)) {

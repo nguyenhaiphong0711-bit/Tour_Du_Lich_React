@@ -1,4 +1,5 @@
 export {};
+const { defineHandler } = require("../../helpers/controller.helper");
 
 const mongoose = require("mongoose");
 const Order = require("../../models/order.model");
@@ -9,10 +10,6 @@ const tour = require("../../helpers/tour.helper");
 const { escapeRegex } = require("../../helpers/data.helper");
 const { contextDto } = require("../../src/helpers/dto");
 const orders = require("../../controllers/admin/order.controller");
-
-
-
-
 
 const options = async (req, res) => {
   const filter = await tour.bookableFilter();
@@ -36,11 +33,6 @@ const options = async (req, res) => {
   res.json({ code: "success", data: { ...contextDto(res.locals), tours: result, cities } });
 };
 
-
-
-
-
-
 const phoneOrder = async (req, res, next) => {
   if(!mongoose.isValidObjectId(req.params.id) ||
     !await Order.exists({ _id: req.params.id, source: "phone", deleted: false })) {
@@ -48,8 +40,6 @@ const phoneOrder = async (req, res, next) => {
   }
   next();
 };
-
-const defineHandler = (handler: (req: any, res: any, next: any) => any) => handler;
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
   if(!req.permissions.includes("phone-order-manage") && !req.permissions.includes("setting-manage")) {
