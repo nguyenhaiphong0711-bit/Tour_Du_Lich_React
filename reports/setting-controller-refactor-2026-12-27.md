@@ -25,7 +25,7 @@ setting-route.controller.ts ghép ba module thành cùng đối tượng control
 
 ### Pha 2 — Kiểm thử tích hợp, giả lập và build
 
-GitHub Actions workflow [Check FE and API #231](https://github.com/nguyenhaiphong0711-bit/Tour_Du_Lich_React/actions/runs/52051023285) thành công trên Ubuntu Node 22/24/26 và Windows Node 26. Format, typecheck, backend tests, build và frontend Playwright đều đạt.
+GitHub Actions workflow [Check FE and API #233](https://github.com/nguyenhaiphong0711-bit/Tour_Du_Lich_React/actions/runs/52051023285) thành công trên Ubuntu Node 22/24/26 và Windows Node 26. Format, typecheck, backend tests, build và frontend Playwright đều đạt.
 
 Test tích hợp hiện có xác minh trang cài đặt website, tài khoản và nhóm quyền render. API test hiện có xác minh cập nhật và gỡ logo trang chủ.
 
