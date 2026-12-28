@@ -69,7 +69,7 @@ module.exports.postCreate = defineHandler(async (req, res) => {
     const order = await booking.create(body, {
       source: "phone", createdBy: req.account.id, bookingRequestKey
     });
-    require("../../helpers/operations.helper").publish(req.app, "created", order);
+    await require("../../helpers/operations.helper").publish(req.app, "created", order);
     return reply(order);
   } catch(error) {
     if(error.code === 11000) {

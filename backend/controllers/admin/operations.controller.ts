@@ -4,6 +4,7 @@ const { defineHandler, fail } = require("../../helpers/controller.helper");
 const mongoose = require("mongoose");
 const Joi = require("joi");
 const Order = require("../../models/order.model");
+const AdminNotification = require("../../models/admin-notification.model");
 const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
 const operations = require("../../helpers/operations.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
@@ -100,6 +101,67 @@ module.exports.getNotices = defineHandler(async (req, res) => {
     if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
   }
   reply(res, { notices });
+});
+
+module.exports.getNotificationHistory = defineHandler(async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const limit = Number(req.query.limit || 20);
+  const status = String(req.query.status || "all");
+  const kind = String(req.query.kind || "all");
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
+    !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+    !["all", "unread", "read"].includes(status) ||
+    !["all", "created", "paid"].includes(kind)) {
+    return fail(res, "Bộ lọc lịch sử thông báo không hợp lệ.");
+  }
+  const filter: Record<string, unknown> = {
+    recipientAccountId: String(req.account.id)
+  };
+  if(status === "unread") filter.readAt = null;
+  if(status === "read") filter.readAt = { $ne: null };
+  if(kind !== "all") filter.kind = kind;
+  const [rows, total, unreadCount] = await Promise.all([
+    AdminNotification.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    AdminNotification.countDocuments(filter),
+    AdminNotification.countDocuments({ recipientAccountId: String(req.account.id), readAt: null })
+  ]);
+  reply(res, {
+    notifications: rows.map(row => ({
+      id: String(row._id),
+      kind: row.kind,
+      orderId: row.orderId,
+      orderCode: row.orderCode,
+      readAt: row.readAt || null,
+      createdAt: row.createdAt
+    })),
+    total,
+    unreadCount,
+    page,
+    limit,
+    pageCount: Math.max(1, Math.ceil(total / limit))
+  });
+});
+
+module.exports.patchNotificationRead = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID thông báo không hợp lệ.");
+  const row = await AdminNotification.findOneAndUpdate({
+    _id: req.params.id,
+    recipientAccountId: String(req.account.id)
+  }, { $set: { readAt: new Date() } }, { new: true });
+  if(!row) return fail(res, "Không tìm thấy thông báo.", 404);
+  reply(res, { id: String(row.id), readAt: row.readAt });
+});
+
+module.exports.patchAllNotificationsRead = defineHandler(async (req, res) => {
+  const result = await AdminNotification.updateMany({
+    recipientAccountId: String(req.account.id),
+    readAt: null
+  }, { $set: { readAt: new Date() } });
+  reply(res, { updatedCount: result.modifiedCount || 0 });
 });
 
 module.exports.getList = defineHandler(async (req, res) => {

@@ -151,6 +151,9 @@ try {
   assert.equal(staffLogin.status(), 200);
   const chatPage = await chatContext.newPage();
   await chatPage.goto("http://127.0.0.1:3000/admin/chat/list");
+  await chatPage.getByRole("button", { name: /^Thông báo/ }).click();
+  await chatPage.getByRole("heading", { name: "Lịch sử thông báo" }).waitFor();
+  await chatPage.getByRole("button", { name: "Đóng", exact: true }).click();
   await chatPage.getByRole("button", { name: /Tư vấn Hà Giang giúp tôi/ }).click();
   await chatPage.getByRole("textbox", { name: "Trả lời khách hàng" }).fill("Em gửi lịch trình ngay ạ");
   await chatPage.getByRole("button", { name: "Gửi", exact: true }).click();

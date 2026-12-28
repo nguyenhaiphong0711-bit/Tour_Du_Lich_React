@@ -106,8 +106,45 @@ module.exports.processMail = async () => {
 };
 
 module.exports.publish = (app, kind, order) => {
+  const AdminNotification = require("../models/admin-notification.model");
+  const Account = require("../models/account-admin.model");
+  const Role = require("../models/role.model");
   const io = app?.get("chatIo");
-  if(io && order) io.to("operations:staff").emit("operations:notification", {
-    kind, id: String(order.id), code: order.code
-  });
+  if(!order || !["created", "paid"].includes(kind)) return Promise.resolve();
+
+  const orderId = String(order.id || order._id);
+  const eventKey = orderId + ":" + kind;
+  const message = { kind, id: orderId, code: order.code };
+
+  return (async () => {
+    try {
+      const roles = await Role.find({
+        deleted: { $ne: true },
+        permissions: { $in: ["operations-manage", "setting-manage"] }
+      }).select("_id").lean();
+      const roleIds = roles.map(role => String(role._id));
+      const accounts = roleIds.length ? await Account.find({
+        status: "active",
+        deleted: { $ne: true },
+        role: { $in: roleIds }
+      }).select("_id").lean() : [];
+      const operations = accounts.map(account => ({
+        updateOne: {
+          filter: { recipientAccountId: String(account._id), eventKey },
+          update: { $setOnInsert: {
+            recipientAccountId: String(account._id),
+            eventKey,
+            kind,
+            orderId,
+            orderCode: String(order.code || "")
+          } },
+          upsert: true
+        }
+      }));
+      if(operations.length) await AdminNotification.bulkWrite(operations, { ordered: false });
+    } catch(error) {
+      console.error("Không lưu được lịch sử thông báo vận hành:", error.message);
+    }
+    if(io) io.to("operations:staff").emit("operations:notification", message);
+  })();
 };

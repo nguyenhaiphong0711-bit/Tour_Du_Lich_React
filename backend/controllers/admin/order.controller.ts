@@ -241,7 +241,7 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
         return order;
       }
     });
-    if(paidOrder) require("../../helpers/operations.helper").publish(req.app, "paid", paidOrder);
+    if(paidOrder) await require("../../helpers/operations.helper").publish(req.app, "paid", paidOrder);
     res.json({
       code: "success",
       message: "Cập nhật đơn hàng thành công!"
