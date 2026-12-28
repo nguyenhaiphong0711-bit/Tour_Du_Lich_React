@@ -166,15 +166,15 @@ export default function OperationsNotifications({
             <h2>Lịch sử thông báo</h2>
             <div>
               <button
-            type="button"
-            onClick={() => void markAllRead()}
-          >
+                type="button"
+                onClick={() => void markAllRead()}
+              >
                 Đánh dấu tất cả đã đọc
               </button>
               <button
-              type="button"
-              onClick={() => setOpen(false)}
-            >
+                type="button"
+                onClick={() => setOpen(false)}
+              >
                 Đóng
               </button>
             </div>
