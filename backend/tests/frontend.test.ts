@@ -140,6 +140,9 @@ try {
   console.log("Kiểm tra trang chủ");
   await page.goto("http://127.0.0.1:3000/");
   await page.getByRole("heading", { name: /Một hành trình mới đang chờ bạn/ }).waitFor();
+  await page.getByRole("button", { name: /^Thông báo/ }).click();
+  await page.getByRole("heading", { name: "Lịch sử thông báo" }).waitFor();
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
   await page.getByRole("button", { name: "Mở chat tư vấn" }).click();
   await page.getByRole("textbox", { name: "Tin nhắn" }).fill("Tư vấn Hà Giang giúp tôi");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
