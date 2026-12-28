@@ -114,7 +114,9 @@ module.exports.getNotificationHistory = defineHandler(async (req, res) => {
     !["all", "created", "paid"].includes(kind)) {
     return fail(res, "Bộ lọc lịch sử thông báo không hợp lệ.");
   }
-  const filter = { recipientAccountId: String(req.account.id) };
+  const filter: Record<string, unknown> = {
+    recipientAccountId: String(req.account.id)
+  };
   if(status === "unread") filter.readAt = null;
   if(status === "read") filter.readAt = { $ne: null };
   if(kind !== "all") filter.kind = kind;
