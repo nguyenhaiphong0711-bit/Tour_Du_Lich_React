@@ -736,7 +736,10 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
           </form>
           {!auditHistory?.audits.length && <p>Chưa có nhật ký phù hợp.</p>}
           {auditHistory?.audits.map((audit) => (
-            <article className="audit-entry" key={audit.id}>
+            <article
+              className="audit-entry"
+              key={audit.id}
+            >
               <p>
                 <time dateTime={audit.createdAt}>
                   {new Date(audit.createdAt).toLocaleString("vi-VN")}
@@ -763,7 +766,9 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                   </div>
                 </details>
               ) : (
-                <p className="muted">Bản ghi cũ hoặc thao tác không có snapshot.</p>
+                <p className="muted">
+                  Bản ghi cũ hoặc thao tác không có snapshot.
+                </p>
               )}
             </article>
           ))}
@@ -777,7 +782,8 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 Trang trước
               </button>
               <span>
-                Trang {auditHistory.page} / {auditHistory.pageCount} · Tổng {auditHistory.total}
+                Trang {auditHistory.page} / {auditHistory.pageCount} · Tổng{" "}
+                {auditHistory.total}
               </span>
               <button
                 type="button"
