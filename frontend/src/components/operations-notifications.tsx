@@ -128,7 +128,10 @@ export default function OperationsNotifications({
   if (!enabled) return null;
   return (
     <>
-      <aside className="operations-notice" aria-label="Thông báo vận hành">
+      <aside
+        className="operations-notice"
+        aria-label="Thông báo vận hành"
+      >
         {notice && (
           <Link
             href={`/admin/order/edit/${notice.id}`}
@@ -162,10 +165,16 @@ export default function OperationsNotifications({
           <header>
             <h2>Lịch sử thông báo</h2>
             <div>
-              <button type="button" onClick={() => void markAllRead()}>
+              <button
+            type="button"
+            onClick={() => void markAllRead()}
+          >
                 Đánh dấu tất cả đã đọc
               </button>
-              <button type="button" onClick={() => setOpen(false)}>
+              <button
+              type="button"
+              onClick={() => setOpen(false)}
+            >
                 Đóng
               </button>
             </div>
@@ -176,22 +185,26 @@ export default function OperationsNotifications({
             <p>Chưa có thông báo.</p>
           )}
           {history?.notifications.map(item => (
-            <article key={item.id} className="operations-history-item">
+            <article
+              key={item.id}
+              className="operations-history-item"
+            >
               <Link
                 href={`/admin/order/edit/${item.orderId}`}
                 onClick={() => {
                   if (!item.readAt) void markRead(item.id);
                 }}
               >
-                <strong>
-                  {titleFor(item.kind)} · {item.orderCode}
-                </strong>
+                <strong>{titleFor(item.kind)} · {item.orderCode}</strong>
                 <time dateTime={item.createdAt}>
                   {new Date(item.createdAt).toLocaleString("vi-VN")}
                 </time>
               </Link>
               {!item.readAt && (
-                <button type="button" onClick={() => void markRead(item.id)}>
+                <button
+                  type="button"
+                  onClick={() => void markRead(item.id)}
+                >
                   Đánh dấu đã đọc
                 </button>
               )}
