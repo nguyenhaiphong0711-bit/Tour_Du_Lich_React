@@ -16,6 +16,7 @@ const Order = require("../models/order.model");
 const { Mail } = require("../models/operations.model");
 const operations = require("../helpers/operations.helper");
 const mail = require("../helpers/mail.helper");
+const originalSend = mail.sendMail;
 const customerAuth = require("../helpers/customer-auth.helper");
 
 let mongo;
@@ -36,7 +37,7 @@ before(async () => {
 });
 
 after(async () => {
-  mail.sendMail = require("nodemailer").createTransport;
+  mail.sendMail = originalSend;
   await mongoose.disconnect();
   if(mongo) await mongo.stop();
   if(dbPath) {
