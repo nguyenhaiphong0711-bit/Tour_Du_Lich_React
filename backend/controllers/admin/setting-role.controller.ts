@@ -1,10 +1,49 @@
 export {};
 const responseHelper = require("../../helpers/response.helper");
 const { pagination, escapeRegex, pick } = require("../../helpers/data.helper");
+const Joi = require("joi");
 const { permissionList } = require("../../config/variable.config");
 const Role = require("../../models/role.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const OperationTeam = require("../../models/operation-team.model");
+const operations = require("../../helpers/operations.helper");
+
+const validId = (id: string) => /^[a-f0-9]{24}$/i.test(id || "");
+const roleSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(80).required(),
+  description: Joi.string().trim().max(250).allow("").default(""),
+  permissions: Joi.array()
+    .items(Joi.string().valid(...permissionList.map(item => item.value)))
+    .unique()
+    .max(permissionList.length)
+    .required()
+});
+
+const validateRole = (body: Record<string, unknown>) => roleSchema.validate(
+  pick(body, ["name", "description", "permissions"]),
+  { abortEarly: false }
+);
+const roleNameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+const roleAuditSnapshot = (role: Record<string, any>, descriptionChanged = false) => ({
+  name: role.name,
+  permissions: role.permissions || [],
+  hasDescription: Boolean(role.description),
+  ...(descriptionChanged ? { descriptionUpdated: true } : {})
+});
+
+const roleNameInUse = async (name: string, exceptId = "") => {
+  const nameKey = roleNameKey(name);
+  const namePattern = "^" + nameKey.split(" ").map(escapeRegex).join("\\s+") + "$";
+  const filter: Record<string, unknown> = {
+    deleted: false,
+    $or: [
+      { nameKey },
+      { name: new RegExp(namePattern, "i") }
+    ]
+  };
+  if(exceptId) filter._id = { $ne: exceptId };
+  return Boolean(await Role.exists(filter));
+};
 
 module.exports.roleList = async (req: TourRequest, res: TourResponse) => {
   const find: Record<string, any> = {
@@ -24,6 +63,20 @@ module.exports.roleList = async (req: TourRequest, res: TourResponse) => {
     .skip(pageInfo.skip)
     .limit(pageInfo.limit);
 
+  const assignedCounts = await AccountAdmin.aggregate([
+    {
+      $match: {
+        deleted: false,
+        role: { $in: roleList.map(item => String(item.id)) }
+      }
+    },
+    { $group: { _id: "$role", count: { $sum: 1 } } }
+  ]);
+  const countByRole = new Map(assignedCounts.map(item => [String(item._id), item.count]));
+  for(const role of roleList) {
+    role.assignedAccountCount = countByRole.get(String(role.id)) || 0;
+  }
+
   responseHelper.page(req, res, "admin/pages/setting-role-list", {
     pageTitle: "Phân quyền",
     pagination: pageInfo,
@@ -41,28 +94,42 @@ module.exports.roleCreate = async (req: TourRequest, res: TourResponse) => {
 
 module.exports.roleCreatePost = async (req: TourRequest, res: TourResponse) => {
   try {
-    req.body = pick(req.body, ["name", "description", "permissions"]);
-    if(!req.body.name || !Array.isArray(req.body.permissions) || req.body.permissions.some(
-        value => !permissionList.some(item => item.value === value))) {
-      return res.json({
+    const validation = validateRole(req.body);
+    if(validation.error) {
+      return res.status(400).json({
         code: "error",
-        message: "Tên hoặc danh sách quyền không hợp lệ."
+        message: "Tên, mô tả hoặc danh sách quyền không hợp lệ."
       });
     }
-    req.body.createdBy = req.account.id;
-    req.body.updatedBy = req.account.id;
+    const value = validation.value;
+    value.name = value.name.trim().replace(/\s+/g, " ");
+    if(await roleNameInUse(value.name)) {
+      return res.status(409).json({ code: "error", message: "Tên nhóm quyền đã được sử dụng." });
+    }
 
-    const newRecord = new Role(req.body);
+    const newRecord = new Role({
+      ...value,
+      nameKey: roleNameKey(value.name),
+      createdBy: req.account.id,
+      updatedBy: req.account.id
+    });
     await newRecord.save();
+    await operations.auditChange({
+      action: "role.created",
+      actor: req.account.id,
+      entityType: "role",
+      entityId: newRecord.id,
+      after: roleAuditSnapshot(newRecord)
+    });
 
     res.json({
       code: "success",
       message: "Tạo nhóm quyền thành công!"
     })
   } catch (error) {
-    res.json({
+    res.status(error?.code === 11000 ? 409 : 400).json({
       code: "error",
-      message: "Dữ liệu không hợp lệ!"
+      message: error?.code === 11000 ? "Tên nhóm quyền đã được sử dụng." : "Dữ liệu không hợp lệ!"
     })
   }
 }
@@ -70,6 +137,9 @@ module.exports.roleCreatePost = async (req: TourRequest, res: TourResponse) => {
 module.exports.roleEdit = async (req: TourRequest, res: TourResponse) => {
   try {
     const id = req.params.id;
+    if(!validId(id)) {
+      return res.status(400).json({ code: "error", message: "Mã nhóm quyền không hợp lệ." });
+    }
 
     const roleDetail = await Role.findOne({
       _id: id,
@@ -93,15 +163,22 @@ module.exports.roleEdit = async (req: TourRequest, res: TourResponse) => {
 
 module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
   try {
-    req.body = pick(req.body, ["name", "description", "permissions"]);
-    if(!req.body.name || !Array.isArray(req.body.permissions) || req.body.permissions.some(
-        value => !permissionList.some(item => item.value === value))) {
-      return res.json({
+    const id = req.params.id;
+    if(!validId(id)) {
+      return res.status(400).json({ code: "error", message: "Mã nhóm quyền không hợp lệ." });
+    }
+    const validation = validateRole(req.body);
+    if(validation.error) {
+      return res.status(400).json({
         code: "error",
-        message: "Tên hoặc danh sách quyền không hợp lệ."
+        message: "Tên, mô tả hoặc danh sách quyền không hợp lệ."
       });
     }
-    const id = req.params.id;
+    const value = validation.value;
+    value.name = value.name.trim().replace(/\s+/g, " ");
+    if(await roleNameInUse(value.name, id)) {
+      return res.status(409).json({ code: "error", message: "Tên nhóm quyền đã được sử dụng." });
+    }
 
     const roleDetail = await Role.findOne({
       _id: id,
@@ -116,7 +193,7 @@ module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
       return;
     }
 
-    if(req.account.role === id && !req.body.permissions.includes("setting-manage")) {
+    if(req.account.role === id && !value.permissions.includes("setting-manage")) {
       return res.status(400)
         .json({
           code: "error",
@@ -133,7 +210,7 @@ module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
         status: "active",
         leaderAccountId: { $in: assignedIds }
       }).select("name");
-      if(leaderTeam && !req.body.permissions.includes("calendar-team-manage")) {
+      if(leaderTeam && !value.permissions.includes("calendar-team-manage")) {
         return res.status(409).json({
           code: "error",
           message: "Nhóm quyền đang được đội trưởng của một đội hoạt động sử dụng. Hãy chuyển đội trưởng hoặc giữ quyền quản lý đội trước."
@@ -143,33 +220,57 @@ module.exports.roleEditPatch = async (req: TourRequest, res: TourResponse) => {
         status: "active",
         memberAccountIds: { $in: assignedIds }
       }).select("name");
-      if(memberTeam && !req.body.permissions.includes("calendar-view")) {
+      if(memberTeam && !value.permissions.includes("calendar-view")) {
         return res.status(409).json({
           code: "error",
           message: "Nhóm quyền đang được thành viên của một đội hoạt động sử dụng. Hãy gỡ hoặc chuyển nhân viên khỏi đội trước."
         });
       }
     }
-    req.body.updatedBy = req.account.id;
-
-    await Role.updateOne({
+    const updated = await Role.findOneAndUpdate({
       _id: id,
       deleted: false
-    }, req.body);
+    }, {
+      ...value,
+      nameKey: roleNameKey(value.name),
+      updatedBy: req.account.id
+    }, { new: true, runValidators: true });
+    if(!updated) {
+      return res.status(404).json({ code: "error", message: "Bản ghi không tồn tại!" });
+    }
+    await operations.auditChange({
+      action: "role.updated",
+      actor: req.account.id,
+      entityType: "role",
+      entityId: id,
+      before: roleAuditSnapshot(roleDetail),
+      after: roleAuditSnapshot(
+        updated,
+        String(roleDetail.description || "") !== String(updated.description || "")
+      )
+    });
 
     res.json({
       code: "success",
       message: "Cập nhật nhóm quyền thành công!"
     })
   } catch (error) {
-    res.json({
+    res.status(error?.code === 11000 ? 409 : 400).json({
       code: "error",
-      message: "Dữ liệu không hợp lệ!"
+      message: error?.code === 11000 ? "Tên nhóm quyền đã được sử dụng." : "Dữ liệu không hợp lệ!"
     })
   }
 }
 
 module.exports.roleDeletePatch = async (req: TourRequest, res: TourResponse) => {
+  if(!validId(req.params.id)) {
+    return res.status(400).json({ code: "error", message: "Mã nhóm quyền không hợp lệ." });
+  }
+  const before = await Role.findOne({ _id: req.params.id, deleted: false })
+    .select("name description permissions");
+  if(!before) {
+    return res.status(404).json({ code: "error", message: "Nhóm quyền không tồn tại hoặc đã xóa." });
+  }
   if(await AccountAdmin.exists({
       role: req.params.id,
       deleted: false
@@ -195,6 +296,14 @@ module.exports.roleDeletePatch = async (req: TourRequest, res: TourResponse) => 
         message: "Nhóm quyền không tồn tại hoặc đã xóa."
       });
   }
+  await operations.auditChange({
+    action: "role.deleted",
+    actor: req.account.id,
+    entityType: "role",
+    entityId: req.params.id,
+    before: roleAuditSnapshot(before),
+    after: { deleted: true }
+  });
   res.json({
     code: "success",
     message: "Đã xóa nhóm quyền."
