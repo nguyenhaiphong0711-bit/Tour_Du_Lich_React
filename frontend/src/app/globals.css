@@ -705,7 +705,7 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 
 .operations-notice {
   position: fixed;
-  bottom: 24px;
+  top: 84px;
   right: 24px;
   z-index: 850;
   display: flex;
@@ -726,8 +726,8 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 }
 .operations-history {
   position: fixed;
+  top: 142px;
   right: 24px;
-  bottom: 82px;
   z-index: 999;
   width: min(520px, calc(100vw - 32px));
   max-height: min(70vh, 680px);
