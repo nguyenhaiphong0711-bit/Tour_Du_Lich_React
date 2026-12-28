@@ -230,6 +230,35 @@ test("Lịch sử thanh toán chỉ lộ giao dịch của khách sở hữu và
   await request(app).get("/api/v1/customer/payments").expect(401);
 });
 
+test("Biên nhận PDF chỉ tải được bởi chủ giao dịch đã thanh toán", async () => {
+  const owner = await makeCustomer();
+  const otherCustomer = await Customer.create({ email: "other-receipt@example.com", fullName: "Khách khác" });
+  const other = { cookie: "customer_token=" + auth.sign(otherCustomer) };
+  const order = await makeOrder(owner.customer);
+  await Payment.create({ reference: "RECEIPT-TEST-1", orderId: order.id, provider: "manual", amount: order.total, status: "paid", paidAt: new Date() });
+  const own = await request(app).get("/api/v1/customer/payments/" + (await Payment.findOne()).id + "/receipt.pdf")
+    .set("Cookie", owner.cookie).buffer(true).parse((res, callback) => {
+      const chunks = [];
+      res.on("data", chunk => chunks.push(chunk));
+      res.on("end", () => callback(null, Buffer.concat(chunks)));
+    }).expect(200).expect("Content-Type", /application\/pdf/);
+  assert.equal(own.body.subarray(0, 4).toString(), "%PDF");
+  await request(app).get("/api/v1/customer/payments/" + (await Payment.findOne()).id + "/receipt.pdf")
+    .set("Cookie", other.cookie).expect(404);
+});
+
+test("QR vé mở được thông tin tour và không lộ dữ liệu liên hệ khách", async () => {
+  const { customer } = await makeCustomer();
+  const order = await makeOrder(customer);
+  await Order.updateOne({ _id: order.id }, { paymentStatus: "paid", paidAmount: order.total });
+  const ticket = await Ticket.create({ orderId: order.id, itemIndex: 0, token: "a".repeat(48) });
+  const result = await request(app).get("/api/v1/travel/tickets/scan/" + ticket.token).expect(200);
+  assert.equal(result.body.data.orderCode, order.code);
+  assert.equal(result.body.data.tourName, order.items[0].name);
+  assert.equal("email" in result.body.data, false);
+  assert.equal("phone" in result.body.data, false);
+});
+
 test("Cọc được ghi nhận từng phần và chỉ cấp vé khi thanh toán đủ", async () => {
   const { customer, cookie: customerCookie } = await makeCustomer();
   const order = await makeOrder(customer);
@@ -307,6 +336,47 @@ test("Đổi lịch trả tồn cũ, trừ tồn mới và vô hiệu mã vé c�
   assert.equal((await Departure.findById(next.id)).stockAdult, 4);
   assert.equal((await Order.findById(order.id)).items[0].departureId, next.id);
   assert.equal(await Ticket.countDocuments({ orderId: order.id }), 0);
+});
+
+test("Đổi lịch từ chối vé đã check-in và giữ nguyên lịch, tồn, vé", async () => {
+  const { customer, cookie: customerCookie } = await makeCustomer();
+  await Tour.updateOne({ _id: tour.id }, { managedDepartures: true });
+  const values = { tourId: tour.id, priceNewAdult: 1000000, priceNewChildren: 500000,
+    priceNewBaby: 0, stockAdult: 5, stockChildren: 5, stockBaby: 5 };
+  const first = await Departure.create({ ...values, departureDate: new Date(Date.now() + 10 * 86400000) });
+  const next = await Departure.create({ ...values, departureDate: new Date(Date.now() + 20 * 86400000) });
+  const body = payload({ paymentMethod: "money" });
+  body.items[0].departureId = first.id;
+  const order = await booking.create(body, { customerId: customer.id, customerEmail: customer.email });
+  await Order.updateOne({ _id: order.id }, { paymentStatus: "paid", paidAmount: order.total });
+  await client("get", "tickets/" + order.id + "/0", customerCookie).expect(200);
+  const Ticket = require("../models/travel-ticket.model");
+  await Ticket.updateOne({ orderId: order.id, itemIndex: 0 }, { checkedAt: new Date() });
+  const requestResult = await client("post", "requests", customerCookie).send({
+    kind: "reschedule", orderId: order.id, itemIndex: 0, departureId: next.id, reason: "Đổi ngày khởi hành"
+  }).expect(200);
+  await adminTravel("post", requestResult.body.data.id + "/decision").send({ action: "approve" }).expect(409);
+  assert.equal((await Departure.findById(first.id)).stockAdult, 4);
+  assert.equal((await Departure.findById(next.id)).stockAdult, 5);
+  assert.equal((await Order.findById(order.id)).items[0].departureId, first.id);
+  assert.ok(await Ticket.findOne({ orderId: order.id, itemIndex: 0, checkedAt: { $exists: true } }));
+});
+
+test("Nhắc hạn thanh toán chỉ tạo thông báo một lần cho đơn cọc còn nợ đã đến hạn", async () => {
+  const { customer } = await makeCustomer();
+  const due = await makeOrder(customer);
+  const future = await makeOrder(customer);
+  await Order.updateOne({ _id: due.id }, { $set: {
+    paidAmount: 300000, paymentStatus: "unpaid", balanceDueAt: new Date(Date.now() - 1000)
+  } });
+  await Order.updateOne({ _id: future.id }, { $set: {
+    paidAmount: 300000, paymentStatus: "unpaid", balanceDueAt: new Date(Date.now() + 86400000)
+  } });
+  const operations = require("../helpers/operations.helper");
+  await operations.processMail();
+  await operations.processMail();
+  assert.equal(await Notice.countDocuments({ key: due.id + ":balance-due" }), 1);
+  assert.equal(await Notice.countDocuments({ key: future.id + ":balance-due" }), 0);
 });
 
 test("Khiếu nại chỉ thuộc khách sở hữu đơn và được xử lý đúng trạng thái", async () => {

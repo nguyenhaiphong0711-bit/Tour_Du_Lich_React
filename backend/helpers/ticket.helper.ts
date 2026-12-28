@@ -18,7 +18,8 @@ module.exports.issue = async (order, index, session?) => {
 module.exports.pdf = async (res, order, index) => {
   const ticket = await module.exports.issue(order, index);
   const item = order.items[index];
-  const qr = await QRCode.toDataURL(ticket.token, { margin: 2, width: 240 });
+  const baseUrl = String(process.env.FRONTEND_URL || process.env.SITE_URL || "https://tourdulichreact-nguyenhaiphong0711-5034.vercel.app").replace(/\/$/, "");
+  const qr = await QRCode.toDataURL(baseUrl + "/ticket/" + ticket.token, { margin: 2, width: 240 });
   const PDFDocument = await loadPdfKit();
   const doc = new PDFDocument({ size: "A5", margin: 36 });
   const sourceFont = path.join(__dirname, "../assets/DejaVuSans.ttf");

@@ -27,6 +27,12 @@ export async function saveBrandingImage(content: Buffer, contentType: string) {
   return `/api/v1/branding/logo/${image.id}`;
 }
 
+export async function readBrandingImage(id: string) {
+  if (!/^[a-f0-9]{24}$/i.test(String(id || ""))) return null;
+  const image = await BrandingImage.findById(id).select("content contentType");
+  return image ? { content: image.content, contentType: image.contentType } : null;
+}
+
 export async function getBrandingImage(req: Request, res: Response) {
   if (!/^[a-f0-9]{24}$/i.test(String(req.params.id))) {
     return res.sendStatus(404);

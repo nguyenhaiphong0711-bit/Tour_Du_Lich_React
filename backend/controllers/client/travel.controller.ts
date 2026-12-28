@@ -11,6 +11,18 @@ const tickets = require("../../helpers/ticket.helper");
 const booking = require("../../helpers/booking.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
 
+module.exports.getTicketByScan = defineHandler(async (req, res) => {
+  if(!/^[a-f0-9]{48}$/i.test(req.params.token || "")) return fail(res, "Mã vé không hợp lệ.", 400);
+  const Ticket = require("../../models/travel-ticket.model");
+  const ticket = await Ticket.findOne({ token: req.params.token });
+  if(!ticket) return fail(res, "Không tìm thấy vé.", 404);
+  const order = await Order.findOne({ _id: ticket.orderId, deleted: false, status: { $ne: "cancel" }, paymentStatus: "paid" });
+  const item = order?.items[ticket.itemIndex];
+  if(!order || !item) return fail(res, "Vé không còn hiệu lực.", 410);
+  res.json({ code: "success", data: { orderCode: order.code, tourName: item.name, departureDate: item.departureDate,
+    cityName: item.cityName || "Liên hệ điều hành", checkedIn: Boolean(ticket.checkedAt), guests: item.quantityAdult + item.quantityChildren + item.quantityBaby } });
+});
+
 module.exports.middleware1 = defineHandler(async (req, res, next) => {
   const customer = await auth.fromRequest(req);
   if(!customer) {

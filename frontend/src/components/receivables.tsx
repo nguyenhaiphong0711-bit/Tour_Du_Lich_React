@@ -152,7 +152,7 @@ export default function Receivables() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "cong-no-khach-hang.csv";
+      anchor.download = "bao-cao-cong-no-khach-hang.xlsx";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -191,7 +191,7 @@ export default function Receivables() {
           disabled={exporting}
           onClick={() => void exportReport()}
         >
-          {exporting ? "Đang xuất..." : "Xuất báo cáo CSV"}
+          {exporting ? "Đang xuất..." : "Tải báo cáo Excel"}
         </button>
       </div>
 

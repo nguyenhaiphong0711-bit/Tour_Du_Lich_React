@@ -551,13 +551,12 @@ export default function TravelCenter({
               đơn tài chính.
             </p>
             <div className="customer-receipt-actions">
-              <button
-                type="button"
+              <a
                 className="customer-payment-receipt-button"
-                onClick={() => window.print()}
+                href={"/api/v1/customer/payments/" + receiptPayment.id + "/receipt.pdf"}
               >
-                In / lưu PDF
-              </button>
+                Tải biên nhận PDF
+              </a>
               <button
                 type="button"
                 className="customer-account-secondary-button"

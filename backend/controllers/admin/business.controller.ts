@@ -458,19 +458,21 @@ module.exports.getReceivablesExport = defineHandler(async (req, res) => {
       balanceDueAt: 1, paymentPlan: 1
     } }
   ]);
-  const csvCell = value => {
-    let text = value == null ? "" : String(value);
-    if(/^[=+@-]/.test(text)) text = "'" + text;
-    return '"' + text.replace(/"/g, '""') + '"';
-  };
-  const header = ["Mã đơn", "Khách hàng", "Điện thoại", "Tổng đơn", "Đã thu", "Còn nợ", "Hạn thanh toán", "Kỳ thanh toán"];
-  const lines = [header, ...rows.map(row => [
-    row.code, row.fullName, row.phone, row.total, row.paidAmount || 0, row.balance,
-    row.balanceDueAt ? new Date(row.balanceDueAt).toISOString() : "", row.paymentPlan || ""
-  ])].map(line => line.map(csvCell).join(","));
-  res.set("Content-Type", "text/csv; charset=utf-8");
-  res.set("Content-Disposition", 'attachment; filename="customer-receivables.csv"');
-  res.send("\uFEFF" + lines.join("\r\n"));
+  const excel = await require("../../helpers/excel-report.helper").create({
+    title: "BÁO CÁO CÔNG NỢ KHÁCH HÀNG",
+    subtitle: "Xuất lúc " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + " · Bộ lọc: " + input.filter,
+    columns: [
+      { key: "code", header: "Mã đơn", type: "text", width: 20 }, { key: "fullName", header: "Khách hàng", width: 28 },
+      { key: "phone", header: "Điện thoại", type: "text", width: 18 }, { key: "total", header: "Tổng đơn (VND)", type: "money", width: 20 },
+      { key: "paidAmount", header: "Đã thu (VND)", type: "money", width: 20 }, { key: "balance", header: "Còn nợ (VND)", type: "money", width: 20 },
+      { key: "balanceDueAt", header: "Hạn thanh toán", type: "date", width: 20 }, { key: "paymentPlan", header: "Kỳ thanh toán", width: 18 }
+    ],
+    rows: rows.map(row => ({ code: row.code, fullName: row.fullName, phone: row.phone, total: row.total, paidAmount: row.paidAmount || 0, balance: row.balance, balanceDueAt: row.balanceDueAt || null, paymentPlan: row.paymentPlan === "deposit" ? "Đặt cọc" : "Thanh toán đủ" })),
+    totals: { code: "TỔNG CỘNG", total: rows.reduce((sum, row) => sum + row.total, 0), paidAmount: rows.reduce((sum, row) => sum + (row.paidAmount || 0), 0), balance: rows.reduce((sum, row) => sum + row.balance, 0) }
+  });
+  res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.set("Content-Disposition", 'attachment; filename="bao-cao-cong-no-khach-hang.xlsx"');
+  res.send(excel);
 });
 
 module.exports.getReport = defineHandler(async (req, res) => {

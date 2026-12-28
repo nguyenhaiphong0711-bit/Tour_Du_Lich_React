@@ -133,25 +133,23 @@ module.exports.getExport = defineHandler(async (req, res) => {
   ]);
   const partnerNames = new Map(partners.map(item => [String(item._id), item.name]));
   const tourNames = new Map(tours.map(item => [String(item._id), item.name]));
-  const cell = value => {
-    let text = value == null ? "" : String(value);
-    if(/^[=+@-]/.test(text)) text = "'" + text;
-    return '"' + text.replace(/"/g, '""') + '"';
-  };
-  const header = ["Mã chứng từ", "Đối tác", "Tour", "Phải trả", "Đã chi", "Còn phải trả", "Hạn trả", "Số lần chi"];
-  const lines = [header, ...rows.map(item => [
-    item.reference,
-    partnerNames.get(String(item.partnerId)) || "Đối tác đã xóa",
-    tourNames.get(String(item.tourId)) || "Tour đã xóa",
-    item.amount,
-    item.paid || 0,
-    item.balance,
-    item.dueAt ? new Date(item.dueAt).toISOString() : "",
-    (item.payments || []).length
-  ])].map(row => row.map(cell).join(","));
-  res.set("Content-Type", "text/csv; charset=utf-8");
-  res.set("Content-Disposition", 'attachment; filename="partner-payables.csv"');
-  res.send("\uFEFF" + lines.join("\r\n"));
+  const excel = await require("../../helpers/excel-report.helper").create({
+    title: "BÁO CÁO CÔNG NỢ ĐỐI TÁC",
+    subtitle: "Xuất lúc " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+    columns: [
+      { key: "reference", header: "Mã chứng từ", type: "text", width: 22 },
+      { key: "partner", header: "Đối tác", width: 28 }, { key: "tour", header: "Tour", width: 28 },
+      { key: "amount", header: "Phải trả (VND)", type: "money", width: 18 },
+      { key: "paid", header: "Đã chi (VND)", type: "money", width: 18 },
+      { key: "balance", header: "Còn phải trả (VND)", type: "money", width: 20 },
+      { key: "dueAt", header: "Hạn trả", type: "date", width: 20 }, { key: "paymentCount", header: "Số lần chi", width: 14 }
+    ],
+    rows: rows.map(item => ({ reference: item.reference, partner: partnerNames.get(String(item.partnerId)) || "Đối tác đã xóa", tour: tourNames.get(String(item.tourId)) || "Tour đã xóa", amount: item.amount, paid: item.paid || 0, balance: item.balance, dueAt: item.dueAt || null, paymentCount: (item.payments || []).length })),
+    totals: { reference: "TỔNG CỘNG", amount: rows.reduce((sum, item) => sum + item.amount, 0), paid: rows.reduce((sum, item) => sum + (item.paid || 0), 0), balance: rows.reduce((sum, item) => sum + item.balance, 0) }
+  });
+  res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.set("Content-Disposition", 'attachment; filename="bao-cao-cong-no-doi-tac.xlsx"');
+  res.send(excel);
 });
 
 module.exports.post = defineHandler(async (req, res) => {

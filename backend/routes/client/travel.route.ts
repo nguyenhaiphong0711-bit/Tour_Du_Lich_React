@@ -1,6 +1,7 @@
 export {};
 const router = require("express").Router();
 const controller = require("../../controllers/client/travel.controller");
+router.get("/tickets/scan/:token", controller.getTicketByScan);
 router.use(controller.middleware1);
 router.get("/requests", controller.getRequests);
 router.get("/refunds", controller.getRefunds);
