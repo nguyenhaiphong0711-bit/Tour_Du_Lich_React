@@ -6,6 +6,17 @@ const Role = require("../../models/role.model");
 const bcrypt = require("bcryptjs");
 const AccountAdmin = require("../../models/account-admin.model");
 const OperationTeam = require("../../models/operation-team.model");
+const operations = require("../../helpers/operations.helper");
+
+const validId = (id: string) => /^[a-f0-9]{24}$/i.test(id || "");
+const accountAuditSnapshot = (account: Record<string, any>, changes: Record<string, boolean> = {}) => ({
+  fullName: account.fullName,
+  role: account.role,
+  positionCompany: account.positionCompany,
+  status: account.status,
+  ...(account.avatar ? { hasAvatar: true } : {}),
+  ...(changes.contactChanged ? { contactDetailsChanged: true } : {})
+});
 
 module.exports.accountAdminList = async (req: TourRequest, res: TourResponse) => {
   const find: Record<string, any> = {
@@ -73,16 +84,15 @@ module.exports.accountAdminCreate = async (req: TourRequest, res: TourResponse) 
 
 module.exports.accountAdminCreatePost = async (req: TourRequest, res: TourResponse) => {
   try {
-    req.body = pick(req.body, ["fullName", "email", "phone", "role", "positionCompany",
+    req.body = await validateAccount(pick(req.body, ["fullName", "email", "phone", "role", "positionCompany",
       "status", "password"
-    ]);
-    await validateAccount(req.body, true);
+    ]), true);
     const existAccount = await AccountAdmin.findOne({
       email: req.body.email
     })
 
     if(existAccount) {
-      res.json({
+      res.status(409).json({
         code: "error",
         message: "Email đã tồn tại trong hệ thống!"
       })
@@ -101,15 +111,27 @@ module.exports.accountAdminCreatePost = async (req: TourRequest, res: TourRespon
 
     const newRecord = new AccountAdmin(req.body);
     await newRecord.save();
+    await operations.auditChange({
+      action: "account-admin.created",
+      actor: req.account.id,
+      entityType: "account-admin",
+      entityId: newRecord.id,
+      after: {
+        fullName: newRecord.fullName,
+        role: newRecord.role,
+        positionCompany: newRecord.positionCompany,
+        status: newRecord.status
+      }
+    });
 
     res.json({
       code: "success",
       message: "Tạo tài khoản thành công!"
     })
   } catch (error) {
-    res.json({
+    res.status(error?.code === 11000 ? 409 : 400).json({
       code: "error",
-      message: "Dữ liệu không hợp lệ!"
+      message: error?.code === 11000 ? "Email đã tồn tại trong hệ thống!" : "Dữ liệu không hợp lệ!"
     })
   }
 }
@@ -117,6 +139,9 @@ module.exports.accountAdminCreatePost = async (req: TourRequest, res: TourRespon
 module.exports.accountAdminEdit = async (req: TourRequest, res: TourResponse) => {
   try {
     const id = req.params.id;
+    if(!validId(id)) {
+      return res.status(400).json({ code: "error", message: "Mã tài khoản không hợp lệ." });
+    }
 
     const accountDetail = await AccountAdmin.findOne({
       _id: id,
@@ -127,7 +152,6 @@ module.exports.accountAdminEdit = async (req: TourRequest, res: TourResponse) =>
       responseHelper.redirect(req, res, `/${pathAdmin}/setting/account-admin/list`);
       return;
     }
-
     const roleList = await Role
       .find({
         deleted: false
@@ -149,10 +173,14 @@ module.exports.accountAdminEdit = async (req: TourRequest, res: TourResponse) =>
 module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourResponse) => {
   try {
     const clearAvatar = req.body.clearAvatar === "true";
-    req.body = pick(req.body, ["fullName", "email", "phone", "role", "positionCompany",
+    const id = req.params.id;
+    if(!validId(id)) {
+      return res.status(400).json({ code: "error", message: "Mã tài khoản không hợp lệ." });
+    }
+    req.body = await validateAccount(pick(req.body, ["fullName", "email", "phone", "role", "positionCompany",
       "status", "password"
-    ]);
-    await validateAccount(req.body, false);
+    ]), false);
+    const passwordChanged = Boolean(req.body.password);
     if(req.params.id === req.account.id) {
       const ownRole = req.body.role ? await Role.findById(req.body.role) : null;
       if(req.body.status !== "active" || !ownRole?.permissions.includes("setting-manage")) {
@@ -163,8 +191,6 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
           });
       }
     }
-    const id = req.params.id;
-
     const accountDetail = await AccountAdmin.findOne({
       _id: id,
       deleted: false
@@ -177,6 +203,9 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
       })
       return;
     }
+    const beforeAudit = accountAuditSnapshot(accountDetail);
+    const emailChanged = String(accountDetail.email || "") !== String(req.body.email || "");
+    const phoneChanged = String(accountDetail.phone || "") !== String(req.body.phone || "");
 
     const activeTeam = await OperationTeam.findOne({
       status: "active",
@@ -219,7 +248,7 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
     })
 
     if(existEmail) {
-      res.json({
+      res.status(409).json({
         code: "error",
         message: "Email đã tồn tại trong hệ thống!"
       })
@@ -240,15 +269,28 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
       req.body.avatar = "";
     }
 
-    await AccountAdmin.updateOne({
-      _id: id
+    const updated = await AccountAdmin.findOneAndUpdate({
+      _id: id,
+      deleted: false
     }, {
       $set: req.body,
-      $inc: {
-        tokenVersion: 1
-      }
+      $inc: { tokenVersion: 1 }
     }, {
+      new: true,
       runValidators: true
+    });
+    if(!updated) {
+      return res.status(404).json({ code: "error", message: "Bản ghi không tồn tại!" });
+    }
+    await operations.auditChange({
+      action: passwordChanged ? "account-admin.password-updated" : "account-admin.updated",
+      actor: req.account.id,
+      entityType: "account-admin",
+      entityId: id,
+      before: beforeAudit,
+      after: accountAuditSnapshot(updated, {
+        contactChanged: emailChanged || phoneChanged
+      })
     });
 
     res.json({
@@ -256,9 +298,9 @@ module.exports.accountAdminEditPatch = async (req: TourRequest, res: TourRespons
       message: "Cập nhật tài khoản thành công!"
     })
   } catch (error) {
-    res.json({
+    res.status(error?.code === 11000 ? 409 : 400).json({
       code: "error",
-      message: "Dữ liệu không hợp lệ!"
+      message: error?.code === 11000 ? "Email đã tồn tại trong hệ thống!" : "Dữ liệu không hợp lệ!"
     })
   }
 }
@@ -272,12 +314,18 @@ async function validateAccount(data, creating) {
       .required(),
     email: Joi.string()
       .email()
+      .trim()
+      .lowercase()
       .required(),
     phone: Joi.string()
+      .max(40)
       .allow(""),
     role: Joi.string()
+      .pattern(/^[a-f0-9]{24}$/i)
       .allow(""),
     positionCompany: Joi.string()
+      .trim()
+      .max(100)
       .allow(""),
     status: Joi.string()
       .valid("initial", "active", "inactive")
@@ -291,20 +339,25 @@ async function validateAccount(data, creating) {
       .allow("")
   });
   const {
-    error
+    error,
+    value
   } = schema.validate(data);
   if(error) {
     throw error;
   }
-  if(data.role && !await Role.exists({
-      _id: data.role,
+  if(value.role && !await Role.exists({
+      _id: value.role,
       deleted: false
     })) {
     throw new Error("Nhóm quyền không tồn tại");
   }
+  return value;
 }
 
 module.exports.accountAdminDeletePatch = async (req: TourRequest, res: TourResponse) => {
+  if(!validId(req.params.id)) {
+    return res.status(400).json({ code: "error", message: "Mã tài khoản không hợp lệ." });
+  }
   if(req.params.id === req.account.id) {
     return res.status(400)
       .json({
@@ -324,6 +377,11 @@ module.exports.accountAdminDeletePatch = async (req: TourRequest, res: TourRespo
       code: "error",
       message: "Tài khoản còn thuộc đội đang hoạt động. Hãy chuyển đội trưởng hoặc gỡ nhân viên khỏi đội trước khi xóa tài khoản."
     });
+  }
+  const before = await AccountAdmin.findOne({ _id: req.params.id, deleted: false })
+    .select("fullName role positionCompany status avatar");
+  if(!before) {
+    return res.status(404).json({ code: "error", message: "Tài khoản không tồn tại hoặc đã xóa." });
   }
   const result = await AccountAdmin.updateOne({
     _id: req.params.id,
@@ -346,6 +404,18 @@ module.exports.accountAdminDeletePatch = async (req: TourRequest, res: TourRespo
         message: "Tài khoản không tồn tại hoặc đã xóa."
       });
   }
+  await operations.auditChange({
+    action: "account-admin.deleted",
+    actor: req.account.id,
+    entityType: "account-admin",
+    entityId: req.params.id,
+    before: accountAuditSnapshot(before),
+    after: {
+      ...accountAuditSnapshot(before),
+      status: "inactive",
+      deleted: true
+    }
+  });
   res.json({
     code: "success",
     message: "Đã xóa tài khoản quản trị."

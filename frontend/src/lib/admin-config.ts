@@ -364,6 +364,7 @@ export const listConfig: Record<
     columns: [
       ["name", "Tên nhóm quyền"],
       ["description", "Mô tả ngắn"],
+      ["assignedAccountCount", "Tài khoản đang gán"],
     ],
     edit: "setting/role",
     createPermission: "setting-manage",

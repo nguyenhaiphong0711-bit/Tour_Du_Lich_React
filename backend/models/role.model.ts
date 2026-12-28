@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema(
   {
     name: String,
+    nameKey: String,
     description: String,
     permissions: Array,
     createdBy: String,
@@ -19,6 +20,8 @@ const schema = new mongoose.Schema(
     timestamps: true, // Tự động sinh ra trường createdAt và updatedAt
   }
 );
+
+schema.index({ nameKey: 1 }, { unique: true, sparse: true });
 
 const Role = mongoose.model('Role', schema, "roles");
 
