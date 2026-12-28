@@ -142,7 +142,7 @@ export default function OperationsNotifications({
         )}
         <button
           type="button"
-          onClick={() => setOpen(value => !value)}
+          onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
         >
           Thông báo{history?.unreadCount ? ` (${history.unreadCount})` : ""}
@@ -184,7 +184,7 @@ export default function OperationsNotifications({
           {!loading && !error && !history?.notifications.length && (
             <p>Chưa có thông báo.</p>
           )}
-          {history?.notifications.map(item => (
+          {history?.notifications.map((item) => (
             <article
               key={item.id}
               className="operations-history-item"
@@ -195,7 +195,9 @@ export default function OperationsNotifications({
                   if (!item.readAt) void markRead(item.id);
                 }}
               >
-                <strong>{titleFor(item.kind)} · {item.orderCode}</strong>
+                <strong>
+                  {titleFor(item.kind)} · {item.orderCode}
+                </strong>
                 <time dateTime={item.createdAt}>
                   {new Date(item.createdAt).toLocaleString("vi-VN")}
                 </time>
@@ -219,7 +221,9 @@ export default function OperationsNotifications({
               >
                 Trang trước
               </button>
-              <span>Trang {page} / {history.pageCount}</span>
+              <span>
+                Trang {page} / {history.pageCount}
+              </span>
               <button
                 type="button"
                 disabled={page >= history.pageCount || loading}
