@@ -39,4 +39,7 @@
 
 - `node --check backend/tests/admin-notifications.test.js`: đạt.
 - `git diff --check`: đạt.
-- Test API, typecheck, format TSX và build: chưa chạy được tại workspace vì dependencies chưa được cài; `yarn install --immutable` bị kẹt ở bước tải package trong network proxy. Chưa đánh dấu NH01–NH09 là PASS; cần CI chạy trên pull request trước khi merge/deploy.
+- Bổ sung test API cho lưu theo quyền, chống trùng, phân quyền 403, cô lập dữ liệu giữa tài khoản, xác thực ID, lọc loại/trạng thái, đánh dấu một bản ghi và đánh dấu tất cả.
+- Bổ sung test trình duyệt mở/đóng lịch sử trong trang quản trị chat; kiểm thử chat hiện có tiếp tục chạy sau khi thay đổi vị trí lớp thông báo.
+- GitHub Actions run #253: tất cả job đạt trên Node 22, 24, 26 (Ubuntu) và Node 26 (Windows). Các bước format TSX, typecheck, test backend/API, build và test frontend đều thành công.
+- Không có deploy production trước khi các kiểm tra này hoàn tất.
