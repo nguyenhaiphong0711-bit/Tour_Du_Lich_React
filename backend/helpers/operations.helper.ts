@@ -71,7 +71,8 @@ module.exports.processMail = async () => {
       $setOnInsert: {
         email: customer.email,
         subject: "Mời đánh giá chuyến đi · " + order.code,
-        content: "<p>Cảm ơn bạn đã đồng hành. Bạn có thể đánh giá tour trên trang chi tiết tour đã đặt.</p>"
+        content: "<p>Cảm ơn bạn đã đồng hành. Bạn có thể đánh giá tour trên trang chi tiết tour đã đặt.</p>",
+        nextAt: now
       }
     }, { upsert: true });
   }
