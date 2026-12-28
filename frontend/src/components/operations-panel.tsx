@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 import { AdminComplaints } from "./complaint-center";
 import CustomerHistory from "./customer-history";
@@ -52,6 +52,24 @@ type Data = {
   }[];
   jobs: { id: string; subject: string; status: string; attempts: number }[];
   tours: { id: string; name: string; stops: Stop[] }[];
+};
+type AuditRow = {
+  id: string;
+  action: string;
+  actorName: string;
+  actorType: string;
+  entityType: string;
+  entityId: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  changedFields: string[];
+  createdAt: string;
+};
+type AuditResult = {
+  audits: AuditRow[];
+  total: number;
+  page: number;
+  pageCount: number;
 };
 type Metrics = {
   tours: { _id: string; name: string; seats: number }[];
@@ -106,6 +124,11 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [auditHistory, setAuditHistory] = useState<AuditResult | null>(null);
+  const [auditEntityType, setAuditEntityType] = useState("");
+  const [auditKeyword, setAuditKeyword] = useState("");
+  const [auditAppliedEntityType, setAuditAppliedEntityType] = useState("");
+  const [auditAppliedKeyword, setAuditAppliedKeyword] = useState("");
   const order = data.orders.find((item) => item.id === orderId);
   const refresh = async () => {
     const result = await api<Data>("/admin/operations/list");
@@ -130,6 +153,27 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       setBusy(false);
     }
   };
+  const loadAudit = useCallback(
+    async (page = 1) => {
+      const query = new URLSearchParams({
+        page: String(page),
+        limit: "25",
+        entityType: auditAppliedEntityType,
+        keyword: auditAppliedKeyword
+      });
+      try {
+        const result = await api<AuditResult>(
+          "/admin/operations/audit?" + query.toString()
+        );
+        if (result.data) setAuditHistory(result.data);
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Không tải được nhật ký."
+        );
+      }
+    },
+    [auditAppliedEntityType, auditAppliedKeyword]
+  );
   useEffect(() => {
     if (tab === "metrics") {
       api<Metrics>("/admin/operations/metrics")
@@ -137,6 +181,9 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         .catch((error) => setError(error.message));
     }
   }, [tab]);
+  useEffect(() => {
+    if (tab === "audit") void loadAudit();
+  }, [tab, loadAudit]);
   const selectOrder = async (id: string) => {
     setOrderId(id);
     setPassengers([]);
@@ -652,13 +699,101 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       )}
       {tab === "audit" && (
         <section className="panel workflow-panel">
-          <h2>Nhật ký gần nhất</h2>
-          {data.audits.map((a) => (
-            <p key={a.id}>
-              {new Date(a.createdAt).toLocaleString("vi-VN")} · {a.action} ·{" "}
-              {a.actor} · {a.entityId}
-            </p>
+          <h2>Nhật ký thao tác</h2>
+          <form
+            className="audit-filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setAuditAppliedEntityType(auditEntityType);
+              setAuditAppliedKeyword(auditKeyword);
+              if (
+                auditEntityType === auditAppliedEntityType &&
+                auditKeyword === auditAppliedKeyword
+              ) {
+                void loadAudit(1);
+              }
+            }}
+          >
+            <label>
+              Loại đối tượng
+              <input
+                value={auditEntityType}
+                onChange={(event) => setAuditEntityType(event.target.value)}
+                placeholder="tour, article, refund..."
+                maxLength={80}
+              />
+            </label>
+            <label>
+              Từ khóa
+              <input
+                value={auditKeyword}
+                onChange={(event) => setAuditKeyword(event.target.value)}
+                placeholder="Hành động hoặc mã đối tượng"
+                maxLength={120}
+              />
+            </label>
+            <button type="submit">Lọc nhật ký</button>
+          </form>
+          {!auditHistory?.audits.length && <p>Chưa có nhật ký phù hợp.</p>}
+          {auditHistory?.audits.map((audit) => (
+            <article
+              className="audit-entry"
+              key={audit.id}
+            >
+              <p>
+                <time dateTime={audit.createdAt}>
+                  {new Date(audit.createdAt).toLocaleString("vi-VN")}
+                </time>
+                {" · "}
+                <strong>{audit.action}</strong>
+                {" · "}
+                {audit.actorName}
+                {" · "}
+                {audit.entityType} / {audit.entityId}
+              </p>
+              {audit.changedFields.length > 0 ? (
+                <details>
+                  <summary>Thay đổi: {audit.changedFields.join(", ")}</summary>
+                  <div className="audit-values">
+                    <div>
+                      <h3>Trước</h3>
+                      <pre>{JSON.stringify(audit.before, null, 2)}</pre>
+                    </div>
+                    <div>
+                      <h3>Sau</h3>
+                      <pre>{JSON.stringify(audit.after, null, 2)}</pre>
+                    </div>
+                  </div>
+                </details>
+              ) : (
+                <p className="muted">
+                  Bản ghi cũ hoặc thao tác không có snapshot.
+                </p>
+              )}
+            </article>
           ))}
+          {auditHistory && auditHistory.pageCount > 1 && (
+            <footer className="audit-pagination">
+              <button
+                type="button"
+                disabled={auditHistory.page <= 1}
+                onClick={() => void loadAudit(auditHistory.page - 1)}
+              >
+                Trang trước
+              </button>
+              <span>
+                Trang {auditHistory.page} / {auditHistory.pageCount} · Tổng{" "}
+                {auditHistory.total}
+              </span>
+              <button
+                type="button"
+                disabled={auditHistory.page >= auditHistory.pageCount}
+                onClick={() => void loadAudit(auditHistory.page + 1)}
+              >
+                Trang sau
+              </button>
+            </footer>
+          )}
         </section>
       )}
       {tab === "mail" && (

@@ -5,6 +5,7 @@ const AccountAdmin = require("../../models/account-admin.model");
 const categoryHelper = require("../../helpers/category.helper");
 const moment = require('moment');
 const slugify = require('slugify');
+const operations = require("../../helpers/operations.helper");
 
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
   const find: Record<string, any> = {
@@ -146,6 +147,13 @@ module.exports.createPost = async (req: TourRequest, res: TourResponse) => {
 
   const newRecord = new Category(req.body);
   await newRecord.save();
+  await operations.auditChange({
+    action: "category.created",
+    actor: req.account.id,
+    entityType: "category",
+    entityId: newRecord.id,
+    after: { name: newRecord.name, parent: newRecord.parent, status: newRecord.status, position: newRecord.position }
+  });
 
   res.json({
     code: "success",
@@ -207,17 +215,31 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
     }
     delete req.body.clearAvatar;
 
-    const result = await Category.updateOne({
+    const before = await Category.findOne({ _id: id, deleted: false })
+      .select("name parent status position")
+      .lean();
+    if(!before) {
+      return res.status(404).json({ code: "error", message: "Danh mục không tồn tại hoặc đã xóa." });
+    }
+    const updated = await Category.findOneAndUpdate({
       _id: id,
       deleted: false
-    }, req.body);
-    if(!result.matchedCount) {
+    }, req.body, { new: true }).select("name parent status position").lean();
+    if(!updated) {
       return res.status(404)
         .json({
           code: "error",
           message: "Danh mục không tồn tại hoặc đã xóa."
         });
     }
+    await operations.auditChange({
+      action: "category.updated",
+      actor: req.account.id,
+      entityType: "category",
+      entityId: id,
+      before,
+      after: updated
+    });
 
     res.json({
       code: "success",
@@ -235,7 +257,13 @@ module.exports.deletePatch = async (req: TourRequest, res: TourResponse) => {
   try {
     const id = req.params.id;
 
-    const result = await Category.updateOne({
+    const before = await Category.findOne({ _id: id, deleted: false })
+      .select("name status")
+      .lean();
+    if(!before) {
+      return res.status(404).json({ code: "error", message: "Danh mục không tồn tại hoặc đã xóa." });
+    }
+    await Category.updateOne({
       _id: id,
       deleted: false
     }, {
@@ -244,13 +272,14 @@ module.exports.deletePatch = async (req: TourRequest, res: TourResponse) => {
       deletedBy: req.account.id
     });
 
-    if(!result.matchedCount) {
-      return res.status(404)
-        .json({
-          code: "error",
-          message: "Danh mục không tồn tại hoặc đã xóa."
-        });
-    }
+    await operations.auditChange({
+      action: "category.deleted",
+      actor: req.account.id,
+      entityType: "category",
+      entityId: id,
+      before,
+      after: { deleted: true }
+    });
     res.json({
       code: "success",
       message: "Xóa danh mục thành công!"
@@ -290,6 +319,7 @@ module.exports.changeMultiPatch = async (req: TourRequest, res: TourResponse) =>
       _id: { $in: ids },
       deleted: value === "undo" || value === "destroy" ? true : { $ne: true }
     };
+    const beforeRows = await Category.find(filter).select("_id name status deleted").lean();
     let result;
     if(value === "active" || value === "inactive") {
       result = await Category.updateMany(filter, { status: value });
@@ -305,6 +335,26 @@ module.exports.changeMultiPatch = async (req: TourRequest, res: TourResponse) =>
       return res.status(404).json({
         code: "error",
         message: "Không tìm thấy danh mục phù hợp."
+      });
+    }
+    const action = "category." + value;
+    const afterRows = value === "destroy"
+      ? []
+      : await Category.find({ _id: { $in: beforeRows.map(item => item._id) } })
+        .select("_id name status deleted")
+        .lean();
+    const afterById = new Map<string, any>(afterRows.map(item => [String(item._id), item]));
+    for(const item of beforeRows) {
+      const after = afterById.get(String(item._id));
+      await operations.auditChange({
+        action,
+        actor: req.account.id,
+        entityType: "category",
+        entityId: item._id,
+        before: { name: item.name, status: item.status, deleted: item.deleted },
+        after: after
+          ? { name: after.name, status: after.status, deleted: after.deleted }
+          : { deleted: true, permanent: true }
       });
     }
     return res.json({

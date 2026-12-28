@@ -7,6 +7,7 @@ const Customer = require("../../models/customer-account.model");
 const {
   pick
 } = require("../../helpers/data.helper");
+const operations = require("../../helpers/operations.helper");
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
   responseHelper.page(req, res, "admin/pages/coupon-list", {
     pageTitle: "Mã giảm giá",
@@ -98,7 +99,7 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
     }
   }
 
-  await Coupon.findOneAndUpdate({
+  const updated = await Coupon.findOneAndUpdate({
     code: value.code
   }, {
     $set: {
@@ -106,8 +107,39 @@ module.exports.savePost = async (req: TourRequest, res: TourResponse) => {
       updatedBy: req.account.id
     }
   }, {
+    new: true,
     upsert: true,
     runValidators: true
+  });
+  await operations.auditChange({
+    action: existing ? "coupon.updated" : "coupon.created",
+    actor: req.account.id,
+    entityType: "coupon",
+    entityId: updated.id,
+    before: existing ? {
+      code: existing.code,
+      percent: existing.percent,
+      minTotal: existing.minTotal,
+      maxDiscount: existing.maxDiscount,
+      usageLimit: existing.usageLimit,
+      perCustomerLimit: existing.perCustomerLimit,
+      claimable: existing.claimable,
+      claimLimit: existing.claimLimit,
+      status: existing.status,
+      expiresAt: existing.expiresAt
+    } : null,
+    after: {
+      code: updated.code,
+      percent: updated.percent,
+      minTotal: updated.minTotal,
+      maxDiscount: updated.maxDiscount,
+      usageLimit: updated.usageLimit,
+      perCustomerLimit: updated.perCustomerLimit,
+      claimable: updated.claimable,
+      claimLimit: updated.claimLimit,
+      status: updated.status,
+      expiresAt: updated.expiresAt
+    }
   });
   res.json({
     code: "success",
@@ -228,18 +260,30 @@ module.exports.statusPatch = async (req: TourRequest, res: TourResponse) => {
         message: "Trạng thái không hợp lệ."
       });
   }
-  const result = await Coupon.updateOne({
-    _id: req.params.id
-  }, {
-    $set: pick(req.body, ["status"])
-  });
-  if(!result.matchedCount) {
+  const current = await Coupon.findById(req.params.id).select("status");
+  if(!current) {
     return res.status(404)
       .json({
         code: "error",
         message: "Không tìm thấy mã giảm giá."
       });
   }
+  const updated = await Coupon.findOneAndUpdate({
+    _id: req.params.id
+  }, {
+    $set: pick(req.body, ["status"])
+  }, { new: true }).select("status");
+  if(!updated) {
+    return res.status(404).json({ code: "error", message: "Không tìm thấy mã giảm giá." });
+  }
+  await operations.auditChange({
+    action: "coupon.status-changed",
+    actor: req.account.id,
+    entityType: "coupon",
+    entityId: updated.id,
+    before: { status: current.status },
+    after: { status: updated.status }
+  });
   res.json({
     code: "success",
     message: "Đã cập nhật."
