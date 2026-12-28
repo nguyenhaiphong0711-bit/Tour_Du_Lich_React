@@ -18,4 +18,5 @@ router.delete("/assignments/:id", controller.deleteAssignmentsById);
 router.get("/receivables", controller.getReceivables);
 router.get("/receivables/export", controller.getReceivablesExport);
 router.get("/report", controller.getReport);
+router.get("/report/export", controller.getReportExport);
 module.exports = router;

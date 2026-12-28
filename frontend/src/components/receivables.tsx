@@ -90,6 +90,7 @@ export default function Receivables() {
   const [data, setData] = useState<Result | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
 
@@ -137,9 +138,10 @@ export default function Receivables() {
   const exportReport = async () => {
     setExporting(true);
     setError("");
+    setNotice("");
     try {
       const base = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
-      const params = new URLSearchParams({ filter, q: search });
+      const params = new URLSearchParams({ filter, q: searchInput.trim() });
       const response = await fetch(
         base + "/admin/business/receivables/export?" + params.toString(),
         { credentials: "include", cache: "no-store" }
@@ -156,7 +158,8 @@ export default function Receivables() {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Đã tải báo cáo Excel theo bộ lọc đang chọn.");
     } catch (exportError) {
       setError(
         exportError instanceof Error
@@ -253,6 +256,11 @@ export default function Receivables() {
           role="alert"
         >
           {error}
+        </p>
+      )}
+      {notice && (
+        <p className="success" role="status">
+          {notice}
         </p>
       )}
 

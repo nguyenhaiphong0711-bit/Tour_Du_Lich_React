@@ -455,20 +455,90 @@ module.exports.getReceivablesExport = defineHandler(async (req, res) => {
     { $limit: 10000 },
     { $project: {
       code: 1, fullName: 1, phone: 1, total: 1, paidAmount: 1, balance: 1,
-      balanceDueAt: 1, paymentPlan: 1
+      balanceDueAt: 1, paymentPlan: 1, paymentMethod: 1
     } }
   ]);
-  const excel = await require("../../helpers/excel-report.helper").create({
-    title: "BÁO CÁO CÔNG NỢ KHÁCH HÀNG",
-    subtitle: "Xuất lúc " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + " · Bộ lọc: " + input.filter,
-    columns: [
-      { key: "code", header: "Mã đơn", type: "text", width: 20 }, { key: "fullName", header: "Khách hàng", width: 28 },
-      { key: "phone", header: "Điện thoại", type: "text", width: 18 }, { key: "total", header: "Tổng đơn (VND)", type: "money", width: 20 },
-      { key: "paidAmount", header: "Đã thu (VND)", type: "money", width: 20 }, { key: "balance", header: "Còn nợ (VND)", type: "money", width: 20 },
-      { key: "balanceDueAt", header: "Hạn thanh toán", type: "date", width: 20 }, { key: "paymentPlan", header: "Kỳ thanh toán", width: 18 }
-    ],
-    rows: rows.map(row => ({ code: row.code, fullName: row.fullName, phone: row.phone, total: row.total, paidAmount: row.paidAmount || 0, balance: row.balance, balanceDueAt: row.balanceDueAt || null, paymentPlan: row.paymentPlan === "deposit" ? "Đặt cọc" : "Thanh toán đủ" })),
-    totals: { code: "TỔNG CỘNG", total: rows.reduce((sum, row) => sum + row.total, 0), paidAmount: rows.reduce((sum, row) => sum + (row.paidAmount || 0), 0), balance: rows.reduce((sum, row) => sum + row.balance, 0) }
+  const now = new Date();
+  const nextWeek = new Date(now.getTime() + 7 * 86400000);
+  const label = {
+    all: "Tất cả khoản còn thu",
+    overdue: "Quá hạn",
+    "due-soon": "Sắp đến hạn trong 7 ngày",
+    unpaid: "Chưa thu khoản nào",
+    partial: "Đã thu một phần"
+  }[input.filter];
+  const detailRows = rows.map(row => {
+    const paidAmount = Number(row.paidAmount || 0);
+    const dueAt = row.balanceDueAt ? new Date(row.balanceDueAt) : null;
+    const isOverdue = dueAt && dueAt < now;
+    const isDueSoon = dueAt && dueAt >= now && dueAt <= nextWeek;
+    let status = "Chưa đặt hạn";
+    if(isOverdue) status = paidAmount > 0 ? "Quá hạn · đã thu một phần" : "Quá hạn · chưa thu";
+    else if(isDueSoon) status = paidAmount > 0 ? "Sắp đến hạn · đã thu một phần" : "Sắp đến hạn · chưa thu";
+    else if(paidAmount > 0) status = "Đã thu một phần";
+    else if(dueAt) status = "Chưa thu · còn hạn";
+    return {
+      code: row.code,
+      fullName: row.fullName,
+      phone: row.phone,
+      total: Number(row.total || 0),
+      paidAmount,
+      balance: Number(row.balance || 0),
+      balanceDueAt: dueAt,
+      paymentPlan: row.paymentPlan === "deposit" ? "Đặt cọc" : "Thanh toán đủ",
+      paymentMethod: row.paymentMethod === "vnpay" ? "VNPay"
+        : row.paymentMethod === "zalopay" ? "ZaloPay"
+        : row.paymentMethod === "bank" ? "Chuyển khoản"
+        : row.paymentMethod === "cash" ? "Tiền mặt" : "Khác",
+      status,
+      isOverdue: Boolean(isOverdue),
+      isDueSoon: Boolean(isDueSoon)
+    };
+  });
+  const sum = key => detailRows.reduce((total, row) => total + row[key], 0);
+  const overdueRows = detailRows.filter(row => row.isOverdue);
+  const dueSoonRows = detailRows.filter(row => row.isDueSoon);
+  const subtitle = "Bộ lọc: " + label + " · Tìm kiếm: " + (input.search || "Toàn bộ") +
+    " · Xuất lúc " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  const excel = await require("../../helpers/excel-report.helper").createWorkbook({
+    sheets: [
+      {
+        name: "Tổng quan",
+        title: "BÁO CÁO CÔNG NỢ KHÁCH HÀNG",
+        subtitle,
+        columns: [
+          { key: "metric", header: "Chỉ tiêu đối soát", type: "text", width: 44 },
+          { key: "value", header: "Giá trị", type: "money", width: 26 },
+          { key: "count", header: "Số đơn", type: "integer", width: 18 }
+        ],
+        rows: [
+          { metric: "Tổng giá trị đơn hàng", value: sum("total"), count: detailRows.length },
+          { metric: "Tổng tiền đã thu", value: sum("paidAmount") },
+          { metric: "Tổng còn phải thu", value: sum("balance") },
+          { metric: "Khoản quá hạn", value: overdueRows.reduce((total, row) => total + row.balance, 0), count: overdueRows.length },
+          { metric: "Khoản sắp đến hạn trong 7 ngày", value: dueSoonRows.reduce((total, row) => total + row.balance, 0), count: dueSoonRows.length }
+        ]
+      },
+      {
+        name: "Chi tiết công nợ",
+        title: "CHI TIẾT CÔNG NỢ KHÁCH HÀNG",
+        subtitle: subtitle + " · " + detailRows.length + " đơn",
+        columns: [
+          { key: "code", header: "Mã đơn", type: "text", width: 20 },
+          { key: "fullName", header: "Khách hàng", type: "text", width: 28 },
+          { key: "phone", header: "Điện thoại", type: "text", width: 18 },
+          { key: "total", header: "Giá trị đơn (VND)", type: "money", width: 21 },
+          { key: "paidAmount", header: "Đã thu (VND)", type: "money", width: 21 },
+          { key: "balance", header: "Còn phải thu (VND)", type: "money", width: 23 },
+          { key: "balanceDueAt", header: "Hạn thanh toán", type: "date", width: 21 },
+          { key: "status", header: "Tình trạng", type: "text", width: 31 },
+          { key: "paymentPlan", header: "Kỳ thanh toán", type: "text", width: 18 },
+          { key: "paymentMethod", header: "Phương thức", type: "text", width: 20 }
+        ],
+        rows: detailRows,
+        totals: { code: "TỔNG CỘNG", total: sum("total"), paidAmount: sum("paidAmount"), balance: sum("balance") }
+      }
+    ]
   });
   res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.set("Content-Disposition", 'attachment; filename="bao-cao-cong-no-khach-hang.xlsx"');
@@ -483,5 +553,102 @@ module.exports.getReport = defineHandler(async (req, res) => {
     return fail(res, "Khoảng thời gian không hợp lệ.");
   }
   ok(res, await finance.report(from, to));
+});
+
+module.exports.getReportExport = defineHandler(async (req, res) => {
+  const year = new Date().getUTCFullYear();
+  const fromDate = String(req.query.from || year + "-01-01");
+  const toDate = String(req.query.to || (year + 1) + "-01-01");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+    return fail(res, "Khoảng thời gian không hợp lệ.");
+  }
+  const from = new Date(fromDate + "T00:00:00+07:00");
+  const to = new Date(toDate + "T00:00:00+07:00");
+  if(!Number.isFinite(+from) || !Number.isFinite(+to) || to <= from || +to - +from > 3660 * 86400000 ||
+    from.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) !== fromDate ||
+    to.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) !== toDate) {
+    return fail(res, "Khoảng thời gian không hợp lệ.");
+  }
+
+  const report = await finance.report(from, to);
+  const exportedAt = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  const subtitle = "Kỳ báo cáo: " + fromDate + " đến trước " + toDate + " · Xuất lúc " + exportedAt;
+  const monthlyTotals = report.months.reduce((sum, row) => ({
+    orders: sum.orders + Number(row.orders || 0),
+    revenue: sum.revenue + Number(row.revenue || 0),
+    planned: sum.planned + Number(row.planned || 0),
+    actual: sum.actual + Number(row.actual || 0),
+    profit: sum.profit + Number(row.profit || 0)
+  }), { orders: 0, revenue: 0, planned: 0, actual: 0, profit: 0 });
+  const tourTotals = report.tours.reduce((sum, row) => ({
+    revenue: sum.revenue + Number(row.revenue || 0),
+    planned: sum.planned + Number(row.planned || 0),
+    actual: sum.actual + Number(row.actual || 0),
+    profit: sum.profit + Number(row.profit || 0)
+  }), { revenue: 0, planned: 0, actual: 0, profit: 0 });
+  const excel = await require("../../helpers/excel-report.helper").createWorkbook({
+    sheets: [
+      {
+        name: "Tổng quan",
+        title: "BÁO CÁO DOANH THU · CHI PHÍ · LỢI NHUẬN",
+        subtitle: subtitle + " · " + report.months.length + " tháng · " + report.tours.length + " tour · " + monthlyTotals.orders + " đơn",
+        columns: [
+          { key: "metric", header: "Chỉ tiêu tài chính", type: "text", width: 42 },
+          { key: "value", header: "Giá trị (VND)", type: "money", width: 25 }
+        ],
+        rows: [
+          { metric: "Tổng doanh thu", value: report.totals.revenue },
+          { metric: "Tổng chi phí dự toán", value: report.totals.planned },
+          { metric: "Tổng chi phí thực tế", value: report.totals.actual },
+          { metric: "Lợi nhuận thực tế", value: report.totals.profit }
+        ]
+      },
+      {
+        name: "Theo tháng",
+        title: "DOANH THU VÀ CHI PHÍ THEO THÁNG",
+        subtitle,
+        columns: [
+          { key: "month", header: "Tháng", type: "text", width: 18 },
+          { key: "orders", header: "Số đơn đã thu", type: "integer", width: 18 },
+          { key: "revenue", header: "Doanh thu (VND)", type: "money", width: 22 },
+          { key: "planned", header: "Chi phí dự toán (VND)", type: "money", width: 24 },
+          { key: "actual", header: "Chi phí thực tế (VND)", type: "money", width: 24 },
+          { key: "profit", header: "Lợi nhuận (VND)", type: "money", width: 22 }
+        ],
+        rows: report.months.map(row => ({
+          month: row._id,
+          orders: Number(row.orders || 0),
+          revenue: Number(row.revenue || 0),
+          planned: Number(row.planned || 0),
+          actual: Number(row.actual || 0),
+          profit: Number(row.profit || 0)
+        })),
+        totals: { month: "TỔNG CỘNG", ...monthlyTotals }
+      },
+      {
+        name: "Theo tour",
+        title: "DOANH THU VÀ CHI PHÍ THEO TOUR",
+        subtitle,
+        columns: [
+          { key: "name", header: "Tour", type: "text", width: 42 },
+          { key: "revenue", header: "Doanh thu (VND)", type: "money", width: 23 },
+          { key: "planned", header: "Chi phí dự toán (VND)", type: "money", width: 25 },
+          { key: "actual", header: "Chi phí thực tế (VND)", type: "money", width: 25 },
+          { key: "profit", header: "Lợi nhuận (VND)", type: "money", width: 23 }
+        ],
+        rows: report.tours.map(row => ({
+          name: row.name,
+          revenue: Number(row.revenue || 0),
+          planned: Number(row.planned || 0),
+          actual: Number(row.actual || 0),
+          profit: Number(row.profit || 0)
+        })),
+        totals: { name: "TỔNG CỘNG", ...tourTotals }
+      }
+    ]
+  });
+  res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.set("Content-Disposition", 'attachment; filename="bao-cao-doanh-thu-chi-phi-' + fromDate + '-den-' + toDate + '.xlsx"');
+  res.send(excel);
 });
 

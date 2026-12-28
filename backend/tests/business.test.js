@@ -248,6 +248,27 @@ test("Báo cáo tính doanh thu sau giảm và trừ chi phí", async () => {
   assert.equal(report.totals.profit, 750000);
   assert.equal(report.months.length, 1);
   await admin("get", "report?from=2028-01-01&to=2027-01-01").expect(400);
+
+  const excel = await admin("get", "report/export?from=2027-01-01&to=2028-01-01")
+    .buffer(true)
+    .parse(binaryParser)
+    .expect(200);
+  assert.match(excel.headers["content-type"], /spreadsheetml\.sheet/);
+  assert.match(excel.headers["content-disposition"], /bao-cao-doanh-thu-chi-phi-2027-01-01-den-2028-01-01\.xlsx/);
+  assert.equal(excel.body.subarray(0, 2).toString(), "PK");
+  const workbook = new (require("exceljs").Workbook)();
+  await workbook.xlsx.load(excel.body);
+  assert.deepEqual(workbook.worksheets.map(sheet => sheet.name), ["Tổng quan", "Theo tháng", "Theo tour"]);
+  assert.equal(workbook.getWorksheet("Tổng quan").getCell("B5").value, 1000000);
+  assert.equal(workbook.getWorksheet("Theo tháng").getCell("A5").value, "2027-01");
+  assert.equal(workbook.getWorksheet("Theo tháng").getCell("C5").value, 1000000);
+  assert.equal(workbook.getWorksheet("Theo tháng").getCell("D6").value, 300000);
+  assert.equal(workbook.getWorksheet("Theo tháng").getCell("E6").value, 250000);
+  assert.equal(workbook.getWorksheet("Theo tháng").getCell("F6").value, 750000);
+  assert.equal(workbook.getWorksheet("Theo tour").getCell("E5").value, 750000);
+  assert.equal(workbook.getWorksheet("Theo tháng").views[0].ySplit, 4);
+  assert.equal(workbook.getWorksheet("Theo tháng").pageSetup.orientation, "landscape");
+  await admin("get", "report/export?from=2027-02-30&to=2028-01-01").expect(400);
 });
 
 test("Sửa, xóa đối tác và chi phí giữ lịch sử, chặn đối tác đang phân công", async () => {
@@ -639,14 +660,23 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
 
   const excel = await admin("get", "receivables/export?filter=overdue").buffer(true).parse(binaryParser).expect(200);
   assert.match(excel.headers["content-type"], /spreadsheetml\.sheet/);
+  assert.match(excel.headers["content-disposition"], /bao-cao-cong-no-khach-hang\.xlsx/);
   assert.equal(excel.body.subarray(0, 2).toString(), "PK");
+  const overdueWorkbook = new (require("exceljs").Workbook)();
+  await overdueWorkbook.xlsx.load(excel.body);
+  assert.deepEqual(overdueWorkbook.worksheets.map(sheet => sheet.name), ["Tổng quan", "Chi tiết công nợ"]);
+  assert.equal(overdueWorkbook.getWorksheet("Tổng quan").getCell("B8").value, 700000);
+  assert.equal(overdueWorkbook.getWorksheet("Tổng quan").getCell("C8").value, 1);
+  assert.equal(overdueWorkbook.getWorksheet("Chi tiết công nợ").getCell("H5").value, "Quá hạn · đã thu một phần");
+  assert.equal(overdueWorkbook.getWorksheet("Chi tiết công nợ").getCell("F6").value, 700000);
+  assert.equal(overdueWorkbook.getWorksheet("Chi tiết công nợ").pageSetup.orientation, "landscape");
   const formulaOrder = await Order.create({ code: "REC-FORMULA-004", fullName: "=1+1", phone: "0904444444", items: [], total: 450000, paymentStatus: "unpaid" });
   assert.ok(formulaOrder.id);
   const safeExcel = await admin("get", "receivables/export?q=%3D1%2B1").buffer(true).parse(binaryParser).expect(200);
   const workbook = new (require("exceljs").Workbook)();
   await workbook.xlsx.load(safeExcel.body);
-  assert.equal(workbook.getWorksheet("Báo cáo").getCell("A5").value, "REC-FORMULA-004");
-  assert.equal(workbook.getWorksheet("Báo cáo").getCell("B5").value, "=1+1");
+  assert.equal(workbook.getWorksheet("Chi tiết công nợ").getCell("A5").value, "REC-FORMULA-004");
+  assert.equal(workbook.getWorksheet("Chi tiết công nợ").getCell("B5").value, "=1+1");
 
 });
 

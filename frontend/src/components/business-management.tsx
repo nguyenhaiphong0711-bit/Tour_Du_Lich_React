@@ -149,6 +149,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exportingReport, setExportingReport] = useState(false);
 
   const refresh = async () => {
     const result = await api<Data>("/admin/business/list");
@@ -324,44 +325,42 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
     </div>
   );
 
-  const exportReport = () => {
+  const exportReport = async () => {
     if (!report) {
       return;
     }
-    const rows = [
-      ["Tour", "Doanh thu", "Dự toán", "Chi phí thực tế", "Lợi nhuận"],
-      ...report.tours.map((row) => [
-        row.name,
-        row.revenue,
-        row.planned,
-        row.actual,
-        row.profit
-      ])
-    ];
-    const csv =
-      "\ufeff" +
-      rows
-        .map((row) =>
-          row
-            .map((value) => {
-              const text = String(value);
-              const safe =
-                /^[\s]*[=+@-]/.test(text) && typeof value === "string"
-                  ? "'" + text
-                  : text;
-              return '"' + safe.replace(/"/g, '""') + '"';
-            })
-            .join(",")
-        )
-        .join("\r\n");
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" })
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "bao-cao-tour.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    setExportingReport(true);
+    setError("");
+    setNotice("");
+    try {
+      const base = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+      const params = new URLSearchParams({ from, to });
+      const response = await fetch(
+        base + "/admin/business/report/export?" + params.toString(),
+        { credentials: "include", cache: "no-store" }
+      );
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.message || "Không xuất được báo cáo Excel.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "bao-cao-doanh-thu-chi-phi-" + from + "-den-" + to + ".xlsx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Đã tải báo cáo Excel theo kỳ đã chọn.");
+    } catch (exportError) {
+      setError(
+        exportError instanceof Error
+          ? exportError.message
+          : "Không xuất được báo cáo Excel."
+      );
+    } finally {
+      setExportingReport(false);
+    }
   };
 
   return (
@@ -683,7 +682,10 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
               <input
                 type="date"
                 value={from}
-                onChange={(event) => setFrom(event.target.value)}
+                onChange={(event) => {
+                  setFrom(event.target.value);
+                  setReport(null);
+                }}
               />
             </label>
             <label>
@@ -691,7 +693,10 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
               <input
                 type="date"
                 value={to}
-                onChange={(event) => setTo(event.target.value)}
+                onChange={(event) => {
+                  setTo(event.target.value);
+                  setReport(null);
+                }}
               />
             </label>
             <button
@@ -701,14 +706,18 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
               Xem báo cáo
             </button>
             <button
-              disabled={!report}
-              onClick={exportReport}
+              disabled={!report || exportingReport || busy}
+              onClick={() => void exportReport()}
             >
-              Xuất CSV
+              {exportingReport ? "Đang tạo file…" : "Tải báo cáo Excel"}
             </button>
           </div>
           {report && (
             <>
+              <p>
+                File Excel gồm tổng quan tài chính, số liệu theo tháng và kết
+                quả theo từng tour trong kỳ đã chọn.
+              </p>
               <div className="metric-grid">
                 {(
                   [
