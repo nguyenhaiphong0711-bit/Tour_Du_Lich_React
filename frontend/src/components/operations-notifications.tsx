@@ -116,7 +116,9 @@ export default function OperationsNotifications({
 
   const markAllRead = async () => {
     try {
-      await api("/admin/operations/notifications/read-all", { method: "PATCH" });
+      await api("/admin/operations/notifications/read-all", {
+        method: "PATCH"
+      });
       await loadHistory(page);
     } catch {
       setError("Không cập nhật được trạng thái thông báo.");
@@ -153,7 +155,10 @@ export default function OperationsNotifications({
         )}
       </aside>
       {open && (
-        <section className="operations-history panel" aria-label="Lịch sử thông báo">
+        <section
+          className="operations-history panel"
+          aria-label="Lịch sử thông báo"
+        >
           <header>
             <h2>Lịch sử thông báo</h2>
             <div>
@@ -178,7 +183,9 @@ export default function OperationsNotifications({
                   if (!item.readAt) void markRead(item.id);
                 }}
               >
-                <strong>{titleFor(item.kind)} · {item.orderCode}</strong>
+                <strong>
+                  {titleFor(item.kind)} · {item.orderCode}
+                </strong>
                 <time dateTime={item.createdAt}>
                   {new Date(item.createdAt).toLocaleString("vi-VN")}
                 </time>
