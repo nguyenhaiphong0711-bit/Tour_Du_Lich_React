@@ -9,6 +9,7 @@ const categoryHelper = require("../../helpers/category.helper");
 const City = require("../../models/city.model");
 const Tour = require("../../models/tour.model");
 const AccountAdmin = require("../../models/account-admin.model");
+const operations = require("../../helpers/operations.helper");
 const moment = require('moment');
 
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
@@ -276,6 +277,21 @@ module.exports.createPost = async (req: TourRequest, res: TourResponse) => {
     delete req.body.imageOrder;
     const newRecord = new Tour(req.body);
     await newRecord.save();
+    await operations.auditChange({
+      action: "tour.created",
+      actor: req.account.id,
+      entityType: "tour",
+      entityId: newRecord.id,
+      after: {
+        name: newRecord.name,
+        category: newRecord.category,
+        status: newRecord.status,
+        priceAdult: newRecord.priceAdult,
+        priceNewAdult: newRecord.priceNewAdult,
+        departureDate: newRecord.departureDate,
+        stockAdult: newRecord.stockAdult
+      }
+    });
 
     res.json({
       code: "success",
@@ -396,6 +412,15 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
           message: "Tour vừa thay đổi hoặc có khách đặt chỗ. Vui lòng tải lại trang trước khi sửa."
         });
     }
+    const before = {
+      name: currentTour.name,
+      category: currentTour.category,
+      status: currentTour.status,
+      priceAdult: currentTour.priceAdult,
+      priceNewAdult: currentTour.priceNewAdult,
+      departureDate: currentTour.departureDate,
+      stockAdult: currentTour.stockAdult
+    };
     const uploadedImages = (req.files?.images || [])
       .map(item => item.path);
     if(req.body.imageOrder !== undefined) {
@@ -443,6 +468,22 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
           message: "Tour vừa thay đổi hoặc có khách đặt chỗ. Vui lòng tải lại trang trước khi sửa."
         });
     }
+    await operations.auditChange({
+      action: "tour.updated",
+      actor: req.account.id,
+      entityType: "tour",
+      entityId: id,
+      before,
+      after: {
+        name: result.name,
+        category: result.category,
+        status: result.status,
+        priceAdult: result.priceAdult,
+        priceNewAdult: result.priceNewAdult,
+        departureDate: result.departureDate,
+        stockAdult: result.stockAdult
+      }
+    });
     res.json({
       code: "success",
       message: "Cập nhật thành công!",
@@ -470,6 +511,12 @@ module.exports.deletePatch = async (req: TourRequest, res: TourResponse) => {
 
     const id = req.params.id;
 
+    const before = await Tour.findOne({ _id: id, deleted: false })
+      .select("name category status priceAdult priceNewAdult departureDate stockAdult");
+    if(!before) {
+      return res.status(404).json({ code: "error", message: "Tour không tồn tại trong danh sách này." });
+    }
+
     const result = await Tour.updateOne({
       _id: id,
       deleted: false
@@ -486,6 +533,14 @@ module.exports.deletePatch = async (req: TourRequest, res: TourResponse) => {
           message: "Tour không tồn tại trong danh sách này."
         });
     }
+    await operations.auditChange({
+      action: "tour.deleted",
+      actor: req.account.id,
+      entityType: "tour",
+      entityId: id,
+      before: before.toObject(),
+      after: { deleted: true }
+    });
     res.json({
       code: "success",
       message: "Xóa tour thành công!"
@@ -501,6 +556,8 @@ module.exports.deletePatch = async (req: TourRequest, res: TourResponse) => {
 module.exports.undoPatch = async (req: TourRequest, res: TourResponse) => {
   try {
     const id = req.params.id;
+    const before = await Tour.findOne({ _id: id, deleted: true })
+      .select("name category status deleted");
 
     const result = await Tour.updateOne({
       _id: id,
@@ -516,6 +573,14 @@ module.exports.undoPatch = async (req: TourRequest, res: TourResponse) => {
           message: "Tour không tồn tại trong danh sách này."
         });
     }
+    await operations.auditChange({
+      action: "tour.restored",
+      actor: req.account.id,
+      entityType: "tour",
+      entityId: id,
+      before: before?.toObject(),
+      after: { name: before?.name, category: before?.category, status: before?.status, deleted: false }
+    });
     res.json({
       code: "success",
       message: "Đã khôi phục!"
@@ -531,6 +596,8 @@ module.exports.undoPatch = async (req: TourRequest, res: TourResponse) => {
 module.exports.destroyDelete = async (req: TourRequest, res: TourResponse) => {
   try {
     const id = req.params.id;
+    const before = await Tour.findOne({ _id: id, deleted: true })
+      .select("name category status deleted");
 
     const result = await Tour.deleteOne({
       _id: id,
@@ -544,6 +611,14 @@ module.exports.destroyDelete = async (req: TourRequest, res: TourResponse) => {
           message: "Tour không tồn tại trong thùng rác."
         });
     }
+    await operations.auditChange({
+      action: "tour.destroyed",
+      actor: req.account.id,
+      entityType: "tour",
+      entityId: id,
+      before: before?.toObject(),
+      after: { deleted: true, permanent: true }
+    });
     res.json({
       code: "success",
       message: "Đã xóa vĩnh viễn!"
@@ -583,6 +658,9 @@ module.exports.changeMultiPatch = async (req: TourRequest, res: TourResponse) =>
       _id: { $in: ids },
       deleted: value === "undo" || value === "destroy" ? true : { $ne: true }
     };
+    const beforeRows = await Tour.find(filter)
+      .select("_id name category status priceAdult priceNewAdult departureDate stockAdult deleted")
+      .lean();
     let result;
     if(value === "active" || value === "inactive") {
       result = await Tour.updateMany(filter, { status: value });
@@ -602,6 +680,21 @@ module.exports.changeMultiPatch = async (req: TourRequest, res: TourResponse) =>
       return res.status(404).json({
         code: "error",
         message: "Không tìm thấy tour phù hợp."
+      });
+    }
+    const afterRows = value === "destroy" ? [] : await Tour.find({
+      _id: { $in: beforeRows.map(item => item._id) }
+    }).select("_id name category status priceAdult priceNewAdult departureDate stockAdult deleted").lean();
+    const afterById = new Map(afterRows.map(item => [String(item._id), item]));
+    for(const item of beforeRows) {
+      const after = afterById.get(String(item._id));
+      await operations.auditChange({
+        action: "tour." + value,
+        actor: req.account.id,
+        entityType: "tour",
+        entityId: item._id,
+        before: item,
+        after: after || { deleted: true, permanent: true }
       });
     }
     return res.json({

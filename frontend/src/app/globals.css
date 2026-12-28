@@ -752,6 +752,53 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 .operations-history-item a { display: grid; gap: 4px; color: inherit; }
 .operations-history-item time { color: #667085; font-size: 13px; }
 .operations-history-pagination { justify-content: center; margin-top: 12px; }
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.audit-filters label { display: grid; gap: 6px; }
+.audit-filters input {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+}
+.audit-entry {
+  padding: 12px 0;
+  border-top: 1px solid #eaecf0;
+}
+.audit-entry > p { margin: 0 0 8px; }
+.audit-entry time { color: #667085; }
+.audit-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.audit-values h3 { margin: 4px 0; font-size: 14px; }
+.audit-values pre {
+  overflow: auto;
+  max-height: 240px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.audit-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .audit-values { grid-template-columns: 1fr; }
+}
 
 .business-page {
   padding-block: 24px;

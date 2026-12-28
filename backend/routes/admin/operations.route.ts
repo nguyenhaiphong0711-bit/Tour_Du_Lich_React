@@ -6,6 +6,7 @@ router.use("/complaints", require("./complaint.route"));
 router.use("/contracts", require("./contract.route"));
 router.get("/customer/:phone", controller.getCustomerById);
 router.get("/notices", controller.getNotices);
+router.get("/audit", controller.getAuditHistory);
 router.get("/notifications", controller.getNotificationHistory);
 router.patch("/notifications/read-all", controller.patchAllNotificationsRead);
 router.patch("/notifications/:id/read", controller.patchNotificationRead);

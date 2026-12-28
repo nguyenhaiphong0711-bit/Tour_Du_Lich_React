@@ -6,7 +6,9 @@ const Joi = require("joi");
 const Order = require("../../models/order.model");
 const AdminNotification = require("../../models/admin-notification.model");
 const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
+const AccountAdmin = require("../../models/account-admin.model");
 const operations = require("../../helpers/operations.helper");
+const { escapeRegex } = require("../../helpers/data.helper");
 const refundPolicy = require("../../helpers/refund-policy.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
@@ -101,6 +103,65 @@ module.exports.getNotices = defineHandler(async (req, res) => {
     if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
   }
   reply(res, { notices });
+});
+
+module.exports.getAuditHistory = defineHandler(async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const limit = Number(req.query.limit || 25);
+  const entityType = String(req.query.entityType || "").trim().slice(0, 80);
+  const action = String(req.query.action || "").trim().slice(0, 120);
+  const keyword = String(req.query.keyword || "").trim().slice(0, 120);
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
+    !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    return fail(res, "Trang nhật ký không hợp lệ.");
+  }
+  const filter: Record<string, unknown> = {};
+  if(entityType) filter.entityType = entityType;
+  if(action) filter.action = new RegExp("^" + escapeRegex(action), "i");
+  if(keyword) {
+    const escaped = escapeRegex(keyword);
+    filter.$or = [
+      { action: new RegExp(escaped, "i") },
+      { entityType: new RegExp(escaped, "i") },
+      { entityId: new RegExp(escaped, "i") },
+      { actor: new RegExp(escaped, "i") }
+    ];
+  }
+  const [rows, total] = await Promise.all([
+    Audit.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Audit.countDocuments(filter)
+  ]);
+  const actorIds = [...new Set(rows.map(row => String(row.actor || "")))]
+    .filter(id => mongoose.isValidObjectId(id));
+  const actors = actorIds.length
+    ? await AccountAdmin.find({ _id: { $in: actorIds } })
+      .select("fullName")
+      .lean()
+    : [];
+  const actorNames = new Map(actors.map(actor => [String(actor._id), actor.fullName]));
+  reply(res, {
+    audits: rows.map(row => ({
+      id: String(row._id),
+      action: row.action,
+      actor: String(row.actor || ""),
+      actorName: actorNames.get(String(row.actor || "")) || String(row.actor || "Hệ thống"),
+      actorType: row.actorType || "system",
+      entityType: row.entityType || String(row.action || "").split(".")[0] || "system",
+      entityId: String(row.entityId || ""),
+      before: row.before || null,
+      after: row.after || null,
+      changedFields: row.changedFields || [],
+      createdAt: row.createdAt
+    })),
+    total,
+    page,
+    limit,
+    pageCount: Math.max(1, Math.ceil(total / limit))
+  });
 });
 
 module.exports.getNotificationHistory = defineHandler(async (req, res) => {

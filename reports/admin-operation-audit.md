@@ -27,6 +27,30 @@
 
 **Kết quả pha 1:** phạm vi P2 là chuẩn hóa log nghiệp vụ hiện có, bổ sung ghi log cho nhóm CRUD quản trị chính và nâng cấp tab Nhật ký có phân trang/lọc. Không ghi snapshot toàn bộ document; từng controller chỉ gửi trường an toàn cần theo dõi.
 
-## Pha 2 — chờ triển khai
+## Pha 2 — triển khai và kiểm thử
 
-Chưa bắt đầu sửa logic trước khi hoàn thành rà soát và khóa ma trận pha 1.
+### Đã triển khai
+
+- Bổ sung `entityType`, `actorType`, snapshot `before`/`after` và `changedFields`; giữ khả năng đọc các bản ghi cũ.
+- Thêm API nhật ký có phân quyền, lọc theo loại đối tượng/từ khóa, sắp xếp mới nhất trước và phân trang có giới hạn.
+- Tab Nhật ký hiển thị tên người thao tác, đối tượng, các trường thay đổi và dữ liệu trước/sau; có lọc và chuyển trang.
+- Ghi snapshot an toàn cho CRUD tour, danh mục, bài viết, banner và mã giảm giá, gồm tạo/sửa/xóa mềm/khôi phục/trạng thái/thao tác hàng loạt phù hợp.
+- Chuẩn hóa metadata cho các lời gọi audit hiện có. `detail` mới không lưu chuỗi tự do để tránh ghi nhầm ghi chú hoặc mã tham chiếu thanh toán.
+- Bộ lọc snapshot loại email, số điện thoại, mật khẩu, token, nội dung, ghi chú, dữ liệu ngân hàng và các khóa nhạy cảm; giới hạn chuỗi/mảng.
+
+### Kết quả kiểm thử
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Backend typecheck | Đạt |
+| Backend build | Đạt |
+| Frontend typecheck | Đạt |
+| Frontend production build | Đạt |
+| Toàn bộ backend test | 123/123 đạt, gồm test mới về snapshot riêng tư, phân trang/lọc và phân quyền |
+| Frontend browser test | Chưa chạy được: môi trường thiếu Chromium; tải browser từ CDN bị 403/ECONNRESET |
+
+### Ghi chú nghiệm thu
+
+- Nhật ký cũ tiếp tục hiển thị; không thể bổ sung snapshot hồi tố cho các bản ghi đã tồn tại.
+- Các snapshot nghiệp vụ mới chỉ ghi trường được controller chọn; không lưu toàn bộ document.
+- Trạng thái kiểm tra production sẽ được bổ sung sau khi CI qua, PR được nhập và deployment Vercel sẵn sàng.

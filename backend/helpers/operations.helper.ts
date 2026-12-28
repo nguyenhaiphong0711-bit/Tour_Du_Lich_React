@@ -7,7 +7,79 @@ const escape = value => String(value || "").replace(/[&<>"']/g, char => ({
 }[char]));
 
 module.exports.audit = async (action, actor, entityId, detail = "", session?) => {
-  await Audit.create([{ action, actor, entityId: String(entityId), detail }], { session });
+  const entityType = String(action).split(".")[0] || "system";
+  const actorValue = String(actor || "system");
+  await Audit.create([{
+    action,
+    actor: actorValue,
+    actorType: /^[a-f0-9]{24}$/i.test(actorValue) ? "admin" : "system",
+    entityType,
+    entityId: String(entityId),
+    // Legacy callers may pass notes, payment references, or other private text.
+    // Keep the field for schema compatibility but never persist caller supplied detail.
+    detail: ""
+  }], { session });
+};
+
+const privateAuditField = /password|token|secret|authorization|cookie|email|phone|content|response|^note$|reference|bank|accountnumber/i;
+const safeAuditValue = value => {
+  if(value === null || value === undefined || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if(value && typeof value.toHexString === "function") return value.toHexString();
+  if(value instanceof Date) return value;
+  if(typeof value === "string") return value.slice(0, 240);
+  if(Array.isArray(value)) {
+    return value.slice(0, 30).map(item => {
+      if(typeof item === "string") return item.slice(0, 120);
+      if(typeof item === "number" || typeof item === "boolean" || item === null) return item;
+      return undefined;
+    }).filter(item => item !== undefined);
+  }
+  return undefined;
+};
+
+const safeAuditSnapshot = (source: Record<string, unknown> | null | undefined): Record<string, unknown> | null => {
+  if(!source || typeof source !== "object") return null;
+  const result: Record<string, unknown> = {};
+  for(const [key, value] of Object.entries(source)) {
+    if(privateAuditField.test(key)) continue;
+    const safeValue = safeAuditValue(value);
+    if(safeValue !== undefined) result[key] = safeValue;
+  }
+  return result;
+};
+
+module.exports.auditChange = async ({
+  action,
+  actor,
+  entityType,
+  entityId,
+  before,
+  after,
+  session
+}) => {
+  const safeBefore = safeAuditSnapshot(before);
+  const safeAfter = safeAuditSnapshot(after);
+  const fieldNames = new Set([
+    ...Object.keys(safeBefore || {}),
+    ...Object.keys(safeAfter || {})
+  ]);
+  const changedFields = [...fieldNames].filter(field =>
+    JSON.stringify(safeBefore?.[field]) !== JSON.stringify(safeAfter?.[field])
+  );
+  const actorValue = String(actor || "system");
+  const rows = await Audit.create([{
+    action,
+    actor: actorValue,
+    actorType: /^[a-f0-9]{24}$/i.test(actorValue) ? "admin" : "system",
+    entityType: String(entityType || String(action).split(".")[0] || "system"),
+    entityId: String(entityId),
+    before: safeBefore,
+    after: safeAfter,
+    changedFields
+  }], { session });
+  return rows[0];
 };
 
 module.exports.notify = async (order, kind, session?) => {

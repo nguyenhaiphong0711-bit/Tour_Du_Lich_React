@@ -12,9 +12,14 @@ const Customer = model("CustomerProfile", {
   owner: String
 });
 const Audit = model("OperationAudit", {
-  action: { type: String, required: true }, actor: String, entityId: String,
-  detail: String
+  action: { type: String, required: true }, actor: String, actorType: String,
+  entityType: String, entityId: String, detail: String,
+  before: mongoose.Schema.Types.Mixed,
+  after: mongoose.Schema.Types.Mixed,
+  changedFields: { type: [String], default: [] }
 }, [[{ createdAt: -1 }, {}]]);
+Audit.schema.index({ entityType: 1, createdAt: -1, _id: -1 });
+Audit.schema.index({ action: 1, createdAt: -1, _id: -1 });
 const Refund = model("OrderRefund", {
   orderId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
   amount: { type: Number, required: true, min: 1 },
