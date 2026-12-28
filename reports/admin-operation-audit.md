@@ -47,7 +47,7 @@
 | Frontend typecheck | Đạt |
 | Frontend production build | Đạt |
 | Toàn bộ backend test | 123/123 đạt, gồm test mới về snapshot riêng tư, phân trang/lọc và phân quyền |
-| Frontend browser test | Chưa chạy được: môi trường thiếu Chromium; tải browser từ CDN bị 403/ECONNRESET |
+| Frontend browser test | Local runner thiếu Chromium, CDN trả 403/ECONNRESET; GitHub Actions `test:frontend` đã chạy thành công trên PR |
 
 ### Ghi chú nghiệm thu
 
