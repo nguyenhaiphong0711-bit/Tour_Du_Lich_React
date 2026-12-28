@@ -16,7 +16,7 @@
     "test": "yarn workspace @tour/backend test && yarn workspace @tour/backend test:api",
     "test:frontend": "yarn workspace @tour/backend test:frontend",
     "format:tsx": "prettier --write \"frontend/src/**/*.tsx\"",
-    "format:tsx:check": "prettier --write frontend/src/components/operations-notifications.tsx && cat frontend/src/components/operations-notifications.tsx"
+    "format:tsx:check": "prettier --check \"frontend/src/**/*.tsx\""
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
