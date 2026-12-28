@@ -12,3 +12,11 @@ fs.copyFileSync(
   path.resolve(__dirname, "../assets/DejaVuSans.ttf"),
   path.resolve(__dirname, "../dist/assets/DejaVuSans.ttf")
 );
+fs.copyFileSync(
+  path.resolve(__dirname, "../assets/Times-Compatible-Regular.ttf"),
+  path.resolve(__dirname, "../dist/assets/Times-Compatible-Regular.ttf")
+);
+fs.copyFileSync(
+  path.resolve(__dirname, "../assets/Times-Compatible-Bold.ttf"),
+  path.resolve(__dirname, "../dist/assets/Times-Compatible-Bold.ttf")
+);

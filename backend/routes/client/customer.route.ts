@@ -8,6 +8,7 @@ router.get("/reward-policy", controller.getRewardPolicy);
 router.use(controller.middleware1);
 router.get("/me", controller.getMe);
 router.get("/payments", controller.getPayments);
+router.get("/payments/:id/receipt.pdf", controller.getPaymentReceiptPdf);
 router.get("/orders", controller.getOrders);
 router.patch("/review-preference", controller.patchReviewPreference);
 router.patch("/profile", controller.patchProfile);

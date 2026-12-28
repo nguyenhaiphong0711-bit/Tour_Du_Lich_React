@@ -170,7 +170,7 @@ export default function PartnerPayables({
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "cong-no-doi-tac.csv";
+      anchor.download = "bao-cao-cong-no-doi-tac.xlsx";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -202,7 +202,7 @@ export default function PartnerPayables({
           disabled={exporting}
           onClick={() => void exportReport()}
         >
-          {exporting ? "Đang xuất..." : "Xuất báo cáo CSV"}
+          {exporting ? "Đang xuất..." : "Tải báo cáo Excel"}
         </button>
       </div>
 

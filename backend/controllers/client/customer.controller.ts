@@ -212,6 +212,31 @@ module.exports.getPayments = defineHandler(async (req, res) => {
   res.json({ code: "success", data: history });
 });
 
+module.exports.getPaymentReceiptPdf = defineHandler(async (req, res) => {
+  if(!mongoose.isValidObjectId(req.params.id)) return fail(res, "Giao dịch không hợp lệ.", 400);
+  const payment = await Payment.findOne({ _id: req.params.id, status: "paid" });
+  if(!payment) return fail(res, "Không tìm thấy giao dịch đã thanh toán.", 404);
+  const order = await Order.findOne({ _id: payment.orderId, customerId: res.locals.customer.id, deleted: false });
+  if(!order) return fail(res, "Không tìm thấy giao dịch của tài khoản này.", 404);
+  const PDFDocument = await require("../../helpers/pdfkit-loader.cjs")();
+  const SettingWebsiteInfo = require("../../models/setting-website-info.model");
+  const business = await SettingWebsiteInfo.findOne({}).select("websiteName phone supportPhone email address logo").lean() || {};
+  let logoBuffer = null;
+  const logoMatch = String(business.logo || "").match(/^\/api\/v1\/branding\/logo\/([a-f0-9]{24})$/i);
+  if(logoMatch) {
+    const logoImage = await require("../../helpers/branding-image.helper").readBrandingImage(logoMatch[1]);
+    if(logoImage) logoBuffer = logoImage.content;
+  }
+  const receipt = require("../../helpers/payment-receipt.helper");
+  if(!receipt.findFont()) return fail(res, "Thiếu phông chữ tạo biên nhận.", 503);
+  const doc = new PDFDocument({ size: "A4", margin: 0, info: { Title: "Biên nhận thanh toán " + payment.reference, Author: "Tour Du Lịch" } });
+  res.type("application/pdf");
+  res.set("Content-Disposition", 'attachment; filename="bien-nhan-' + payment.reference.replace(/[^a-zA-Z0-9-]/g, "-") + '.pdf"');
+  doc.pipe(res);
+  receipt.render(doc, { order, payment, business, logoBuffer });
+  doc.end();
+});
+
 module.exports.getOrders = defineHandler(async (req, res) => {
   const page = Number(req.query.page || 1);
   if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {

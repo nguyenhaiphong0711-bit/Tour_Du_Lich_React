@@ -10,6 +10,11 @@ const {
 } = require("mongodb-memory-server");
 const mongoose = require("mongoose");
 const request = require("supertest");
+const binaryParser = (res, callback) => {
+  const chunks = [];
+  res.on("data", chunk => chunks.push(chunk));
+  res.on("end", () => callback(null, Buffer.concat(chunks)));
+};
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
@@ -632,20 +637,22 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
   await admin("get", "receivables?filter=unknown").expect(400);
   await request(app).get("/api/v1/admin/business/receivables").expect(401);
 
-  const csv = await admin("get", "receivables/export?filter=overdue").expect(200);
-  assert.match(csv.headers["content-type"], /text\/csv/);
-  assert.match(csv.text, /REC-OVER-001/);
-  assert.doesNotMatch(csv.text, /REC-SOON-002/);
+  const excel = await admin("get", "receivables/export?filter=overdue").buffer(true).parse(binaryParser).expect(200);
+  assert.match(excel.headers["content-type"], /spreadsheetml\.sheet/);
+  assert.equal(excel.body.subarray(0, 2).toString(), "PK");
   const formulaOrder = await Order.create({ code: "REC-FORMULA-004", fullName: "=1+1", phone: "0904444444", items: [], total: 450000, paymentStatus: "unpaid" });
   assert.ok(formulaOrder.id);
-  const safeCsv = await admin("get", "receivables/export?q=%3D1%2B1").expect(200);
-  assert.ok(safeCsv.text.includes("\"'=1+1\""));
+  const safeExcel = await admin("get", "receivables/export?q=%3D1%2B1").buffer(true).parse(binaryParser).expect(200);
+  const workbook = new (require("exceljs").Workbook)();
+  await workbook.xlsx.load(safeExcel.body);
+  assert.equal(workbook.getWorksheet("Báo cáo").getCell("A5").value, "REC-FORMULA-004");
+  assert.equal(workbook.getWorksheet("Báo cáo").getCell("B5").value, "=1+1");
 
 });
 
 
 
-test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi trùng/vượt và xuất CSV an toàn", async () => {
+test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi trùng/vượt và xuất Excel an toàn", async () => {
   const partner = await Partner.create({ type: "supplier", name: "Nhà cung cấp mô phỏng" });
   const dueAt = new Date(Date.now() - 86400000);
   const created = await admin("post", "payables").send({
@@ -690,9 +697,12 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
     partnerId: partner.id, tourId: tour.id, reference: "=ABC-TEST",
     amount: 10000, dueAt: new Date(Date.now() + 86400000)
   }).expect(201);
-  const csv = await admin("get", "payables/export?q=%3DABC-TEST").expect(200);
-  assert.ok(csv.headers["content-type"].includes("text/csv"));
-  assert.match(csv.text, /"'=ABC-TEST"/);
+  const excel = await admin("get", "payables/export?q=%3DABC-TEST").buffer(true).parse(binaryParser).expect(200);
+  assert.ok(excel.headers["content-type"].includes("spreadsheetml.sheet"));
+  assert.equal(excel.body.subarray(0, 2).toString(), "PK");
+  const workbook = new (require("exceljs").Workbook)();
+  await workbook.xlsx.load(excel.body);
+  assert.equal(workbook.getWorksheet("Báo cáo").getCell("A5").value, "=ABC-TEST");
 });
 
 test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {
