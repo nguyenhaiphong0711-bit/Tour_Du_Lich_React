@@ -702,6 +702,13 @@ test("Kế toán chỉ có quyền đối soát; kết quả xử lý được g
     status: "paid",
     paidAt: new Date()
   });
+  const pendingPayment = await Payment.create({
+    orderId: order.id,
+    provider: "manual",
+    reference: "RECON-PENDING-001",
+    amount: 500000,
+    status: "pending"
+  });
   const template = await request(app)
     .post("/api/v1/admin/setting/role/accountant-template")
     .set("Cookie", cookie)
@@ -726,7 +733,39 @@ test("Kế toán chỉ có quyền đối soát; kết quả xử lý được g
     .set("Cookie", accountantCookie).expect(200);
   assert.equal(open.body.data.openCount, 1);
   assert.equal(open.body.data.openAmount, 300000);
-  assert.equal(open.body.data.items[0].payments[0].providerTransaction, "BANK-REF-001");
+  assert.ok(open.body.data.items[0].payments.some(payment => payment.providerTransaction === "BANK-REF-001"));
+  const documents = await request(app)
+    .get(base + "/list?status=documents&paymentStatus=paid&q=RECON-SIM-001")
+    .set("Cookie", accountantCookie)
+    .expect(200);
+  assert.equal(documents.body.data.documents.length, 1);
+  assert.equal(documents.body.data.documents[0].reference, "RECON-REF-001");
+  assert.equal(documents.body.data.documents[0].orderCode, "RECON-SIM-001");
+  const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const dateFiltered = await request(app)
+    .get(base + "/list?status=documents&paymentStatus=paid&from=" + today + "&to=" + today)
+    .set("Cookie", accountantCookie)
+    .expect(200);
+  assert.equal(dateFiltered.body.data.documents.length, 1);
+  const allDocuments = await request(app)
+    .get(base + "/list?status=documents&paymentStatus=all&q=RECON-SIM-001")
+    .set("Cookie", accountantCookie)
+    .expect(200);
+  assert.equal(allDocuments.body.data.documents.length, 2);
+  await request(app).get(base + "/list?status=documents&from=2027-02-30")
+    .set("Cookie", accountantCookie).expect(400);
+  const receiptPdf = await request(app)
+    .get(base + "/payments/" + documents.body.data.documents[0].id + "/receipt.pdf")
+    .set("Cookie", accountantCookie)
+    .buffer(true)
+    .parse(binaryParser)
+    .expect(200);
+  assert.match(receiptPdf.headers["content-type"], /application\/pdf/);
+  assert.equal(receiptPdf.body.subarray(0, 4).toString(), "%PDF");
+  await request(app).get(base + "/payments/" + pendingPayment.id + "/receipt.pdf")
+    .set("Cookie", accountantCookie).expect(404);
+  await request(app).get(base + "/payments/" + documents.body.data.documents[0].id + "/receipt.pdf")
+    .expect(401);
   await request(app).get("/api/v1/admin/order/list").set("Cookie", accountantCookie).expect(403);
   await request(app).get("/api/v1/admin/business/payables").set("Cookie", accountantCookie).expect(403);
   await request(app).get("/api/v1/admin/setting/role/list").set("Cookie", accountantCookie).expect(403);

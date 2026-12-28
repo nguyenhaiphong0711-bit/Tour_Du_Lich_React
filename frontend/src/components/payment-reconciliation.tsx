@@ -36,8 +36,25 @@ type Reconciliation = {
   payments: Payment[];
   refund: { amount: number; status: string; reference: string; completedAt?: string | null } | null;
 };
+type PaymentDocument = {
+  id: string;
+  reference: string;
+  provider: string;
+  providerTransaction: string;
+  amount: number;
+  status: string;
+  paidAt?: string | null;
+  createdAt: string;
+  orderId: string;
+  orderCode: string;
+  fullName: string;
+  phone: string;
+  orderTotal: number;
+  refund: { amount: number; status: string; reference: string; completedAt?: string | null } | null;
+};
 type Result = {
   items: Reconciliation[];
+  documents?: PaymentDocument[];
   page: number;
   pageCount: number;
   total: number;
@@ -71,7 +88,10 @@ const paymentState: Record<string, string> = {
 };
 
 export default function PaymentReconciliation({ canViewOrders }: { canViewOrders: boolean }) {
-  const [status, setStatus] = useState<"open" | "resolved">("open");
+  const [status, setStatus] = useState<"open" | "resolved" | "documents">("open");
+  const [paymentStatus, setPaymentStatus] = useState("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [queryInput, setQueryInput] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -93,10 +113,17 @@ export default function PaymentReconciliation({ canViewOrders }: { canViewOrders
   }, [queryInput]);
 
   const load = useCallback(async (signal: AbortSignal) => {
-    const params = new URLSearchParams({ status, page: String(page), q: query });
+    const params = new URLSearchParams({
+      status,
+      page: String(page),
+      q: query,
+      paymentStatus,
+      from: fromDate,
+      to: toDate
+    });
     const result = await api<Result>("/admin/reconciliation/list?" + params.toString(), { signal });
     setData(result.data || null);
-  }, [page, query, status]);
+  }, [fromDate, page, paymentStatus, query, status, toDate]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -181,9 +208,22 @@ export default function PaymentReconciliation({ canViewOrders }: { canViewOrders
           >
             Đã đối soát
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={status === "documents"}
+            onClick={() => {
+              setStatus("documents");
+              setPage(1);
+            }}
+          >
+            Chứng từ thanh toán
+          </button>
         </div>
         <label>
-          Tìm mã đơn, khách hàng hoặc điện thoại
+          {status === "documents"
+            ? "Tìm mã đơn, mã giao dịch hoặc khách hàng"
+            : "Tìm mã đơn, khách hàng hoặc điện thoại"}
           <input
             type="search"
             value={queryInput}
@@ -191,6 +231,47 @@ export default function PaymentReconciliation({ canViewOrders }: { canViewOrders
             onChange={(event) => setQueryInput(event.target.value)}
           />
         </label>
+        {status === "documents" && (
+          <>
+            <label>
+              Trạng thái giao dịch
+              <select
+                value={paymentStatus}
+                onChange={(event) => {
+                  setPaymentStatus(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">Tất cả</option>
+                <option value="paid">Đã thanh toán</option>
+                <option value="pending">Đang chờ</option>
+                <option value="failed">Thất bại</option>
+              </select>
+            </label>
+            <label>
+              Từ ngày
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(event) => {
+                  setFromDate(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label>
+              Đến ngày
+              <input
+                type="date"
+                value={toDate}
+                onChange={(event) => {
+                  setToDate(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </>
+        )}
       </div>
 
       {error && (
@@ -206,6 +287,72 @@ export default function PaymentReconciliation({ canViewOrders }: { canViewOrders
       <div className="payment-reconciliation-results" aria-busy={loading}>
         {loading ? (
           <p role="status">Đang tải giao dịch…</p>
+        ) : status === "documents" ? (
+          !current.documents?.length ? (
+            <div className="payment-reconciliation-empty">
+              <strong>Không tìm thấy chứng từ thanh toán</strong>
+              <p>Điều chỉnh từ khóa, ngày hoặc trạng thái để tra cứu giao dịch.</p>
+            </div>
+          ) : (
+            <div className="payment-reconciliation-table-wrap payment-documents-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã giao dịch / mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Phương thức</th>
+                    <th>Số tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày giao dịch</th>
+                    <th>Chứng từ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {current.documents.map((document) => (
+                    <tr key={document.id}>
+                      <td>
+                        <strong>{document.reference}</strong>
+                        {document.providerTransaction && <small>{document.providerTransaction}</small>}
+                        <small>Đơn {document.orderCode}</small>
+                      </td>
+                      <td>
+                        <strong>{document.fullName}</strong>
+                        <small>{document.phone}</small>
+                      </td>
+                      <td>{providerName[document.provider] || document.provider}</td>
+                      <td>
+                        <strong>{money(document.amount)}</strong>
+                        <small>Giá trị đơn {money(document.orderTotal)}</small>
+                      </td>
+                      <td>
+                        <span className={`payment-reconciliation-status${document.status === "paid" ? " is-resolved" : ""}`}>
+                          {paymentState[document.status] || document.status}
+                        </span>
+                        {document.refund && (
+                          <small>Hoàn tiền: {document.refund.status} · {money(document.refund.amount)}</small>
+                        )}
+                      </td>
+                      <td>{dateTime(document.paidAt || document.createdAt)}</td>
+                      <td>
+                        {document.status === "paid" ? (
+                          <a
+                            className="btn btn-outline"
+                            href={`/api/v1/admin/reconciliation/payments/${document.id}/receipt.pdf`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Tải biên nhận PDF
+                          </a>
+                        ) : (
+                          <span className="muted">Chưa có biên nhận</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         ) : !current.items.length ? (
           <div className="payment-reconciliation-empty">
             <strong>

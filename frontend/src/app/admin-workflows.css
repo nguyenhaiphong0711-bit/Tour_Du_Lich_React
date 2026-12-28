@@ -273,6 +273,7 @@
   font-size: 13px;
 }
 .original-admin .payment-reconciliation-toolbar input,
+.original-admin .payment-reconciliation-toolbar select,
 .original-admin .payment-reconciliation-form select,
 .original-admin .payment-reconciliation-form textarea {
   width: 100%;
@@ -422,6 +423,20 @@
   width: 100%;
   min-width: 650px;
   border-collapse: collapse;
+}
+.original-admin .payment-documents-table table {
+  min-width: 1120px;
+}
+.original-admin .payment-documents-table td:first-child strong,
+.original-admin .payment-documents-table td:nth-child(2) strong,
+.original-admin .payment-documents-table td:nth-child(4) strong {
+  display: block;
+  color: #1d2939;
+}
+.original-admin .payment-documents-table td .btn {
+  min-width: 150px;
+  text-align: center;
+  white-space: nowrap;
 }
 .original-admin .payment-reconciliation-table-wrap th,
 .original-admin .payment-reconciliation-table-wrap td {

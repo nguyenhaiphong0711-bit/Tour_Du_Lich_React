@@ -30,13 +30,132 @@ const permission = (req, res, next) => {
 
 module.exports.permission = defineHandler(permission);
 
+const documentDate = (value, endOfDay = false) => {
+  if(!value) return null;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if(calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return null;
+  const date = new Date(value + (endOfDay ? "T23:59:59.999+07:00" : "T00:00:00+07:00"));
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const getDocuments = async (req, res, { page, keyword }) => {
+  const paymentStatus = String(req.query.paymentStatus || "all");
+  const from = String(req.query.from || "");
+  const to = String(req.query.to || "");
+  const fromDate = documentDate(from);
+  const toDate = documentDate(to, true);
+  if(!["all", "paid", "pending", "failed"].includes(paymentStatus)) {
+    return fail(res, "Trạng thái chứng từ không hợp lệ.");
+  }
+  if((from && !fromDate) || (to && !toDate) || (fromDate && toDate && fromDate > toDate)) {
+    return fail(res, "Khoảng ngày chứng từ không hợp lệ.");
+  }
+  const match: Record<string, any> = {};
+  if(paymentStatus !== "all") match.status = paymentStatus;
+  if(fromDate || toDate) {
+    const range: Record<string, Date> = {};
+    if(fromDate) range.$gte = fromDate;
+    if(toDate) range.$lte = toDate;
+    if(paymentStatus === "paid") match.paidAt = range;
+    else if(paymentStatus !== "all") match.createdAt = range;
+    else match.$or = [
+      { status: "paid", paidAt: range },
+      { status: { $in: ["pending", "failed"] }, createdAt: range }
+    ];
+  }
+  if(keyword) {
+    const pattern = new RegExp(escapeRegex(keyword), "i");
+    const orders = await Order.find({
+      $or: [{ code: pattern }, { fullName: pattern }, { phone: pattern }]
+    }).select("_id").limit(10000).lean();
+    const orderIds = orders.map(order => order._id);
+    const search: Record<string, any>[] = [{ reference: pattern }, { providerTransaction: pattern }];
+    if(orderIds.length) search.push({ orderId: { $in: orderIds } });
+    match.$and = [...(match.$and || []), { $or: search }];
+  }
+  const pageSize = 25;
+  const [payments, total] = await Promise.all([
+    Payment.find(match)
+      .select("orderId reference provider providerTransaction amount status paidAt createdAt")
+      .sort({ paidAt: -1, createdAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean(),
+    Payment.countDocuments(match)
+  ]);
+  const orderIds = payments.map(payment => payment.orderId);
+  const orders = orderIds.length
+    ? await Order.find({ _id: { $in: orderIds } })
+      .select("code fullName phone total")
+      .lean()
+    : [];
+  const refunds = orderIds.length
+    ? await Refund.find({ orderId: { $in: orderIds } })
+      .select("orderId amount status reference completedAt")
+      .lean()
+    : [];
+  const orderById = new Map<string, any>((orders as any[]).map(order => [String(order._id), order]));
+  const refundByOrder = new Map<string, any>((refunds as any[]).map(refund => [String(refund.orderId), refund]));
+  const items = payments.map(payment => {
+    const order = orderById.get(String(payment.orderId));
+    if(!order) return null;
+    const refund = refundByOrder.get(String(order._id));
+    return {
+      id: String(payment._id),
+      reference: payment.reference,
+      provider: payment.provider,
+      providerTransaction: payment.providerTransaction || "",
+      amount: Number(payment.amount || 0),
+      status: payment.status,
+      paidAt: payment.paidAt || null,
+      createdAt: payment.createdAt,
+      orderId: String(order._id),
+      orderCode: order.code || "",
+      fullName: order.fullName || "",
+      phone: order.phone || "",
+      orderTotal: Number(order.total || 0),
+      refund: refund ? {
+        amount: Number(refund.amount || 0),
+        status: refund.status,
+        reference: refund.reference || "",
+        completedAt: refund.completedAt || null
+      } : null
+    };
+  }).filter(Boolean);
+  const [summary] = await Order.aggregate([
+    { $match: openFilter() },
+    { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: { $ifNull: ["$paidAmount", 0] } } } }
+  ]);
+  res.json({
+    code: "success",
+    data: {
+      ...contextDto(res.locals),
+      items: [],
+      documents: items,
+      status: "documents",
+      paymentStatus,
+      from,
+      to,
+      openCount: summary?.count || 0,
+      openAmount: summary?.amount || 0,
+      page,
+      pageSize,
+      total,
+      pageCount: Math.max(1, Math.ceil(total / pageSize))
+    }
+  });
+};
+
 module.exports.getList = defineHandler(async (req, res) => {
   const page = Number(req.query.page || 1);
   const status = String(req.query.status || "open");
   const keyword = String(req.query.q || "").trim().slice(0, 100);
-  if(!Number.isSafeInteger(page) || page < 1 || page > 10000 || !["open", "resolved"].includes(status)) {
+  if(!Number.isSafeInteger(page) || page < 1 || page > 10000 || !["open", "resolved", "documents"].includes(status)) {
     return fail(res, "Bộ lọc đối soát không hợp lệ.");
   }
+  if(status === "documents") return getDocuments(req, res, { page, keyword });
   const pageSize = 25;
   const orderFields = "code fullName phone total paidAmount paymentStatus paymentMethod status paymentReview stockReleased paymentReviewResolvedAt paymentReviewResolvedBy paymentReviewResolution paymentReviewNote paidAttempt paidAt updatedAt createdAt";
   const [summary] = await Order.aggregate([
@@ -168,6 +287,38 @@ module.exports.getList = defineHandler(async (req, res) => {
       openAmount: overview.amount
     }
   });
+});
+
+module.exports.getReceiptPdf = defineHandler(async (req, res) => {
+  if(!mongoose.isValidObjectId(req.params.id)) return fail(res, "Giao dịch không hợp lệ.", 400);
+  const payment = await Payment.findOne({ _id: req.params.id, status: "paid" });
+  if(!payment) return fail(res, "Chỉ giao dịch đã thanh toán mới có biên nhận.", 404);
+  const order = await Order.findById(payment.orderId);
+  if(!order) return fail(res, "Không tìm thấy đơn hàng của giao dịch này.", 404);
+  const receipt = require("../../helpers/payment-receipt.helper");
+  if(!receipt.findFont()) return fail(res, "Thiếu phông chữ tạo biên nhận.", 503);
+  const PDFDocument = await require("../../helpers/pdfkit-loader.cjs")();
+  const SettingWebsiteInfo = require("../../models/setting-website-info.model");
+  const business = await SettingWebsiteInfo.findOne({})
+    .select("websiteName phone supportPhone email address logo")
+    .lean() || {};
+  let logoBuffer = null;
+  const logoMatch = String(business.logo || "").match(/^\/api\/v1\/branding\/logo\/([a-f0-9]{24})$/i);
+  if(logoMatch) {
+    const logoImage = await require("../../helpers/branding-image.helper").readBrandingImage(logoMatch[1]);
+    if(logoImage) logoBuffer = logoImage.content;
+  }
+  const safeReference = String(payment.reference || payment.id).replace(/[^a-zA-Z0-9-]/g, "-");
+  const doc = new PDFDocument({
+    size: "A4",
+    margin: 0,
+    info: { Title: "Biên nhận thanh toán " + safeReference, Author: "Tour Du Lịch" }
+  });
+  res.type("application/pdf");
+  res.set("Content-Disposition", 'attachment; filename="bien-nhan-' + safeReference + '.pdf"');
+  doc.pipe(res);
+  receipt.render(doc, { order, payment, business, logoBuffer });
+  doc.end();
 });
 
 const resolveSchema = Joi.object({

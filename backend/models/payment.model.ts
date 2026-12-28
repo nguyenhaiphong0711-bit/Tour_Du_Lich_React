@@ -31,4 +31,6 @@ const schema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+schema.index({ status: 1, paidAt: -1, createdAt: -1 });
+schema.index({ orderId: 1, createdAt: -1 });
 module.exports = mongoose.model("Payment", schema, "payments");
