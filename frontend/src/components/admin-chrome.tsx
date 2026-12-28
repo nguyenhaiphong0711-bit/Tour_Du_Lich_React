@@ -12,6 +12,7 @@ const groups = [
     items: [
       ["dashboard", "Tổng quan", "dashboard-view", "grid"],
       ["business/list", "Đối tác và tài chính", "business-manage", "wallet"],
+      ["reconciliation/list", "Đối soát thanh toán", "finance-reconcile", "wallet"],
       ["schedule/list", "Lịch điều hành theo tháng", "calendar-view", "map"],
       [
         "business/loyalty",
@@ -82,6 +83,7 @@ export default function AdminChrome({
       "phone-order-manage",
       "operations-manage",
       "business-manage",
+      "finance-reconcile",
       "calendar-team-manage"
     ].includes(permission) &&
       permissions.includes("setting-manage"));

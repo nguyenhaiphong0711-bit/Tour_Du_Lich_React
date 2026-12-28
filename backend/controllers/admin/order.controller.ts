@@ -36,7 +36,10 @@ module.exports.list = async (req: TourRequest, res: TourResponse, phoneOnly = fa
   }
   if(req.query.paymentReview === "true") {
     find.$and = [{
-      $or: [{ paymentReview: true }, { status: "cancel", paymentStatus: "paid" }]
+      $or: [
+        { paymentReview: true },
+        { status: "cancel", paymentReviewResolvedAt: { $exists: false }, $or: [{ paymentStatus: "paid" }, { paidAmount: { $gt: 0 } }] }
+      ]
     }];
   }
   const dateFilter: Record<string, Date> = {};
@@ -50,10 +53,10 @@ module.exports.list = async (req: TourRequest, res: TourResponse, phoneOnly = fa
     find.createdAt = dateFilter;
   }
   if(req.query.keyword) {
-    find.$or = ["code", "fullName", "phone"].map(field => ({
+    find.$and = [...(find.$and || []), { $or: ["code", "fullName", "phone"].map(field => ({
       [field]: new RegExp(escapeRegex(String(req.query.keyword)
         .slice(0, 100)), "i")
-    }));
+    })) }];
   }
   const pageInfo = await pagination(Order, find, req.query);
   const orderList = await Order.find(find)
@@ -209,8 +212,13 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
           }
         }
       }
-      if(data.status === "cancel" && (data.paymentStatus === "paid" || order.paymentStatus === "paid" || (order.paidAmount || 0) > 0)) {
+      if(data.status === "cancel" && (order.status !== "cancel" || data.paymentStatus !== order.paymentStatus) &&
+        (data.paymentStatus === "paid" || order.paymentStatus === "paid" || (order.paidAmount || 0) > 0)) {
         order.paymentReview = true;
+        order.paymentReviewResolvedAt = undefined;
+        order.paymentReviewResolvedBy = undefined;
+        order.paymentReviewResolution = undefined;
+        order.paymentReviewNote = "";
       }
       const newlyPaid = order.paymentStatus !== "paid" && data.paymentStatus === "paid";
       if(newlyPaid && order.paymentPlan === "deposit") {

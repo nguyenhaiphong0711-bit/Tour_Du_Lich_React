@@ -31,6 +31,7 @@ import PhoneOrderPaymentLink from "./phone-order-payment-link";
 import BannerManager from "./banner-manager";
 import ReviewAdmin from "./review-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
+import PaymentReconciliation from "./payment-reconciliation";
 
 export default function AdminPage({ path }: { path: string }) {
   const router = useRouter();
@@ -130,6 +131,10 @@ export default function AdminPage({ path }: { path: string }) {
     "business/list": [
       "Đối tác và tài chính",
       "Quản lý dịch vụ, chi phí và lợi nhuận tour."
+    ],
+    "reconciliation/list": [
+      "Đối soát thanh toán",
+      "Theo dõi giao dịch cần kiểm tra, lưu kết quả xử lý và lịch sử đối soát."
     ],
     "schedule/list": [
       "Lịch điều hành theo tháng",
@@ -318,6 +323,17 @@ export default function AdminPage({ path }: { path: string }) {
                     Đặt tour hộ
                   </Link>
                 )}
+                {path === "setting/role/list" && (
+                  <button
+                    className="btn btn-outline"
+                    type="button"
+                    onClick={() =>
+                      void mutate("/admin/setting/role/accountant-template", {}, "POST")
+                    }
+                  >
+                    Tạo nhóm quyền Kế toán
+                  </button>
+                )}
                 {resource === "tour" &&
                   !isTrash &&
                   permissions.includes("tour-trash") && (
@@ -386,6 +402,11 @@ export default function AdminPage({ path }: { path: string }) {
                     typeof BusinessManagement
                   >["initial"]
                 }
+              />
+            )}
+            {path === "reconciliation/list" && (
+              <PaymentReconciliation
+                canViewOrders={permissions.includes("order-view") || permissions.includes("setting-manage")}
               />
             )}
             {path === "operations/list" && (

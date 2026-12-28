@@ -18,10 +18,11 @@ const binaryParser = (res, callback) => {
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-process.env.JWT_SECRET = "local-test-secret-with-more-than-32-characters";
-process.env.VNPAY_SECRET = "local-vnpay-test";
+const testCredential = crypto.randomBytes(32).toString("hex");
+process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");
+process.env.VNPAY_SECRET = crypto.randomBytes(32).toString("hex");
 process.env.VNPAY_TMNCODE = "TEST";
-process.env.ZALOPAY_KEY2 = "local-zalopay-test";
+process.env.ZALOPAY_KEY2 = crypto.randomBytes(32).toString("hex");
 process.env.ZALOPAY_APPID = "1234";
 const app = require("../src/app").createApp();
 const Tour = require("../models/tour.model");
@@ -148,7 +149,7 @@ beforeEach(async () => {
   account = await Account.create({
     fullName: "Nguyễn Hải Phong",
     email: "admin@example.com",
-    password: await bcrypt.hash("Admin123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: role.id,
   });
@@ -287,7 +288,7 @@ test("Sửa, xóa đối tác và chi phí giữ lịch sử, chặn đối tác
 });
 test("Tài khoản chỉ xem đơn không truy cập tài chính; danh sách trả quyền quản trị", async () => {
   const role = await Role.create({ name: "Chỉ xem", permissions: ["order-view"] });
-  const viewer = await Account.create({ fullName: "Người xem", email: "viewer@example.com", password: "hash", status: "active", role: role.id });
+  const viewer = await Account.create({ fullName: "Người xem", email: "viewer@example.com", password: testCredential, status: "active", role: role.id });
   await request(app).get("/api/v1/admin/business/list").set("Cookie", token(viewer)).expect(403);
   const data = (await admin("get", "list").expect(200)).body.data;
   assert.ok(data.permissions.includes("business-manage"));
@@ -451,7 +452,7 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
   const restrictedRole = await Role.create({ name: "No complaint permission", permissions: [] });
   const restrictedAccount = await Account.create({
     fullName: "Viewer", email: "complaint-viewer@example.com",
-    password: await bcrypt.hash("Viewer123!", 4), status: "active", role: restrictedRole.id
+    password: await bcrypt.hash(testCredential, 4), status: "active", role: restrictedRole.id
   });
   await request(app).get(adminPath).set("Cookie", token(restrictedAccount)).expect(403);
   const initial = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
@@ -562,7 +563,7 @@ test("CRM tra lịch sử khách theo số điện thoại có phân trang, quy�
   const restrictedAccount = await Account.create({
     fullName: "Viewer",
     email: "history-viewer@example.com",
-    password: await bcrypt.hash("Viewer123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: restrictedRole.id
   });
@@ -680,6 +681,71 @@ test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khá
 
 });
 
+test("Kế toán chỉ có quyền đối soát; kết quả xử lý được ghi lịch sử và chặn xác nhận hoàn chưa hoàn tất", async () => {
+  const order = await Order.create({
+    code: "RECON-SIM-001",
+    fullName: "Khách đối soát",
+    phone: "0907777000",
+    items: [],
+    total: 800000,
+    paidAmount: 300000,
+    paymentStatus: "unpaid",
+    paymentMethod: "bank",
+    paymentReview: true
+  });
+  await Payment.create({
+    orderId: order.id,
+    provider: "manual",
+    reference: "RECON-REF-001",
+    providerTransaction: "BANK-REF-001",
+    amount: 300000,
+    status: "paid",
+    paidAt: new Date()
+  });
+  const template = await request(app)
+    .post("/api/v1/admin/setting/role/accountant-template")
+    .set("Cookie", cookie)
+    .send({})
+    .expect(201);
+  assert.match(template.body.message, /Kế toán/);
+  const accountantRole = await Role.findOne({ name: "Kế toán" });
+  assert.deepEqual(accountantRole.permissions, ["finance-reconcile"]);
+  const accountant = await Account.create({
+    fullName: "Kế toán đối soát",
+    email: "accounting@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: accountantRole.id
+  });
+  const accountantCookie = token(accountant);
+  const base = "/api/v1/admin/reconciliation";
+  const landing = await request(app).get("/api/v1/admin").set("Cookie", accountantCookie).expect(200);
+  assert.equal(landing.body.redirect, "/admin/reconciliation/list");
+  await request(app).get(base + "/list").set("Cookie", cookie).expect(200);
+  const open = await request(app).get(base + "/list?status=open&q=RECON-SIM-001")
+    .set("Cookie", accountantCookie).expect(200);
+  assert.equal(open.body.data.openCount, 1);
+  assert.equal(open.body.data.openAmount, 300000);
+  assert.equal(open.body.data.items[0].payments[0].providerTransaction, "BANK-REF-001");
+  await request(app).get("/api/v1/admin/order/list").set("Cookie", accountantCookie).expect(403);
+  await request(app).get("/api/v1/admin/business/payables").set("Cookie", accountantCookie).expect(403);
+  await request(app).get("/api/v1/admin/setting/role/list").set("Cookie", accountantCookie).expect(403);
+  await request(app).post(base + "/" + order.id + "/resolve").set("Cookie", accountantCookie)
+    .send({ resolution: "refund-completed", note: "Đã kiểm tra hồ sơ hoàn tiền." }).expect(409);
+  await request(app).post(base + "/" + order.id + "/resolve").set("Cookie", accountantCookie)
+    .send({ resolution: "no-refund-required", note: "Đã đối chiếu chứng từ ngân hàng." }).expect(200);
+  const resolved = await request(app).get(base + "/list?status=resolved")
+    .set("Cookie", accountantCookie).expect(200);
+  assert.equal(resolved.body.data.total, 1);
+  assert.equal(resolved.body.data.items[0].resolution, "no-refund-required");
+  assert.equal(resolved.body.data.items[0].resolutionNote, "Đã đối chiếu chứng từ ngân hàng.");
+  await request(app).post(base + "/" + order.id + "/resolve").set("Cookie", accountantCookie)
+    .send({ resolution: "no-refund-required", note: "Đối soát lần hai không được." }).expect(409);
+  await request(app).get(base + "/list").expect(401);
+  assert.equal(await require("../models/operations.model").Audit.countDocuments({ action: "payment.reconciled", entityId: order.id }), 1);
+  assert.equal((await Order.findById(order.id)).paymentReview, false);
+});
+
 
 
 test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi trùng/vượt và xuất Excel an toàn", async () => {
@@ -721,7 +787,7 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
   await admin("get", "payables?filter=invalid").expect(400);
   await admin("get", "payables?page=0").expect(400);
   await request(app).get("/api/v1/admin/business/payables").expect(401);
-  await request(app).get("/api/v1/admin/business/payables").set("Cookie", token(await Account.create({ fullName: "Viewer", email: "viewer@example.com", password: await bcrypt.hash("Viewer123!", 4), status: "active", role: (await Role.create({ name: "No business permission", permissions: [] })).id }))).expect(403);
+  await request(app).get("/api/v1/admin/business/payables").set("Cookie", token(await Account.create({ fullName: "Viewer", email: "viewer@example.com", password: await bcrypt.hash(testCredential, 4), status: "active", role: (await Role.create({ name: "No business permission", permissions: [] })).id }))).expect(403);
 
   await admin("post", "payables").send({
     partnerId: partner.id, tourId: tour.id, reference: "=ABC-TEST",
@@ -1052,7 +1118,7 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
   const viewer = await Account.create({
     fullName: "Viewer",
     email: "loyalty-viewer@example.com",
-    password: await bcrypt.hash("Admin123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: viewerRole.id
   });
@@ -1076,21 +1142,21 @@ test("Lịch điều hành phân cấp đội trưởng và nhân viên theo th�
   const leaderAccount = await Account.create({
     fullName: "Đội trưởng mô phỏng",
     email: "calendar-lead@example.com",
-    password: await bcrypt.hash("Leader123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: leaderRole.id
   });
   const staffAccount = await Account.create({
     fullName: "Nhân viên mô phỏng",
     email: "calendar-staff@example.com",
-    password: await bcrypt.hash("Staff123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: staffRole.id
   });
   const outsiderAccount = await Account.create({
     fullName: "Nhân viên ngoài đội",
     email: "calendar-outsider@example.com",
-    password: await bcrypt.hash("Staff123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: staffRole.id
   });
@@ -1282,14 +1348,14 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
   const leaderAccount = await Account.create({
     fullName: "Đội trưởng vòng đời",
     email: "lifecycle-leader@example.com",
-    password: await bcrypt.hash("Leader123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: leaderRole.id
   });
   const staffAccount = await Account.create({
     fullName: "Nhân viên vòng đời",
     email: "lifecycle-staff@example.com",
-    password: await bcrypt.hash("Staff123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "active",
     role: staffRole.id
   });
@@ -1437,7 +1503,7 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
   const legacyAccount = await Account.create({
     fullName: "Nhân viên legacy bị dừng",
     email: "lifecycle-legacy@example.com",
-    password: await bcrypt.hash("Staff123!", 4),
+    password: await bcrypt.hash(testCredential, 4),
     status: "inactive",
     role: staffRole.id
   });

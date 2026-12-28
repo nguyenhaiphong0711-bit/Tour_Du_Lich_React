@@ -170,6 +170,7 @@ export interface AdminOrder {
   paymentStatus: string;
   status: string;
   paymentReview?: boolean;
+  paymentReviewResolvedAt?: string;
   customItinerary?: string;
   paymentPlan?: string;
   paidAmount?: number;

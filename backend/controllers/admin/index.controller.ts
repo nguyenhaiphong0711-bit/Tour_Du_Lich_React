@@ -4,6 +4,7 @@ const responseHelper = require("../../helpers/response.helper");
 module.exports.get = (req: TourRequest, res: TourResponse) => {
   const pages: any[] = [
     ["dashboard-view", "dashboard"],
+    ["finance-reconcile", "reconciliation/list"],
     ["tour-view", "tour/list"],
     ["category-view", "category/list"],
     ["phone-order-manage", "phone-order/list"],

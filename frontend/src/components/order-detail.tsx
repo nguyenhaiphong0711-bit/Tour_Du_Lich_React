@@ -28,7 +28,7 @@ export default function OrderDetail({
   return (
     <>
       {(order.paymentReview ||
-        (order.status === "cancel" && order.paymentStatus === "paid")) && (
+        (order.status === "cancel" && order.paymentStatus === "paid" && !order.paymentReviewResolvedAt)) && (
         <p
           role="alert"
           className="error"

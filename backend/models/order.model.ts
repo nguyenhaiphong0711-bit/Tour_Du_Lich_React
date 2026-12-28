@@ -118,6 +118,17 @@ const schema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  paymentReviewResolvedAt: Date,
+  paymentReviewResolvedBy: String,
+  paymentReviewResolution: {
+    type: String,
+    enum: ["refund-completed", "no-refund-required"]
+  },
+  paymentReviewNote: {
+    type: String,
+    maxlength: 1000,
+    default: ""
+  },
   paidAttempt: String,
   paidAt: Date,
   updatedBy: String,
@@ -145,5 +156,6 @@ schema.index({
   status: 1,
   reservationExpiresAt: 1
 });
+schema.index({ paymentReviewResolvedAt: -1, updatedAt: -1 });
 schema.index({ bookingRequestKey: 1 }, { unique: true, sparse: true });
 module.exports = mongoose.model("Order", schema, "orders");

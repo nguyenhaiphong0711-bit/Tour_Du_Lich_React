@@ -95,6 +95,10 @@ module.exports.settle = async (provider, reference, amount, success, transaction
       }
       if(order.status === "cancel" || order.stockReleased || amount > order.total - alreadyPaid) {
         order.paymentReview = true;
+        order.paymentReviewResolvedAt = undefined;
+        order.paymentReviewResolvedBy = undefined;
+        order.paymentReviewResolution = undefined;
+        order.paymentReviewNote = "";
       }
       if(amount <= order.total - alreadyPaid) {
         order.paidAmount = alreadyPaid + amount;

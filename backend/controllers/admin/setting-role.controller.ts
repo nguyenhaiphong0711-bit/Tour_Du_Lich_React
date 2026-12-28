@@ -310,4 +310,42 @@ module.exports.roleDeletePatch = async (req: TourRequest, res: TourResponse) => 
   });
 };
 
+module.exports.createAccountantRole = async (req: TourRequest, res: TourResponse) => {
+  const name = "Kế toán";
+  const nameKey = roleNameKey(name);
+  const existing = await Role.findOne({ nameKey });
+  if(existing && !existing.deleted) {
+    return res.status(409).json({ code: "error", message: "Nhóm quyền Kế toán đã tồn tại. Hãy kiểm tra và gán nhóm hiện có." });
+  }
+  try {
+    const role = existing || new Role({ name, nameKey });
+    role.name = name;
+    role.nameKey = nameKey;
+    role.description = "Được xem và xử lý đối soát giao dịch thanh toán.";
+    role.permissions = ["finance-reconcile"];
+    role.deleted = false;
+    role.deletedBy = undefined;
+    role.deletedAt = undefined;
+    role.createdBy = existing?.createdBy || req.account.id;
+    role.updatedBy = req.account.id;
+    await role.save();
+    await operations.auditChange({
+      action: existing ? "role.restored" : "role.created",
+      actor: req.account.id,
+      entityType: "role",
+      entityId: role.id,
+      after: roleAuditSnapshot(role)
+    });
+    res.status(existing ? 200 : 201).json({
+      code: "success",
+      message: existing ? "Đã khôi phục nhóm quyền Kế toán." : "Đã tạo nhóm quyền Kế toán."
+    });
+  } catch(error) {
+    res.status(error?.code === 11000 ? 409 : 400).json({
+      code: "error",
+      message: error?.code === 11000 ? "Tên nhóm quyền Kế toán đã được sử dụng." : "Chưa tạo được nhóm quyền Kế toán."
+    });
+  }
+};
+
 // Logo trang chủ

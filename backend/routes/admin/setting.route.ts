@@ -25,6 +25,7 @@ router.patch('/account-admin/edit/:id', controller.upload.single('avatar'), cont
 router.get('/role/list', controller.settingController.roleList);
 router.get('/role/create', controller.settingController.roleCreate);
 router.post('/role/create', controller.settingController.roleCreatePost);
+router.post('/role/accountant-template', controller.settingController.createAccountantRole);
 router.get('/role/edit/:id', controller.settingController.roleEdit);
 router.patch('/role/edit/:id', controller.settingController.roleEditPatch);
 router.patch('/account-admin/delete/:id', controller.settingController.accountAdminDeletePatch);

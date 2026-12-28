@@ -141,6 +141,12 @@ module.exports.postByIdDecision = defineHandler(async (req, res) => {
           await booking.release(order, session);
           order.status = "cancel";
           order.paymentReview = paid > 0;
+          if(paid > 0) {
+            order.paymentReviewResolvedAt = undefined;
+            order.paymentReviewResolvedBy = undefined;
+            order.paymentReviewResolution = undefined;
+            order.paymentReviewNote = "";
+          }
           await order.save({ session });
           if(refund > 0) {
             await Refund.create([{ orderId: order.id, amount: refund, reason: request.reason, note: value.note, updatedBy: req.account.id }], { session });

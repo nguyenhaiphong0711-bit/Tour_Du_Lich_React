@@ -14,6 +14,9 @@ module.exports.permissionList = [{
     label: "Quản lý đối tác và tài chính tour",
     value: "business-manage"
   }, {
+    label: "Đối soát giao dịch thanh toán",
+    value: "finance-reconcile"
+  }, {
     label: "Quản lý vận hành và khách hàng",
     value: "operations-manage"
   },
