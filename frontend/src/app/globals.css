@@ -724,6 +724,34 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   cursor: pointer;
   font-size: 20px;
 }
+.operations-history {
+  position: fixed;
+  right: 24px;
+  bottom: 82px;
+  z-index: 999;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(70vh, 680px);
+  overflow: auto;
+  background: #fff;
+  box-shadow: 0 12px 36px #20204030;
+}
+.operations-history > header,
+.operations-history-pagination,
+.operations-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.operations-history > header { margin-bottom: 12px; }
+.operations-history > header h2 { margin: 0; }
+.operations-history-item {
+  padding: 12px 0;
+  border-top: 1px solid #eaecf0;
+}
+.operations-history-item a { display: grid; gap: 4px; color: inherit; }
+.operations-history-item time { color: #667085; font-size: 13px; }
+.operations-history-pagination { justify-content: center; margin-top: 12px; }
 
 .business-page {
   padding-block: 24px;

@@ -99,7 +99,7 @@ module.exports.postRequestsByIdAccept = defineHandler(async (req, res) => {
         quantityChildren: 0, quantityBaby: 0
       }]
     }, { customerId: customer.id, customerEmail: customer.email, quoteId: request.id });
-    require("../../helpers/operations.helper").publish(req.app, "created", order);
+    await require("../../helpers/operations.helper").publish(req.app, "created", order);
     res.json({ code: "success", data: { code: order.code, phone: order.phone } });
   } catch(error) {
     fail(res, error.message);
