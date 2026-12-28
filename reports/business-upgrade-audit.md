@@ -7,29 +7,21 @@
 | Công nợ khách và đối tác | IMPLEMENTED_AND_TESTED | Cao |
 | Lịch điều hành theo tháng | IMPLEMENTED_AND_TESTED | Trung bình |
 | Vòng đời tài khoản và đội điều hành | IMPLEMENTED_AND_TESTED | Cao |
-| Hợp đồng có bản chốt và PDF | MISSING_TEST | Trung bình |
+| Hợp đồng có bản chốt và PDF | IMPLEMENTED_AND_TESTED | Trung bình |
 | Mời đánh giá theo đồng ý | MISSING_TEST | Cao |
 
 Đối chiếu docs/business-rules.md, docs/operations.md,
-docs/business-management.md và các route, model hiện có. Trạng thái bên trên
-là kết quả cập nhật sau Pha 2; các nghiệp vụ còn ở trạng thái MISSING_TEST
-vẫn cần triển khai và kiểm thử riêng.
+docs/business-management.md và các route, model hiện có. Các nghiệp vụ
+còn ở trạng thái MISSING_TEST cần hoàn thành ma trận kiểm thử riêng.
 
-Trước nâng cấp, hoàn tiền mới ghi nhận đối soát thủ công. Báo cáo chi phí
-chưa có sổ theo dõi khoản phải trả và từng lần chi. CRM có hồ sơ và lịch
-gọi lại nhưng chưa có màn hình lịch sử theo số điện thoại.
+Các nghiệp vụ đã hoàn tất và báo cáo chi tiết:
+- Công nợ khách hàng/đối tác: reports/receivables-payables-audit.md.
+- Cổng khiếu nại khách hàng: reports/customer-complaint-audit.md.
+- Lịch sử khách theo số điện thoại: reports/customer-history-phone-audit.md.
+- Lịch điều hành theo tháng: reports/operations-calendar-audit.md.
+- Vòng đời tài khoản/đội điều hành: reports/account-team-lifecycle-audit.md.
+- Hợp đồng tour: reports/contract-audit-2026-12-28.md.
 
-
-Công nợ khách hàng và đối tác đã hoàn tất Pha 1/Pha 2; chi tiết triển khai và kết quả CI nằm trong `reports/receivables-payables-audit.md`. API tests 108/108, frontend simulation 20/20; CI matrix Node 22/24/26 Ubuntu và Node 26 Windows đều đạt.
-
-
-Cổng khiếu nại khách hàng đã hoàn tất Pha 1/Pha 2; hiện có tại `/account/support` và CRM `/admin/operations/complaints`. Chi tiết ma trận, phạm vi kiểm thử API/Playwright và CI: `reports/customer-complaint-audit.md`. CI run 51919082505 đạt trên Ubuntu Node 22/24/26 (đủ API tests, build, Playwright) và Windows Node 26 (format, typecheck, build).
-
-
-Tra cứu lịch sử khách theo số điện thoại đã hoàn tất Pha 1/Pha 2; chi tiết nghiệp vụ, ma trận và kiểm thử nằm trong `reports/customer-history-phone-audit.md`. Bổ sung phân trang, đơn liên kết qua customerId, DTO giới hạn và trạng thái UI; CI run 51922175381 đang chờ job Playwright Node 22 kết thúc trước khi merge.
-
-
-Lịch điều hành theo tháng đã hoàn tất Pha 1/Pha 2, gồm phân quyền quản lý/đội trưởng/nhân viên và mô phỏng trình duyệt. CI run #203 đạt trên Ubuntu Node 22/24/26 và Windows Node 26; chi tiết tại `reports/operations-calendar-audit.md`.
-
-
-Vòng đời tài khoản trong đội điều hành đã hoàn tất Pha 1/Pha 2; tài khoản/role không thể tạo membership đội hoạt động mất quyền hoặc tài khoản truy cập được. Assignment lịch sử được giữ sau khi điều chuyển/xóa mềm. Ma trận và kết quả CI run #210 (112 API tests, build, Playwright, Node 22/24/26 Linux và Node 26 Windows) tại `reports/account-team-lifecycle-audit.md`. PR #15 đang mở; production chờ merge.
+Trước khi có sổ công nợ, các lần chi đối tác chưa được theo dõi theo chứng từ;
+trước khi có CRM history, hồ sơ và lịch gọi lại chưa có màn hình lịch sử theo
+số điện thoại. Các ghi nhận này mô tả hiện trạng trước nâng cấp.
