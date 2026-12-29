@@ -8,6 +8,7 @@ import TourActions from "@/components/tour-actions";
 import TourMap from "@/components/tour-map";
 import BookingForm from "@/components/booking-form";
 import CustomerReviews from "@/components/customer-reviews";
+import VerifiedTourReviews from "@/components/verified-tour-reviews";
 
 export default async function TourDetail({
   params
@@ -59,6 +60,7 @@ export default async function TourDetail({
                   ))}
                 </div>
               </div>
+              <VerifiedTourReviews slug={slug} />
               <CustomerReviews
                 type="tour"
                 slug={slug}

@@ -10,6 +10,7 @@ export interface Review {
   rating: number | null;
   createdAt: string;
   updatedAt: string;
+  verifiedPurchase?: boolean;
   canEdit?: boolean;
 }
 
@@ -72,7 +73,27 @@ export default function CustomerReviews({
         );
       }
     });
-    return () => controller.abort();
+    const refreshAfterVerifiedReview = () => {
+      setPage(1);
+      void load().catch((refreshError) => {
+        setError(
+          refreshError instanceof Error
+            ? refreshError.message
+            : "Không tải được nhận xét."
+        );
+      });
+    };
+    window.addEventListener(
+      "customer-reviews-updated",
+      refreshAfterVerifiedReview
+    );
+    return () => {
+      controller.abort();
+      window.removeEventListener(
+        "customer-reviews-updated",
+        refreshAfterVerifiedReview
+      );
+    };
   }, [load]);
 
   const reset = () => {
@@ -264,7 +285,14 @@ export default function CustomerReviews({
             key={review.id}
           >
             <div className="review-meta">
-              <strong>{review.authorName}</strong>
+              <span className="review-author">
+                <strong>{review.authorName}</strong>
+                {review.verifiedPurchase && (
+                  <span className="verified-review-badge">
+                    Đã xác thực khách mua
+                  </span>
+                )}
+              </span>
               <time dateTime={review.createdAt}>
                 {dateLabel(review.createdAt)}
               </time>

@@ -37,6 +37,7 @@ const reviewDto = (item, owner) => ({
   rating: item.rating,
   createdAt: item.createdAt,
   updatedAt: item.updatedAt,
+  verifiedPurchase: !!item.verifiedOrderId,
   canEdit: !!owner && item.ownerHash === owner
 });
 

@@ -29,6 +29,7 @@ interface AdminReview extends Review {
   targetId: string;
   targetTitle: string;
   categoryId: string;
+  verifiedPurchase?: boolean;
 }
 
 interface AdminReviewPage {
@@ -79,6 +80,9 @@ export default function ReviewAdmin({
   const [type, setType] = useState(params.get("type") || "");
   const [category, setCategory] = useState(params.get("categoryId") || "");
   const [target, setTarget] = useState(params.get("targetId") || "");
+  const [verification, setVerification] = useState(
+    params.get("verification") || "all"
+  );
   const categories = result.categories || [];
   const tours = result.tours || [];
   const articles = result.articles || [];
@@ -108,6 +112,7 @@ export default function ReviewAdmin({
     if (type) values.set("type", type);
     if (type === "tour" && category) values.set("categoryId", category);
     if (type && target) values.set("targetId", target);
+    if (verification !== "all") values.set("verification", verification);
     navigate(values);
   };
   const changePage = (page: number) => {
@@ -127,9 +132,11 @@ export default function ReviewAdmin({
           <select
             value={type}
             onChange={(event) => {
-              setType(event.target.value);
+              const nextType = event.target.value;
+              setType(nextType);
               setCategory("");
               setTarget("");
+              if (nextType === "article") setVerification("all");
             }}
           >
             <option value="">Tất cả</option>
@@ -191,6 +198,22 @@ export default function ReviewAdmin({
             </select>
           </label>
         )}
+        <label>
+          Nguồn đánh giá
+          <select
+            value={verification}
+            onChange={(event) => setVerification(event.target.value)}
+          >
+            <option value="all">Tất cả</option>
+            <option
+              value="verified"
+              disabled={type === "article"}
+            >
+              Đã xác thực khách mua
+            </option>
+            <option value="community">Cộng đồng</option>
+          </select>
+        </label>
         <button
           className="btn btn-primary"
           type="submit"
@@ -204,6 +227,7 @@ export default function ReviewAdmin({
             setType("");
             setCategory("");
             setTarget("");
+            setVerification("all");
             navigate(new URLSearchParams());
           }}
         >
@@ -232,7 +256,14 @@ export default function ReviewAdmin({
                   key={item.id}
                 >
                   <div className="review-meta">
-                    <strong>{item.authorName}</strong>
+                    <span className="review-author">
+                      <strong>{item.authorName}</strong>
+                      {item.verifiedPurchase && (
+                        <span className="verified-review-badge">
+                          Đã xác thực khách mua
+                        </span>
+                      )}
+                    </span>
                     <time dateTime={item.createdAt}>
                       {new Intl.DateTimeFormat("vi-VN", {
                         dateStyle: "short",

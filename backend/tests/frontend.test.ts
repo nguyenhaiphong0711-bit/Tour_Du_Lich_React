@@ -662,7 +662,9 @@ try {
   const reviewContext = await browser.newContext();
   const reviewPage = await reviewContext.newPage();
   await reviewPage.goto(`http://127.0.0.1:3000/tour/${currentTour.slug}`);
-  const reviewSection = reviewPage.locator(".customer-reviews");
+  const reviewSection = reviewPage.locator(".customer-reviews").filter({
+    has: reviewPage.getByRole("heading", { name: "Đánh giá của khách hàng" })
+  });
   await reviewSection.getByLabel("Tên hiển thị").fill("Khách kiểm thử");
   await reviewSection.getByLabel("Nội dung", { exact: true }).fill("Tour rất thú vị");
   await reviewSection.getByRole("button", { name: "Gửi nhận xét" }).click();

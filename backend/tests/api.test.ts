@@ -14,6 +14,8 @@ const City = require("../models/city.model");
 const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
 const Customer = require("../models/customer-account.model");
+const Order = require("../models/order.model");
+const Review = require("../models/review.model");
 const bcrypt = require("bcryptjs");
 process.env.JWT_SECRET = "api-test-secret-with-at-least-32-characters";
 process.env.CORS_ORIGINS = "http://localhost:3000";
@@ -141,6 +143,160 @@ test("Đặt tour qua API giữ cách tính giá và không bán vượt số ch
   const rejected = await request(app).post("/api/v1/order/create").set("Cookie", customerCookie).send({ ...body, items: [{ ...body.items[0], quantityAdult: 2 }] }).expect(400);
   assert.equal(rejected.body.code, "error");
   assert.equal((await Tour.findById(tourId)).stockAdult, 1);
+});
+
+test("Đánh giá xác thực yêu cầu đơn hoàn thành đã thanh toán và chỉ chủ đơn được sửa", async () => {
+  const customer = await Customer.create({ email: "verified-review@example.com", fullName: "Khách đã mua" });
+  const otherCustomer = await Customer.create({ email: "other-review@example.com", fullName: "Khách khác" });
+  const customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
+  const otherCustomerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(otherCustomer);
+  const tour = await Tour.findById(tourId);
+  assert.ok(tour);
+
+  const eligible = await Order.create({
+    code: "VERIFIED-REVIEW-1",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    total: 900000,
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0, departureDate: new Date("2026-12-20T00:00:00Z") }]
+  });
+  const unpaid = await Order.create({
+    code: "VERIFIED-REVIEW-2",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "unpaid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const unfinished = await Order.create({
+    code: "VERIFIED-REVIEW-3",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "initial",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const cancelled = await Order.create({
+    code: "VERIFIED-REVIEW-4",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "cancel",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const deleted = await Order.create({
+    code: "VERIFIED-REVIEW-5",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    deleted: true,
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const anotherTour = await Tour.create({
+    name: "Tour không thuộc đánh giá",
+    category: tour.category,
+    status: "active"
+  });
+  const wrongTour = await Order.create({
+    code: "VERIFIED-REVIEW-6",
+    fullName: customer.fullName,
+    phone: "0901111111",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{ tourId: anotherTour.id, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+
+  await request(app).get(`/api/v1/customer/reviews/${tour.slug}/eligibility`).expect(401);
+  const eligibility = await request(app)
+    .get(`/api/v1/customer/reviews/${tour.slug}/eligibility`)
+    .set("Cookie", customerCookie)
+    .expect(200);
+  assert.deepEqual(eligibility.body.data.orders.map((order: { id: string }) => order.id), [eligible.id]);
+  assert.equal(eligibility.body.data.orders[0].code, eligible.code);
+
+  for (const ineligibleOrder of [unpaid, unfinished, cancelled, deleted, wrongTour]) {
+    await request(app)
+      .post(`/api/v1/customer/reviews/${tour.slug}`)
+      .set("Cookie", customerCookie)
+      .send({ orderId: ineligibleOrder.id, content: "Đơn chưa đủ điều kiện", rating: 1 })
+      .expect(403);
+  }
+  await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", otherCustomerCookie)
+    .send({ orderId: eligible.id, content: "Không phải đơn của tôi", rating: 1 })
+    .expect(403);
+
+  const created = await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: eligible.id, content: "Hành trình tốt, hướng dẫn viên nhiệt tình.", rating: 5 })
+    .expect(201);
+  const reviewId = created.body.data.review.id;
+  assert.equal(created.body.data.review.verifiedPurchase, true);
+  await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: eligible.id, content: "Gửi trùng", rating: 4 })
+    .expect(409);
+  await request(app)
+    .patch(`/api/v1/customer/reviews/${reviewId}`)
+    .set("Cookie", otherCustomerCookie)
+    .send({ content: "Sửa review người khác", rating: 1 })
+    .expect(404);
+  await request(app)
+    .patch(`/api/v1/customer/reviews/${reviewId}`)
+    .set("Cookie", customerCookie)
+    .send({ content: "Đã cập nhật trải nghiệm tour.", rating: 4 })
+    .expect(200);
+
+  const publicList = await request(app).get(`/api/v1/reviews/tour/${tour.slug}`).expect(200);
+  const verifiedReview = publicList.body.data.reviews.find((review: { id: string }) => review.id === reviewId);
+  assert.equal(verifiedReview.verifiedPurchase, true);
+  assert.equal(verifiedReview.content, "Đã cập nhật trải nghiệm tour.");
+  assert.equal("verifiedOrderId" in verifiedReview, false);
+  assert.equal("verifiedCustomerId" in verifiedReview, false);
+  await request(app)
+    .delete(`/api/v1/customer/reviews/${reviewId}`)
+    .set("Cookie", otherCustomerCookie)
+    .expect(404);
+  await request(app)
+    .delete(`/api/v1/customer/reviews/${reviewId}`)
+    .set("Cookie", customerCookie)
+    .expect(200);
+  assert.equal(await Review.exists({ _id: reviewId }), null);
+});
+
+test("Chỉ một yêu cầu đồng thời tạo review cho cùng một đơn", async () => {
+  const customer = await Customer.create({ email: "verified-race@example.com", fullName: "Khách kiểm tra trùng" });
+  const customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
+  const tour = await Tour.findById(tourId);
+  assert.ok(tour);
+  const order = await Order.create({
+    code: "VERIFIED-REVIEW-RACE",
+    fullName: customer.fullName,
+    phone: "0902222222",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const send = () => request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: order.id, content: "Đánh giá gửi cùng lúc.", rating: 5 });
+  const responses = await Promise.all([send(), send()]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  assert.equal(await Review.countDocuments({ verifiedOrderId: order._id }), 1);
 });
 
 test("API không phục vụ trang Pug hoặc đường dẫn không tồn tại", async () => {
@@ -365,6 +521,7 @@ test("Khách đánh giá tour, bình luận tin tức và chỉ sửa được p
   const publicList = await request(app).get(tourPath).expect(200);
   assert.equal(publicList.body.data.average, 4);
   assert.equal(publicList.body.data.reviews[0].canEdit, false);
+  assert.equal(publicList.body.data.reviews[0].verifiedPurchase, false);
   assert.equal(publicList.body.data.reviews[0].ownerHash, undefined);
   const ownList = await request(app).get(tourPath).set("Cookie", owner).expect(200);
   assert.equal(ownList.body.data.reviews[0].canEdit, true);
@@ -399,6 +556,13 @@ test("Quản trị chỉ đọc đánh giá và lọc theo danh mục, tour, bà
   assert.ok(list.body.data.categories.length);
   assert.ok(list.body.data.tours.length);
   assert.ok(list.body.data.reviews.every(item => item.targetType === "tour" && !item.ownerHash));
+  const verified = await request(app).get("/api/v1/admin/review/list?verification=verified").set("Cookie", token).expect(200);
+  assert.ok(verified.body.data.reviews.length > 0);
+  assert.ok(verified.body.data.reviews.every(item => item.verifiedPurchase));
+  assert.ok(verified.body.data.reviews.every(item => !("verifiedOrderId" in item) && !("verifiedCustomerId" in item)));
+  const community = await request(app).get("/api/v1/admin/review/list?verification=community").set("Cookie", token).expect(200);
+  assert.ok(community.body.data.reviews.every(item => !item.verifiedPurchase));
+  await request(app).get("/api/v1/admin/review/list?type=article&verification=verified").set("Cookie", token).expect(400);
   await request(app).get("/api/v1/admin/review/list?type=article&categoryId=invalid").set("Cookie", token).expect(400);
   const mutation = await request(app).patch("/api/v1/admin/review/list").set("Cookie", token).send({});
   assert.ok([404, 405].includes(mutation.status));

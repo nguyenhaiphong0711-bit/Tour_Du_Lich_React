@@ -6,10 +6,12 @@ const Article = require("../../models/article.model");
 const { contextDto } = require("../../src/helpers/dto");
 
 module.exports.list = async (req: TourRequest, res: TourResponse) => {
-  const { type, categoryId, targetId } = req.query;
+  const { type, categoryId, targetId, verification } = req.query;
   if((type && !["tour", "article"].includes(type)) ||
     (categoryId && !/^[a-f0-9]{24}$/i.test(categoryId)) ||
     (targetId && !/^[a-f0-9]{24}$/i.test(targetId)) ||
+    (verification && !["all", "verified", "community"].includes(verification)) ||
+    (verification === "verified" && type === "article") ||
     (categoryId && type !== "tour") || (targetId && !type)) {
     return res.status(400).json({ code: "error", message: "Bộ lọc không hợp lệ." });
   }
@@ -25,6 +27,12 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
   }
   if(targetId && !categoryId) {
     filter.targetId = targetId;
+  }
+  if(verification === "verified") {
+    filter.targetType = "tour";
+    filter.verifiedOrderId = { $type: "objectId" };
+  } else if(verification === "community") {
+    filter.verifiedOrderId = { $exists: false };
   }
   const total = await Review.countDocuments(filter);
   const pages = Math.max(1, Math.ceil(total / 15));
@@ -49,6 +57,7 @@ module.exports.list = async (req: TourRequest, res: TourResponse) => {
         authorName: item.authorName,
         content: item.content,
         rating: item.rating,
+        verifiedPurchase: !!item.verifiedOrderId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt
       })),
