@@ -31,6 +31,7 @@ import PhoneOrderForm, {
 import PhoneOrderPaymentLink from "./phone-order-payment-link";
 import BannerManager from "./banner-manager";
 import ReviewAdmin from "./review-admin";
+import ReviewInvitationsAdmin from "./review-invitations-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
 import PaymentReconciliation from "./payment-reconciliation";
 import FinanceCashflowReport from "./finance-cashflow-report";
@@ -177,6 +178,10 @@ export default function AdminPage({ path }: { path: string }) {
     "review/list": [
       "Đánh giá và bình luận",
       "Xem phản hồi của khách theo danh mục, tour và bài viết."
+    ],
+    "review/invitations": [
+      "Theo dõi thư mời đánh giá",
+      "Kiểm tra trạng thái gửi thư và xếp lại những thư thất bại còn đủ điều kiện."
     ],
     "blog/list": [
       "Quản lý tin tức",
@@ -476,6 +481,14 @@ export default function AdminPage({ path }: { path: string }) {
                 key={query}
                 data={data}
                 query={query}
+              />
+            )}
+            {path === "review/invitations" && (
+              <ReviewInvitationsAdmin
+                key={query}
+                data={data}
+                query={query}
+                refresh={(message) => void load(message)}
               />
             )}
             {path === "blog/list" && (

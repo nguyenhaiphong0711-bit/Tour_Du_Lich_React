@@ -16,6 +16,7 @@ const Role = require("../models/role.model");
 const Customer = require("../models/customer-account.model");
 const Order = require("../models/order.model");
 const Review = require("../models/review.model");
+const Mail = require("../models/operations.model").Mail;
 const bcrypt = require("bcryptjs");
 process.env.JWT_SECRET = "api-test-secret-with-at-least-32-characters";
 process.env.CORS_ORIGINS = "http://localhost:3000";
@@ -566,6 +567,285 @@ test("Quản trị chỉ đọc đánh giá và lọc theo danh mục, tour, bà
   await request(app).get("/api/v1/admin/review/list?type=article&categoryId=invalid").set("Cookie", token).expect(400);
   const mutation = await request(app).patch("/api/v1/admin/review/list").set("Cookie", token).send({});
   assert.ok([404, 405].includes(mutation.status));
+});
+
+test("Quản trị theo dõi và chỉ xếp lại thư mời đánh giá còn đủ điều kiện", async () => {
+  const eligibleCustomer = await Customer.create({
+    email: "invite-eligible@example.com",
+    fullName: "Khách đủ điều kiện",
+    reviewOptIn: true
+  });
+  const eligibleOrder = await Order.create({
+    code: "INVITE-ADMIN-1",
+    fullName: "Khách <script>alert(1)</script>",
+    phone: "0902222222",
+    email: "old-address@example.com",
+    customerId: eligibleCustomer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{
+      tourId,
+      locationFrom: cityId,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }]
+  });
+  const retryable = await Mail.create({
+    key: `review-followup:${eligibleOrder.id}:${tourId}`,
+    email: "old-address@example.com",
+    subject: "Mời đánh giá Tour kiểm thử API · INVITE-ADMIN-1",
+    content: "Nội dung cũ",
+    status: "failed",
+    attempts: 5
+  });
+
+  const reviewedCustomer = await Customer.create({
+    email: "invite-reviewed@example.com",
+    fullName: "Khách đã đánh giá",
+    reviewOptIn: true
+  });
+  const reviewedOrder = await Order.create({
+    code: "INVITE-ADMIN-2",
+    fullName: "Khách đã đánh giá",
+    phone: "0903333333",
+    customerId: reviewedCustomer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{
+      tourId,
+      locationFrom: cityId,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }]
+  });
+  await Review.create({
+    targetType: "tour",
+    targetId: tourId,
+    targetTitle: "Tour kiểm thử API",
+    authorName: "Khách đã đánh giá",
+    content: "Chuyến đi tốt",
+    rating: 5,
+    verifiedOrderId: reviewedOrder.id,
+    verifiedCustomerId: reviewedCustomer.id
+  });
+  const reviewedJob = await Mail.create({
+    key: `review-followup:${reviewedOrder.id}:${tourId}`,
+    email: reviewedCustomer.email,
+    subject: "Mời đánh giá Tour kiểm thử API · INVITE-ADMIN-2",
+    content: "Nội dung cũ",
+    status: "failed",
+    attempts: 5
+  });
+  const legacyJob = await Mail.create({
+    key: `review-followup:${eligibleOrder.id}`,
+    email: eligibleCustomer.email,
+    subject: "Thư mời cũ cấp đơn",
+    content: "Nội dung cũ",
+    status: "failed"
+  });
+  const unrelatedJob = await Mail.create({
+    key: "customer-notice-unrelated",
+    email: eligibleCustomer.email,
+    subject: "Thông báo đơn hàng",
+    content: "Nội dung khác",
+    status: "failed"
+  });
+
+  const optedOutCustomer = await Customer.create({
+    email: "invite-opted-out@example.com",
+    fullName: "Khách đã tắt thư",
+    reviewOptIn: false
+  });
+  const optedOutOrder = await Order.create({
+    code: "INVITE-ADMIN-3",
+    fullName: "Khách đã tắt thư",
+    phone: "0904444444",
+    customerId: optedOutCustomer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{
+      tourId,
+      locationFrom: cityId,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }]
+  });
+  const optedOutJob = await Mail.create({
+    key: `review-followup:${optedOutOrder.id}:${tourId}`,
+    email: optedOutCustomer.email,
+    subject: "Mời đánh giá Tour kiểm thử API · INVITE-ADMIN-3",
+    content: "Nội dung cũ",
+    status: "failed",
+    attempts: 5
+  });
+
+  const hiddenCustomer = await Customer.create({
+    email: "invite-hidden@example.com",
+    fullName: "Khách có tour ẩn",
+    reviewOptIn: true
+  });
+  const hiddenOrder = await Order.create({
+    code: "INVITE-ADMIN-4",
+    fullName: "Khách có tour ẩn",
+    phone: "0905555555",
+    customerId: hiddenCustomer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{
+      tourId,
+      locationFrom: cityId,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }]
+  });
+  const hiddenJob = await Mail.create({
+    key: `review-followup:${hiddenOrder.id}:${tourId}`,
+    email: hiddenCustomer.email,
+    subject: "Mời đánh giá Tour kiểm thử API · INVITE-ADMIN-4",
+    content: "Nội dung cũ",
+    status: "failed",
+    attempts: 5
+  });
+  const unfinishedCustomer = await Customer.create({
+    email: "invite-unfinished@example.com",
+    fullName: "Khách chưa đi tour",
+    reviewOptIn: true
+  });
+  const unfinishedOrder = await Order.create({
+    code: "INVITE-ADMIN-5",
+    fullName: "Khách chưa đi tour",
+    phone: "0906666666",
+    customerId: unfinishedCustomer.id,
+    status: "initial",
+    paymentStatus: "paid",
+    items: [{
+      tourId,
+      locationFrom: cityId,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0
+    }]
+  });
+  const unfinishedJob = await Mail.create({
+    key: `review-followup:${unfinishedOrder.id}:${tourId}`,
+    email: unfinishedCustomer.email,
+    subject: "Mời đánh giá Tour kiểm thử API · INVITE-ADMIN-5",
+    content: "Nội dung cũ",
+    status: "failed",
+    attempts: 5
+  });
+
+  const role = await Role.create({
+    name: "Theo dõi thư mời",
+    permissions: ["setting-manage"]
+  });
+  const admin = await Account.create({
+    fullName: "Quản trị thư mời",
+    email: "review-invitation-admin@example.com",
+    password: await bcrypt.hash("Password@123", 10),
+    status: "active",
+    role: role.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: admin.email, password: "Password@123", rememberPassword: false })
+    .expect(200);
+  const adminCookie = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+
+  await request(app).get("/api/v1/admin/review/invitations").expect(401);
+  const list = await request(app)
+    .get("/api/v1/admin/review/invitations?status=failed&keyword=INVITE-ADMIN-1")
+    .set("Cookie", adminCookie)
+    .expect(200);
+  assert.equal(list.body.data.total, 1);
+  assert.equal(list.body.data.invitations[0].orderCode, "INVITE-ADMIN-1");
+  assert.equal(list.body.data.invitations[0].canRetry, true);
+  assert.equal(list.body.data.counts.failed, 1);
+  assert.equal(list.body.data.invitations.some(item => item.id === reviewedJob.id), false);
+  await request(app)
+    .get("/api/v1/admin/review/invitations?status=invalid")
+    .set("Cookie", adminCookie)
+    .expect(400);
+  const allInvitations = await request(app)
+    .get("/api/v1/admin/review/invitations")
+    .set("Cookie", adminCookie)
+    .expect(200);
+  assert.equal(allInvitations.body.data.total, 5);
+  assert.equal(allInvitations.body.data.invitations.some(item => item.id === legacyJob.id), false);
+  assert.equal(allInvitations.body.data.invitations.some(item => item.id === unrelatedJob.id), false);
+
+  const retryResults = await Promise.all([
+    request(app).post(`/api/v1/admin/review/invitations/${retryable.id}/retry`).set("Cookie", adminCookie).send({}),
+    request(app).post(`/api/v1/admin/review/invitations/${retryable.id}/retry`).set("Cookie", adminCookie).send({})
+  ]);
+  assert.deepEqual(retryResults.map(result => result.status).sort(), [200, 409]);
+  const retriedJob = await Mail.findById(retryable.id);
+  assert.equal(retriedJob.status, "pending");
+  assert.equal(retriedJob.attempts, 0);
+  assert.equal(retriedJob.manualRetries, 1);
+  assert.equal(retriedJob.email, eligibleCustomer.email);
+  assert.match(retriedJob.content, /verified-reviews-title/);
+  assert.match(retriedJob.content, /&lt;script&gt;/);
+  assert.doesNotMatch(retriedJob.content, /<script>/);
+
+  const reviewedList = await request(app)
+    .get("/api/v1/admin/review/invitations?keyword=INVITE-ADMIN-2")
+    .set("Cookie", adminCookie)
+    .expect(200);
+  assert.equal(reviewedList.body.data.invitations[0].canRetry, false);
+  assert.match(reviewedList.body.data.invitations[0].retryBlockReason, /đã gửi đánh giá/);
+  await request(app)
+    .post(`/api/v1/admin/review/invitations/${reviewedJob.id}/retry`)
+    .set("Cookie", adminCookie)
+    .send({})
+    .expect(409);
+  assert.equal((await Mail.findById(reviewedJob.id)).status, "failed");
+  await request(app)
+    .post(`/api/v1/admin/review/invitations/${optedOutJob.id}/retry`)
+    .set("Cookie", adminCookie)
+    .send({})
+    .expect(409);
+  assert.equal((await Mail.findById(optedOutJob.id)).status, "failed");
+  await request(app)
+    .post(`/api/v1/admin/review/invitations/${unfinishedJob.id}/retry`)
+    .set("Cookie", adminCookie)
+    .send({})
+    .expect(409);
+  assert.equal((await Mail.findById(unfinishedJob.id)).status, "failed");
+
+  const tourBeforeHide = await Tour.findById(tourId).select("status");
+  await Tour.updateOne({ _id: tourId }, { status: "inactive" });
+  try {
+    const hiddenRetry = await request(app)
+      .post(`/api/v1/admin/review/invitations/${hiddenJob.id}/retry`)
+      .set("Cookie", adminCookie)
+      .send({})
+      .expect(409);
+    assert.match(hiddenRetry.body.message, /Tour không còn hiển thị/);
+    assert.equal((await Mail.findById(hiddenJob.id)).status, "failed");
+  } finally {
+    await Tour.updateOne({ _id: tourId }, { status: tourBeforeHide?.status || "active" });
+  }
+
+  const deniedRole = await Role.create({ name: "Không có quyền thư mời", permissions: ["tour-view"] });
+  const deniedAccount = await Account.create({
+    fullName: "Không có quyền",
+    email: "review-invitation-denied@example.com",
+    password: await bcrypt.hash("Password@123", 10),
+    status: "active",
+    role: deniedRole.id
+  });
+  const deniedLogin = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: deniedAccount.email, password: "Password@123", rememberPassword: false })
+    .expect(200);
+  const deniedCookie = (deniedLogin.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  await request(app)
+    .get("/api/v1/admin/review/invitations")
+    .set("Cookie", deniedCookie)
+    .expect(403);
 });
 
 test("Banner trang tin có hai vị trí riêng, liên kết bài viết và không lẫn trang chủ", async () => {

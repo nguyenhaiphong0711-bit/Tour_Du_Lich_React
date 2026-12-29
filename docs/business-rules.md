@@ -46,6 +46,8 @@
 - Chỉ gửi thư mời nếu khách bật nhận email, đơn gắn với tài khoản khách, chưa bị xóa, đã hoàn thành và thanh toán đủ.
 - Mỗi cặp đơn/tour có tối đa một thư mời. Email nêu tour cụ thể và dẫn thẳng tới trang tour, mục đánh giá xác thực.
 - Worker kiểm tra lại tùy chọn nhận email trước khi gửi. Job giữ trạng thái, số lần thử và khóa lease để xử lý gửi lại an toàn.
+- Nhân viên có quyền `setting-manage` xem trạng thái thư mời theo đơn/tour. Chỉ job thất bại còn thỏa điều kiện đơn, tour, consent và chưa có review mới được xếp lại; thư vẫn được gửi bởi worker.
+- Khi xếp lại, hệ thống dùng email hiện tại của tài khoản, đặt lại số lần thử của chu kỳ gửi và ghi số lần/thời điểm/người xếp lại. Hai thao tác đồng thời chỉ tạo một lần xếp lại.
 
 ## Lịch sử thanh toán và biên nhận
 

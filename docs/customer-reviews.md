@@ -13,3 +13,5 @@ API cộng đồng nằm tại `/api/v1/reviews/:type/:slug`, với type là `to
 API xác thực nằm dưới `/api/v1/customer/reviews`. GET `/:slug/eligibility` liệt kê đơn đủ điều kiện của tài khoản đã đăng nhập; POST `/:slug` tạo review bằng `orderId`; PATCH và DELETE `/:id` chỉ cho chủ review xác thực.
 
 Sau khi đơn được đánh dấu hoàn thành và đã thanh toán đủ, worker gửi email mời đánh giá nếu khách đã đồng ý nhận thư. Mỗi tour trong đơn có một lời mời riêng dẫn tới trang tour tương ứng. Worker kiểm tra lại lựa chọn nhận thư ngay trước khi gửi.
+
+Trang `/admin/review/invitations` dành cho nhóm có quyền `setting-manage`, hiển thị trạng thái, số lần thử và thời điểm gửi. Chỉ thư thất bại còn đủ điều kiện mới được xếp lại; thao tác này đưa job về queue để worker xử lý và kiểm tra consent lần cuối.

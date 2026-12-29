@@ -34,7 +34,10 @@ const Mail = model("NotificationJob", {
   email: { type: String, required: true }, subject: String, content: String,
   status: { type: String, enum: ["pending", "sending", "sent", "failed"], default: "pending" },
   attempts: { type: Number, default: 0 },
-  nextAt: { type: Date, default: Date.now }, leaseUntil: Date, sentAt: Date
+  nextAt: { type: Date, default: Date.now }, leaseUntil: Date, sentAt: Date,
+  manualRetries: { type: Number, default: 0, min: 0 },
+  lastManualRetryAt: Date,
+  lastManualRetryBy: String
 }, [[{ status: 1, nextAt: 1 }, {}]]);
 const Passenger = model("OrderManifest", {
   orderId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
