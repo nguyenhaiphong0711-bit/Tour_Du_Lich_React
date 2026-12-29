@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
 import type { PageData } from "@/types/api";
@@ -35,6 +35,34 @@ interface ReviewInvitationPage {
   pages: number;
 }
 
+interface InvitationReportFilters {
+  startDate: string;
+  endDate: string;
+  tourId: string;
+}
+
+interface InvitationReportTour {
+  tourId: string;
+  tourName: string;
+  pending: number;
+  sending: number;
+  sent: number;
+  failed: number;
+  reviews: number;
+  conversionRate: number;
+}
+
+interface InvitationReport {
+  period: {
+    startDate: string;
+    endDate: string;
+    timeZone: string;
+  };
+  summary: Omit<InvitationReportTour, "tourId" | "tourName">;
+  tours: { id: string; name: string }[];
+  byTour: InvitationReportTour[];
+}
+
 const statusLabels: Record<ReviewInvitation["status"], string> = {
   pending: "Đang chờ",
   sending: "Đang gửi",
@@ -53,6 +81,28 @@ const dateLabel = (value?: string | null) => {
   }).format(date);
 };
 
+const vietnamDate = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value])
+  );
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
+const defaultReportFilters = (): InvitationReportFilters => {
+  const today = vietnamDate();
+  return {
+    startDate: `${today.slice(0, 7)}-01`,
+    endDate: today,
+    tourId: "all"
+  };
+};
+
 export default function ReviewInvitationsAdmin({
   data,
   query,
@@ -69,6 +119,10 @@ export default function ReviewInvitationsAdmin({
   const [keyword, setKeyword] = useState(params.get("keyword") || "");
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [reportFilters, setReportFilters] = useState(defaultReportFilters);
+  const [report, setReport] = useState<InvitationReport | null>(null);
+  const [reportLoading, setReportLoading] = useState(true);
+  const [reportError, setReportError] = useState("");
   const invitations = result.invitations || [];
   const counts = result.counts || {
     pending: 0,
@@ -76,6 +130,38 @@ export default function ReviewInvitationsAdmin({
     sent: 0,
     failed: 0
   };
+
+  const loadReport = useCallback(async (filters: InvitationReportFilters) => {
+    const values = new URLSearchParams({
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      tourId: filters.tourId
+    });
+    setReportLoading(true);
+    setReportError("");
+    setReport(null);
+    try {
+      const response = await api<InvitationReport>(
+        `/admin/review/invitations/report?${values.toString()}`
+      );
+      if (!response.data) {
+        throw new Error("Không nhận được số liệu báo cáo.");
+      }
+      setReport(response.data);
+    } catch (loadError) {
+      setReportError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Chưa tải được báo cáo mời đánh giá."
+      );
+    } finally {
+      setReportLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReport(defaultReportFilters());
+  }, [loadReport]);
 
   const navigate = (values: URLSearchParams) => {
     const search = values.toString();
@@ -88,6 +174,11 @@ export default function ReviewInvitationsAdmin({
     if (status !== "all") values.set("status", status);
     if (keyword.trim()) values.set("keyword", keyword.trim());
     navigate(values);
+  };
+
+  const applyReportFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void loadReport(reportFilters);
   };
 
   const changePage = (page: number) => {
@@ -125,6 +216,10 @@ export default function ReviewInvitationsAdmin({
 
   return (
     <section className="review-invitations-admin">
+      <div className="review-invitation-section-heading">
+        <h2>Tình trạng thư mời hiện tại</h2>
+        <p>Số lượng job theo trạng thái đang lưu trong queue.</p>
+      </div>
       <div className="review-invitation-summary">
         <article>
           <span>Đang chờ</span>
@@ -143,6 +238,160 @@ export default function ReviewInvitationsAdmin({
           <strong>{counts.failed}</strong>
         </article>
       </div>
+
+      <section className="review-invitation-report">
+        <div className="review-invitation-section-heading">
+          <h2>Báo cáo hiệu quả mời đánh giá</h2>
+          <p>Đối chiếu thư đã gửi với review xác thực phát sinh sau khi gửi.</p>
+        </div>
+        <form
+          className="review-invitation-report-filters"
+          onSubmit={applyReportFilters}
+        >
+          <label>
+            Từ ngày
+            <input
+              type="date"
+              value={reportFilters.startDate}
+              onChange={(event) =>
+                setReportFilters((current) => ({
+                  ...current,
+                  startDate: event.target.value
+                }))
+              }
+              required
+            />
+          </label>
+          <label>
+            Đến ngày
+            <input
+              type="date"
+              value={reportFilters.endDate}
+              onChange={(event) =>
+                setReportFilters((current) => ({
+                  ...current,
+                  endDate: event.target.value
+                }))
+              }
+              required
+            />
+          </label>
+          <label>
+            Tour
+            <select
+              value={reportFilters.tourId}
+              onChange={(event) =>
+                setReportFilters((current) => ({
+                  ...current,
+                  tourId: event.target.value
+                }))
+              }
+            >
+              <option value="all">Tất cả tour</option>
+              {(report?.tours || []).map((tour) => (
+                <option
+                  key={tour.id}
+                  value={tour.id}
+                >
+                  {tour.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={reportLoading}
+          >
+            {reportLoading ? "Đang tổng hợp…" : "Xem báo cáo"}
+          </button>
+        </form>
+
+        {reportError && (
+          <p
+            className="error"
+            role="alert"
+          >
+            {reportError}
+          </p>
+        )}
+        {reportLoading && !report ? (
+          <p
+            className="review-invitation-report-loading"
+            role="status"
+          >
+            Đang tổng hợp số liệu…
+          </p>
+        ) : report ? (
+          <>
+            <div className="review-invitation-report-summary">
+              <article>
+                <span>Đã gửi</span>
+                <strong>{report.summary.sent}</strong>
+              </article>
+              <article>
+                <span>Review xác thực</span>
+                <strong>{report.summary.reviews}</strong>
+              </article>
+              <article className="conversion-rate">
+                <span>Tỷ lệ review trên thư đã gửi</span>
+                <strong>{report.summary.conversionRate.toFixed(1)}%</strong>
+              </article>
+              <article>
+                <span>Đang chờ</span>
+                <strong>{report.summary.pending}</strong>
+              </article>
+              <article>
+                <span>Đang gửi</span>
+                <strong>{report.summary.sending}</strong>
+              </article>
+              <article className={report.summary.failed ? "has-failures" : ""}>
+                <span>Thất bại</span>
+                <strong>{report.summary.failed}</strong>
+              </article>
+            </div>
+            <p className="review-invitation-report-note">
+              Kỳ {report.period.startDate} – {report.period.endDate} · Múi giờ
+              Việt Nam. “Đã gửi” nghĩa là dịch vụ email chấp nhận gửi, không xác
+              nhận khách đã nhận hoặc mở thư.
+            </p>
+            {!report.byTour.length ? (
+              <div className="review-invitation-empty">
+                Chưa có thư mời trong kỳ báo cáo này.
+              </div>
+            ) : (
+              <div className="review-invitation-table-wrap">
+                <table className="review-invitation-report-table">
+                  <thead>
+                    <tr>
+                      <th>Tour</th>
+                      <th>Đã gửi</th>
+                      <th>Review</th>
+                      <th>Tỷ lệ</th>
+                      <th>Đang chờ</th>
+                      <th>Đang gửi</th>
+                      <th>Thất bại</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.byTour.map((tour) => (
+                      <tr key={tour.tourId}>
+                        <td>{tour.tourName}</td>
+                        <td>{tour.sent}</td>
+                        <td>{tour.reviews}</td>
+                        <td>{tour.conversionRate.toFixed(1)}%</td>
+                        <td>{tour.pending}</td>
+                        <td>{tour.sending}</td>
+                        <td>{tour.failed}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : null}
+      </section>
 
       <form
         className="review-invitation-filters"

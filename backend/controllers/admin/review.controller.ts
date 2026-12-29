@@ -7,6 +7,7 @@ const Article = require("../../models/article.model");
 const Order = require("../../models/order.model");
 const Customer = require("../../models/customer-account.model");
 const { Mail } = require("../../models/operations.model");
+const moment = require("moment");
 const { escapeRegex } = require("../../helpers/data.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
@@ -218,6 +219,148 @@ module.exports.listInvitations = async (req: TourRequest, res: TourResponse) => 
       total,
       page,
       pages
+    }
+  });
+};
+
+module.exports.getInvitationReport = async (req: TourRequest, res: TourResponse) => {
+  const startDateValue = String(req.query.startDate || "");
+  const endDateValue = String(req.query.endDate || "");
+  const selectedTourId = String(req.query.tourId || "all").toLowerCase();
+  if(!moment(startDateValue, "YYYY-MM-DD", true).isValid() ||
+    !moment(endDateValue, "YYYY-MM-DD", true).isValid() ||
+    (selectedTourId !== "all" && !/^[a-f0-9]{24}$/.test(selectedTourId))) {
+    return res.status(400).json({ code: "error", message: "Khoảng ngày hoặc tour không hợp lệ." });
+  }
+
+  const startDate = new Date(startDateValue + "T00:00:00.000+07:00");
+  const endDate = new Date(endDateValue + "T23:59:59.999+07:00");
+  const maximumPeriod = 366 * 24 * 60 * 60 * 1000;
+  if(startDate > endDate || endDate.getTime() - startDate.getTime() + 1 > maximumPeriod) {
+    return res.status(400).json({ code: "error", message: "Khoảng báo cáo tối đa là 366 ngày." });
+  }
+
+  const periodFilter = {
+    key: invitationKeyPattern,
+    $or: [
+      { status: "sent", sentAt: { $gte: startDate, $lte: endDate } },
+      {
+        status: { $in: ["pending", "sending", "failed"] },
+        updatedAt: { $gte: startDate, $lte: endDate }
+      }
+    ]
+  };
+  const reportFilter = { ...periodFilter };
+  if(selectedTourId !== "all") {
+    reportFilter.key = new RegExp("^review-followup:[a-f0-9]{24}:" + selectedTourId + "$", "i");
+  }
+
+  const [tourIdRows, reportRows] = await Promise.all([
+    Mail.aggregate([
+      { $match: periodFilter },
+      { $project: { tourId: { $arrayElemAt: [{ $split: ["$key", ":"] }, 2] } } },
+      { $group: { _id: "$tourId" } },
+      { $sort: { _id: 1 } },
+      { $limit: 500 }
+    ]),
+    Mail.aggregate([
+      { $match: reportFilter },
+      { $addFields: { keyParts: { $split: ["$key", ":"] } } },
+      { $addFields: {
+        orderObjectId: { $toObjectId: { $arrayElemAt: ["$keyParts", 1] } },
+        tourId: { $arrayElemAt: ["$keyParts", 2] }
+      } },
+      { $lookup: {
+        from: Review.collection.name,
+        let: {
+          orderObjectId: "$orderObjectId",
+          tourId: "$tourId",
+          sentAt: "$sentAt",
+          status: "$status"
+        },
+        pipeline: [
+          { $match: { $expr: { $and: [
+            { $eq: ["$$status", "sent"] },
+            { $eq: ["$targetType", "tour"] },
+            { $eq: ["$targetId", "$$tourId"] },
+            { $eq: ["$verifiedOrderId", "$$orderObjectId"] },
+            { $gte: ["$createdAt", "$$sentAt"] },
+            { $lte: ["$createdAt", endDate] }
+          ] } } },
+          { $limit: 1 },
+          { $project: { _id: 1 } }
+        ],
+        as: "matchedReviews"
+      } },
+      { $addFields: { hasReview: { $gt: [{ $size: "$matchedReviews" }, 0] } } },
+      { $group: {
+        _id: "$tourId",
+        pending: { $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] } },
+        sending: { $sum: { $cond: [{ $eq: ["$status", "sending"] }, 1, 0] } },
+        sent: { $sum: { $cond: [{ $eq: ["$status", "sent"] }, 1, 0] } },
+        failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } },
+        reviews: { $sum: { $cond: [
+          { $and: [{ $eq: ["$status", "sent"] }, "$hasReview"] },
+          1,
+          0
+        ] } }
+      } }
+    ])
+  ]);
+
+  const optionIds: string[] = [...new Set<string>(tourIdRows.map(row => String(row._id)))]
+    .filter(id => mongoose.isValidObjectId(id));
+  if(selectedTourId !== "all" && !optionIds.includes(selectedTourId)) {
+    optionIds.push(selectedTourId);
+  }
+  const tours = optionIds.length ? await Tour.find({ _id: { $in: optionIds } })
+    .select("name")
+    .lean() : [];
+  const tourNameById = new Map<string, string>(tours.map(tour => [String(tour._id), String(tour.name || "Tour đã xóa")]));
+  const tourOptions = optionIds.map(id => ({
+    id,
+    name: tourNameById.get(id) || "Tour đã xóa (" + id.slice(-6) + ")"
+  })).sort((left, right) => left.name.localeCompare(right.name, "vi"));
+  const rowByTourId = new Map<string, any>(reportRows.map(row => [String(row._id), row]));
+  const requestedIds: string[] = selectedTourId === "all" ? [...rowByTourId.keys()] : [selectedTourId];
+  const byTour = requestedIds.map(tourId => {
+    const row = rowByTourId.get(tourId) || {};
+    const sent = Number(row.sent || 0);
+    const reviews = Number(row.reviews || 0);
+    return {
+      tourId,
+      tourName: tourNameById.get(tourId) || "Tour đã xóa (" + tourId.slice(-6) + ")",
+      pending: Number(row.pending || 0),
+      sending: Number(row.sending || 0),
+      sent,
+      failed: Number(row.failed || 0),
+      reviews,
+      conversionRate: sent ? Number((reviews * 100 / sent).toFixed(1)) : 0
+    };
+  }).sort((left, right) => right.sent - left.sent || left.tourName.localeCompare(right.tourName, "vi"));
+  const summary = byTour.reduce((total, row) => ({
+    pending: total.pending + row.pending,
+    sending: total.sending + row.sending,
+    sent: total.sent + row.sent,
+    failed: total.failed + row.failed,
+    reviews: total.reviews + row.reviews
+  }), { pending: 0, sending: 0, sent: 0, failed: 0, reviews: 0 });
+
+  return res.json({
+    code: "success",
+    data: {
+      ...contextDto(res.locals),
+      period: {
+        startDate: startDateValue,
+        endDate: endDateValue,
+        timeZone: "Asia/Ho_Chi_Minh"
+      },
+      summary: {
+        ...summary,
+        conversionRate: summary.sent ? Number((summary.reviews * 100 / summary.sent).toFixed(1)) : 0
+      },
+      tours: tourOptions,
+      byTour
     }
   });
 };

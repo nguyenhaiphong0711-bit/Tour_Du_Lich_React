@@ -15,3 +15,5 @@ API xác thực nằm dưới `/api/v1/customer/reviews`. GET `/:slug/eligibilit
 Sau khi đơn được đánh dấu hoàn thành và đã thanh toán đủ, worker gửi email mời đánh giá nếu khách đã đồng ý nhận thư. Mỗi tour trong đơn có một lời mời riêng dẫn tới trang tour tương ứng. Worker kiểm tra lại lựa chọn nhận thư ngay trước khi gửi.
 
 Trang `/admin/review/invitations` dành cho nhóm có quyền `setting-manage`, hiển thị trạng thái, số lần thử và thời điểm gửi. Chỉ thư thất bại còn đủ điều kiện mới được xếp lại; thao tác này đưa job về queue để worker xử lý và kiểm tra consent lần cuối.
+
+Trang này cũng có báo cáo hiệu quả theo khoảng ngày và tour. Báo cáo tính thư đã gửi theo `sentAt`; trạng thái đang chờ, đang gửi và thất bại theo `updatedAt` của trạng thái hiện tại. Review chỉ được ghép khi là review xác thực của đúng đơn/tour, được tạo sau thời điểm gửi và nằm trong kỳ báo cáo. Tỷ lệ bằng số review ghép được chia cho số thư đã gửi; kỳ không có thư đã gửi có tỷ lệ 0%. Ngày được hiểu theo múi giờ `Asia/Ho_Chi_Minh`, kỳ tối đa 366 ngày. Trạng thái đã gửi xác nhận dịch vụ email chấp nhận gửi, không xác nhận thư đã vào hộp thư hoặc được khách mở.

@@ -48,6 +48,7 @@
 - Worker kiểm tra lại tùy chọn nhận email trước khi gửi. Job giữ trạng thái, số lần thử và khóa lease để xử lý gửi lại an toàn.
 - Nhân viên có quyền `setting-manage` xem trạng thái thư mời theo đơn/tour. Chỉ job thất bại còn thỏa điều kiện đơn, tour, consent và chưa có review mới được xếp lại; thư vẫn được gửi bởi worker.
 - Khi xếp lại, hệ thống dùng email hiện tại của tài khoản, đặt lại số lần thử của chu kỳ gửi và ghi số lần/thời điểm/người xếp lại. Hai thao tác đồng thời chỉ tạo một lần xếp lại.
+- Báo cáo tại trang thư mời lọc theo ngày Việt Nam và tour. Thư đã gửi được tính theo `sentAt`; trạng thái đang chờ, đang gửi và thất bại được tính theo `updatedAt`. Chỉ review xác thực của đúng cặp đơn/tour tạo sau khi thư được gửi được tính vào tỷ lệ review trên thư đã gửi. Tối đa 366 ngày mỗi lần xem; trạng thái đã gửi không chứng minh thư đã đến hộp thư hoặc được mở.
 
 ## Lịch sử thanh toán và biên nhận
 

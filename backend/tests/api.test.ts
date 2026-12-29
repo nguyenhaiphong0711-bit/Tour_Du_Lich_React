@@ -569,6 +569,202 @@ test("Quản trị chỉ đọc đánh giá và lọc theo danh mục, tour, bà
   assert.ok([404, 405].includes(mutation.status));
 });
 
+test("Báo cáo thư mời tính theo ngày Việt Nam và chỉ ghép review sau lúc gửi", async t => {
+  const reportRole = await Role.create({
+    name: "Xem báo cáo thư mời",
+    permissions: ["setting-manage"]
+  });
+  const reportAdmin = await Account.create({
+    fullName: "Quản trị báo cáo thư mời",
+    email: "review-report-admin@example.com",
+    password: await bcrypt.hash("Password@123", 10),
+    status: "active",
+    role: reportRole.id
+  });
+  const login = await request(app).post("/api/v1/admin/account/login")
+    .send({ email: reportAdmin.email, password: "Password@123", rememberPassword: false })
+    .expect(200);
+  const reportCookie = (login.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const endpoint = "/api/v1/admin/review/invitations/report";
+
+  await request(app).get(endpoint).expect(401);
+  await request(app).get(endpoint).set("Cookie", cookie).expect(403);
+
+  const firstOrderId = new mongoose.Types.ObjectId();
+  const secondOrderId = new mongoose.Types.ObjectId();
+  const pendingOrderId = new mongoose.Types.ObjectId();
+  const sendingOrderId = new mongoose.Types.ObjectId();
+  const failedOrderId = new mongoose.Types.ObjectId();
+  const otherTourOrderId = new mongoose.Types.ObjectId();
+  const originalTour = await Tour.findById(tourId);
+  assert.ok(originalTour);
+  const otherTour = await Tour.create({
+    name: "Tour báo cáo khác",
+    category: originalTour.category,
+    status: "active",
+    locations: [cityId],
+    departureDate: new Date("2020-02-10T00:00:00.000Z"),
+    priceAdult: 1000000,
+    priceNewAdult: 900000,
+    stockAdult: 2
+  });
+  t.after(async () => {
+    await Mail.deleteMany({
+      key: {
+        $in: [
+          ...[firstOrderId, secondOrderId, pendingOrderId, sendingOrderId, failedOrderId]
+            .map(orderId => `review-followup:${orderId}:${tourId}`),
+          `review-followup:${otherTourOrderId}:${otherTour.id}`
+        ]
+      }
+    });
+    await Review.deleteMany({ verifiedOrderId: { $in: [firstOrderId, secondOrderId] } });
+    await Tour.deleteOne({ _id: otherTour.id });
+  });
+  await Review.create({
+    targetType: "tour",
+    targetId: tourId,
+    targetTitle: "Tour kiểm thử API",
+    authorName: "Khách đánh giá sau thư",
+    content: "Review tạo sau thời điểm gửi thư.",
+    rating: 5,
+    verifiedOrderId: firstOrderId,
+    createdAt: new Date("2020-01-02T00:00:00.000Z"),
+    updatedAt: new Date("2020-01-02T00:00:00.000Z")
+  });
+  await Review.create({
+    targetType: "tour",
+    targetId: tourId,
+    targetTitle: "Tour kiểm thử API",
+    authorName: "Khách đánh giá trước thư",
+    content: "Review tạo trước thời điểm gửi thư.",
+    rating: 4,
+    verifiedOrderId: secondOrderId,
+    createdAt: new Date("2020-01-31T10:00:00.000Z"),
+    updatedAt: new Date("2020-01-31T10:00:00.000Z")
+  });
+  await Mail.create([
+    {
+      key: `review-followup:${firstOrderId}:${tourId}`,
+      email: "report-first@example.com",
+      subject: "Thư đã gửi đầu kỳ",
+      content: "Nội dung",
+      status: "sent",
+      sentAt: new Date("2019-12-31T17:00:00.000Z"),
+      createdAt: new Date("2019-12-31T17:00:00.000Z"),
+      updatedAt: new Date("2019-12-31T17:00:00.000Z")
+    },
+    {
+      key: `review-followup:${secondOrderId}:${tourId}`,
+      email: "report-second@example.com",
+      subject: "Thư đã gửi cuối kỳ",
+      content: "Nội dung",
+      status: "sent",
+      sentAt: new Date("2020-01-31T16:59:59.999Z"),
+      createdAt: new Date("2020-01-31T16:59:59.999Z"),
+      updatedAt: new Date("2020-01-31T16:59:59.999Z")
+    },
+    {
+      key: `review-followup:${pendingOrderId}:${tourId}`,
+      email: "report-pending@example.com",
+      subject: "Thư đang chờ",
+      content: "Nội dung",
+      status: "pending",
+      createdAt: new Date("2020-01-15T00:00:00.000Z"),
+      updatedAt: new Date("2020-01-15T00:00:00.000Z")
+    },
+    {
+      key: `review-followup:${sendingOrderId}:${tourId}`,
+      email: "report-sending@example.com",
+      subject: "Thư đang gửi",
+      content: "Nội dung",
+      status: "sending",
+      createdAt: new Date("2020-01-16T00:00:00.000Z"),
+      updatedAt: new Date("2020-01-16T00:00:00.000Z")
+    },
+    {
+      key: `review-followup:${failedOrderId}:${tourId}`,
+      email: "report-failed@example.com",
+      subject: "Thư thất bại",
+      content: "Nội dung",
+      status: "failed",
+      createdAt: new Date("2020-01-17T00:00:00.000Z"),
+      updatedAt: new Date("2020-01-17T00:00:00.000Z")
+    },
+    {
+      key: `review-followup:${otherTourOrderId}:${otherTour.id}`,
+      email: "report-other-tour@example.com",
+      subject: "Thư của tour khác",
+      content: "Nội dung",
+      status: "sent",
+      sentAt: new Date("2020-01-20T00:00:00.000Z"),
+      createdAt: new Date("2020-01-20T00:00:00.000Z"),
+      updatedAt: new Date("2020-01-20T00:00:00.000Z")
+    }
+  ]);
+
+  const reportResponse = await request(app)
+    .get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2020-01-31", tourId })
+    .set("Cookie", reportCookie)
+    .expect(200);
+  const report = reportResponse.body.data;
+  assert.equal(report.period.timeZone, "Asia/Ho_Chi_Minh");
+  assert.deepEqual(report.summary, {
+    pending: 1,
+    sending: 1,
+    sent: 2,
+    failed: 1,
+    reviews: 1,
+    conversionRate: 50
+  });
+  assert.equal(report.byTour.length, 1);
+  assert.equal(report.byTour[0].tourId, tourId);
+  assert.equal(report.byTour[0].reviews, 1);
+  assert.ok(report.tours.some((tour: { id: string }) => tour.id === tourId));
+  const uppercaseTourReport = await request(app).get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2020-01-31", tourId: tourId.toUpperCase() })
+    .set("Cookie", reportCookie)
+    .expect(200);
+  assert.equal(uppercaseTourReport.body.data.summary.sent, 2);
+
+  const allToursReport = await request(app).get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2020-01-31" })
+    .set("Cookie", reportCookie)
+    .expect(200);
+  assert.equal(allToursReport.body.data.summary.sent, 3);
+  assert.equal(allToursReport.body.data.byTour.length, 2);
+  const otherTourReport = await request(app).get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2020-01-31", tourId: otherTour.id })
+    .set("Cookie", reportCookie)
+    .expect(200);
+  assert.equal(otherTourReport.body.data.summary.sent, 1);
+  assert.equal(otherTourReport.body.data.summary.reviews, 0);
+  assert.equal(otherTourReport.body.data.byTour[0].tourId, otherTour.id);
+
+  await request(app).get(endpoint)
+    .query({ startDate: "2020-02-01", endDate: "2020-01-31" })
+    .set("Cookie", reportCookie)
+    .expect(400);
+  await request(app).get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2021-01-02" })
+    .set("Cookie", reportCookie)
+    .expect(400);
+  await request(app).get(endpoint)
+    .query({ startDate: "2020-01-01", endDate: "2020-01-31", tourId: "invalid" })
+    .set("Cookie", reportCookie)
+    .expect(400);
+
+  const emptyReport = await request(app).get(endpoint)
+    .query({ startDate: "2021-01-01", endDate: "2021-01-31", tourId })
+    .set("Cookie", reportCookie)
+    .expect(200);
+  assert.equal(emptyReport.body.data.summary.sent, 0);
+  assert.equal(emptyReport.body.data.summary.conversionRate, 0);
+  assert.equal(emptyReport.body.data.byTour[0].conversionRate, 0);
+
+});
+
 test("Quản trị theo dõi và chỉ xếp lại thư mời đánh giá còn đủ điều kiện", async () => {
   const eligibleCustomer = await Customer.create({
     email: "invite-eligible@example.com",
