@@ -158,7 +158,7 @@ export default function VerifiedTourReviews({ slug }: { slug: string }) {
     }
   };
 
-  const returnTo = encodeURIComponent(`/tour/${slug}`);
+  const returnTo = encodeURIComponent(`/tour/${slug}#verified-reviews-title`);
 
   return (
     <section

@@ -41,6 +41,12 @@
 - Thông báo chỉ hiển thị cho chủ tài khoản. Hệ thống kiểm tra hạn thanh toán
   theo chu kỳ một phút khi backend hoạt động.
 
+## Mời đánh giá sau chuyến đi
+
+- Chỉ gửi thư mời nếu khách bật nhận email, đơn gắn với tài khoản khách, chưa bị xóa, đã hoàn thành và thanh toán đủ.
+- Mỗi cặp đơn/tour có tối đa một thư mời. Email nêu tour cụ thể và dẫn thẳng tới trang tour, mục đánh giá xác thực.
+- Worker kiểm tra lại tùy chọn nhận email trước khi gửi. Job giữ trạng thái, số lần thử và khóa lease để xử lý gửi lại an toàn.
+
 ## Lịch sử thanh toán và biên nhận
 
 - Khách đã đăng nhập chỉ xem được giao dịch của đơn gắn với tài khoản đó; API không nhận mã đơn do khách truyền để truy vấn lịch sử.

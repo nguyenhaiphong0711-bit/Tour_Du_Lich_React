@@ -11,3 +11,5 @@ Trang `/admin/review/list` dành cho nhóm có quyền `setting-manage`. Quản 
 API cộng đồng nằm tại `/api/v1/reviews/:type/:slug`, với type là `tour` hoặc `article`. Gửi bằng POST. PATCH và DELETE tại `/api/v1/reviews/item/:id` yêu cầu cookie của người gửi. Danh sách chỉ cho phép phản hồi của tour và bài viết đang hiển thị.
 
 API xác thực nằm dưới `/api/v1/customer/reviews`. GET `/:slug/eligibility` liệt kê đơn đủ điều kiện của tài khoản đã đăng nhập; POST `/:slug` tạo review bằng `orderId`; PATCH và DELETE `/:id` chỉ cho chủ review xác thực.
+
+Sau khi đơn được đánh dấu hoàn thành và đã thanh toán đủ, worker gửi email mời đánh giá nếu khách đã đồng ý nhận thư. Mỗi tour trong đơn có một lời mời riêng dẫn tới trang tour tương ứng. Worker kiểm tra lại lựa chọn nhận thư ngay trước khi gửi.

@@ -2,6 +2,7 @@ export {};
 const { Audit, Mail } = require("../models/operations.model");
 const mail = require("./mail.helper");
 const Order = require("../models/order.model");
+const Tour = require("../models/tour.model");
 const escape = value => String(value || "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
@@ -128,24 +129,55 @@ module.exports.processMail = async () => {
       deleted: false, status: "done", paymentStatus: "paid",
       customerId: { $in: Array.from(byId.keys()) }
     } },
-    { $addFields: { followupKey: { $concat: ["review-followup:", { $toString: "$_id" }] } } },
+    { $addFields: { legacyFollowupKey: { $concat: ["review-followup:", { $toString: "$_id" }] } } },
     { $lookup: {
-      from: Mail.collection.name, localField: "followupKey", foreignField: "key", as: "existing"
+      from: Mail.collection.name, localField: "legacyFollowupKey", foreignField: "key", as: "legacyFollowup"
     } },
-    { $match: { existing: { $size: 0 } } },
+    { $match: { legacyFollowup: { $size: 0 } } },
     { $sort: { updatedAt: -1 } },
     { $limit: 200 }
   ]);
+  const tourIds = [...new Set(completed.flatMap(order => (order.items || [])
+    .map(item => String(item.tourId || ""))
+    .filter(id => /^[a-f0-9]{24}$/i.test(id))))];
+  const visibleFilter = await require("./tour.helper").visibleFilter();
+  const visibleTours = tourIds.length ? await Tour.find({
+    ...visibleFilter,
+    _id: { $in: tourIds }
+  }).select("name slug") : [];
+  const tourById = new Map<string, any>(visibleTours.map(tour => [String(tour.id), tour]));
+  const frontendBase = String(
+    process.env.FRONTEND_URL || process.env.SITE_URL || "https://tourdulichreact-zeta.vercel.app"
+  ).replace(/\/+$/, "");
   for(const order of completed) {
     const customer = byId.get(order.customerId);
     if(!customer) continue;
-    await Mail.updateOne({ key: "review-followup:" + String(order._id) }, {
-      $setOnInsert: {
-        email: customer.email,
-        subject: "Mời đánh giá chuyến đi · " + order.code,
-        content: "<p>Cảm ơn bạn đã đồng hành. Bạn có thể đánh giá tour trên trang chi tiết tour đã đặt.</p>"
+    const orderTourIds = [...new Set<string>((order.items || [])
+      .map(item => String(item.tourId || ""))
+      .filter(id => tourById.has(id)))];
+    for(const tourId of orderTourIds) {
+      const tour = tourById.get(tourId);
+      if(!tour?.slug) continue;
+      const key = "review-followup:" + String(order._id) + ":" + tourId;
+      const reviewUrl = new URL("/tour/" + encodeURIComponent(tour.slug), frontendBase + "/");
+      reviewUrl.hash = "verified-reviews-title";
+      const content = `<p>Xin chào ${escape(order.fullName || "Quý khách")},</p>` +
+        `<p>Cảm ơn bạn đã đồng hành cùng chúng tôi trong tour <strong>${escape(tour.name)}</strong> ` +
+        `thuộc đơn ${escape(order.code)}.</p>` +
+        `<p>Hãy <a href="${escape(reviewUrl.toString())}">đánh giá tour đã mua</a> ` +
+        "để chia sẻ trải nghiệm thực tế của bạn.</p>";
+      try {
+        await Mail.updateOne({ key }, {
+          $setOnInsert: {
+            email: customer.email,
+            subject: "Mời đánh giá " + String(tour.name || "tour").replace(/[\r\n]+/g, " ") + " · " + order.code,
+            content
+          }
+        }, { upsert: true });
+      } catch(error) {
+        if((error as { code?: number }).code !== 11000) throw error;
       }
-    }, { upsert: true });
+    }
   }
   for(let count = 0; count < 20; count++) {
     const job = await Mail.findOneAndUpdate({

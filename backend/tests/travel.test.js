@@ -443,11 +443,56 @@ test("Hợp đồng lưu dự thảo, chốt và tải PDF", async () => {
   assert.equal(pdf.body.subarray(0, 4).toString(), "%PDF");
 });
 
-test("Mời đánh giá cần đồng ý và chỉ gửi một lần cho đơn hoàn thành", async () => {
+test("Mời đánh giá gắn link theo từng tour, tôn trọng đồng ý và không gửi trùng", async () => {
   const first = await makeCustomer();
   const order = await makeOrder(first.customer);
+  const extraTour = await Tour.create({
+    name: "Tour Đà Nẵng",
+    category: tour.category,
+    status: "active",
+    locations: [city.id],
+    departureDate: new Date(Date.now() + 12 * 86400000),
+    stockAdult: 2,
+    priceAdult: 1000000,
+    priceNewAdult: 1000000
+  });
   await Order.updateOne({ _id: order.id }, {
-    $set: { status: "done", paymentStatus: "paid", paidAmount: order.total }
+    $set: {
+      status: "done",
+      paymentStatus: "paid",
+      paidAmount: order.total,
+      fullName: "<img src=x>"
+    },
+    $push: {
+      items: {
+        $each: [
+          {
+            tourId: extraTour.id,
+            locationFrom: city.id,
+            quantityAdult: 1,
+            quantityChildren: 0,
+            quantityBaby: 0,
+            departureDate: extraTour.departureDate,
+            name: extraTour.name,
+            slug: extraTour.slug
+          },
+          {
+            tourId: tour.id,
+            locationFrom: city.id,
+            quantityAdult: 1,
+            quantityChildren: 0,
+            quantityBaby: 0,
+            departureDate: tour.departureDate,
+            name: tour.name,
+            slug: tour.slug
+          }
+        ]
+      }
+    }
+  });
+  const legacyOrder = await makeOrder(first.customer);
+  await Order.updateOne({ _id: legacyOrder.id }, {
+    $set: { status: "done", paymentStatus: "paid", paidAmount: legacyOrder.total }
   });
   const operations = require("../helpers/operations.helper");
   const mail = require("../helpers/mail.helper");
@@ -455,23 +500,54 @@ test("Mời đánh giá cần đồng ý và chỉ gửi một lần cho đơn h
   const original = mail.sendMail;
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_PASS;
+  const frontend = process.env.FRONTEND_URL;
   const sent = [];
   process.env.GMAIL_USER = "test@example.com";
   process.env.GMAIL_PASS = "test";
+  process.env.FRONTEND_URL = "https://tours.example.test";
   mail.sendMail = async (...args) => { sent.push(args); };
   try {
     await operations.processMail();
-    assert.equal(await Mail.countDocuments({ key: "review-followup:" + order.id }), 0);
+    const orderPrefix = "review-followup:" + order.id + ":";
+    assert.equal(await Mail.countDocuments({ key: { $regex: "^" + orderPrefix } }), 0);
     await request(app).patch("/api/v1/customer/review-preference").set("Cookie", first.cookie)
       .send({ enabled: true }).expect(200);
+    await Mail.create({
+      key: "review-followup:" + legacyOrder.id,
+      email: first.customer.email,
+      subject: "Thư mời đã gửi trước đây",
+      content: "Nội dung thư mời cũ",
+      status: "sent"
+    });
+    await Promise.all([operations.processMail(), operations.processMail()]);
     await operations.processMail();
+    const invitations = sent.filter(args => String(args[1]).includes("Mời đánh giá"));
+    assert.equal(await Mail.countDocuments({ key: { $regex: "^" + orderPrefix } }), 2);
+    assert.equal(await Mail.countDocuments({ key: "review-followup:" + legacyOrder.id + ":" + tour.id }), 0);
+    assert.equal(invitations.length, 2);
+    assert.ok(invitations.some(args => String(args[1]).includes(tour.name) &&
+      String(args[2]).includes(`https://tours.example.test/tour/${tour.slug}#verified-reviews-title`)));
+    assert.ok(invitations.some(args => String(args[1]).includes(extraTour.name) &&
+      String(args[2]).includes(`https://tours.example.test/tour/${extraTour.slug}#verified-reviews-title`)));
+    assert.ok(invitations.every(args => String(args[2]).includes("&lt;img src=x&gt;")));
+
+    await request(app).patch("/api/v1/customer/review-preference").set("Cookie", first.cookie)
+      .send({ enabled: false }).expect(200);
+    const queuedAfterOptOut = await Mail.create({
+      key: "review-followup:queued-after-opt-out",
+      email: first.customer.email,
+      subject: "Mời đánh giá tour",
+      content: "Không được gửi sau khi khách tắt nhận thư.",
+      nextAt: new Date(Date.now() - 1000)
+    });
     await operations.processMail();
-    assert.equal(await Mail.countDocuments({ key: "review-followup:" + order.id }), 1);
-    assert.equal(sent.filter(args => String(args[1]).includes("Mời đánh giá")).length, 1);
+    assert.equal((await Mail.findById(queuedAfterOptOut.id)).status, "failed");
+    assert.equal(sent.filter(args => String(args[1]).includes("Mời đánh giá")).length, 2);
   } finally {
     mail.sendMail = original;
     if(user === undefined) delete process.env.GMAIL_USER; else process.env.GMAIL_USER = user;
     if(pass === undefined) delete process.env.GMAIL_PASS; else process.env.GMAIL_PASS = pass;
+    if(frontend === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = frontend;
   }
 });
 
