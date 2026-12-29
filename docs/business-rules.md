@@ -123,3 +123,18 @@
 - Không cho đổi nhóm quyền khiến đội trưởng mất quyền quản lý đội hoặc thành viên mất quyền xem lịch khi tài khoản vẫn thuộc đội hoạt động. Quản lý cần điều chuyển tài khoản khỏi đội trước khi thu hồi quyền lịch.
 - Khi tài khoản không hoạt động hoặc đã xóa mềm, hệ thống không cho đăng nhập và không cho tạo phân công mới cho tài khoản đó. Lịch phân công cũ được giữ để đối soát; quản lý vẫn tra cứu lịch sử.
 - Quyền được đọc từ nhóm quyền ở mỗi yêu cầu. Sau khi tài khoản hoặc nhóm quyền được cập nhật hợp lệ, phạm vi quyền mới có hiệu lực ở yêu cầu tiếp theo.
+
+## Điều hành theo lịch khởi hành
+
+- Bản ghi điều hành gắn một-một với lịch khởi hành; thông tin vận hành không thay đổi giá, tồn chỗ hoặc trạng thái mở bán của lịch.
+- Trạng thái chỉ chuyển lần lượt: đã lên lịch → đang chuẩn bị → sẵn sàng → đang thực hiện → hoàn thành → chốt chuyến. API từ chối bỏ qua bước hoặc quay lui.
+- Xác nhận sẵn sàng yêu cầu hoàn tất cả sáu mục checklist: nhà cung cấp, xe/điểm đón, hướng dẫn viên, danh sách khách, vé/chứng từ và thông báo lịch trình. Checklist khóa khi chuyến bắt đầu.
+- Sự cố lưu mức độ, người phụ trách, trạng thái và kết quả xử lý. Không thể chốt chuyến khi còn sự cố mở; mọi sự cố cần có kết quả xử lý trước khi đóng.
+- Mỗi thay đổi lịch trình lưu nội dung, lý do, người cập nhật và thời điểm. Hệ thống tạo thông báo trong tài khoản cho khách có đơn không bị hủy gắn với đúng lịch khởi hành.
+- Chốt chuyến yêu cầu trạng thái hoàn thành, không còn sự cố mở và có tổng kết tối thiểu 10 ký tự. Lịch sử thao tác được ghi vào audit vận hành.
+
+## Ghi nhận thu tiền từ quản trị
+
+- Chỉ đơn thanh toán trực tiếp chưa thanh toán đủ mới được xác nhận thu tiền tại trang quản trị. Đơn đặt cọc tiếp tục ghi nhận từng khoản tại quy trình yêu cầu/báo giá; giao dịch cổng trực tuyến chỉ được cập nhật từ callback đã xác minh.
+- Xác nhận thu tiền tạo một giao dịch `manual` có mã tham chiếu duy nhất và số tiền bằng đúng phần còn phải thu. Tạo giao dịch, cập nhật số đã thu, trạng thái đơn, voucher/điểm và audit dùng chung một transaction.
+- Gửi lại cập nhật của đơn đã thanh toán không tạo thêm giao dịch. Không cho hạ trạng thái đã thanh toán; hoàn tiền đi qua luồng hoàn tiền và đối soát riêng.

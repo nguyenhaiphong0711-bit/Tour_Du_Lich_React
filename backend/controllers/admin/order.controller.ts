@@ -17,6 +17,8 @@ const {
   statusList
 } = require("../../config/variable.config");
 const moment = require("moment");
+const crypto = require("crypto");
+const Payment = require("../../models/payment.model");
 
 module.exports.list = async (req: TourRequest, res: TourResponse, phoneOnly = false) => {
   const find: Record<string, any> = {
@@ -224,11 +226,31 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       if(newlyPaid && order.paymentPlan === "deposit") {
         throw new Error("Ghi nhận từng khoản cọc tại trang yêu cầu và báo giá.");
       }
+      const orderChanges = { ...data };
       if(newlyPaid) {
-        order.paidAmount = order.total;
-        order.paidAt = new Date();
+        const amount = order.total - (order.paidAmount || 0);
+        const reference = `MANUAL-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
+        await Payment.create([{
+          reference,
+          orderId: order.id,
+          provider: "manual",
+          amount,
+          status: "pending"
+        }], { session });
+        const settled = await require("../../helpers/payment.helper").settleInSession(
+          session,
+          "manual",
+          reference,
+          amount,
+          true,
+          `admin:${req.account.id}`
+        );
+        if(settled.code !== "00") {
+          throw new Error("Không thể ghi nhận giao dịch thanh toán.");
+        }
+        delete orderChanges.paymentStatus;
       }
-      Object.assign(order, data, {
+      Object.assign(order, orderChanges, {
         updatedBy: req.account.id
       });
       await order.save({ session });
@@ -245,7 +267,6 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       if(data.status === "cancel") {
         await operations.notify(order, "cancelled", session);
       } else if(newlyPaid) {
-        await operations.notify(order, "paid", session);
         return order;
       }
     });

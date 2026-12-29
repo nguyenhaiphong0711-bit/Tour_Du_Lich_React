@@ -12,7 +12,12 @@ const groups = [
     items: [
       ["dashboard", "Tổng quan", "dashboard-view", "grid"],
       ["business/list", "Đối tác và tài chính", "business-manage", "wallet"],
-      ["reconciliation/list", "Đối soát thanh toán", "finance-reconcile", "wallet"],
+      [
+        "reconciliation/list",
+        "Đối soát thanh toán",
+        "finance-reconcile",
+        "wallet"
+      ],
       ["schedule/list", "Lịch điều hành theo tháng", "calendar-view", "map"],
       [
         "business/loyalty",
@@ -24,6 +29,12 @@ const groups = [
       ["travel/list", "Yêu cầu và báo giá", "operations-manage", "orders"],
       ["guide/list", "Đoàn hướng dẫn viên", "guide-serve", "ticket"],
       ["departure/list", "Lịch khởi hành", "tour-edit", "map"],
+      [
+        "departure-operations/list",
+        "Điều hành chuyến đi",
+        "operations-manage",
+        "map"
+      ],
       ["tour/list", "Quản lý tour", "tour-view", "map"],
       ["category/list", "Danh mục tour", "category-view", "layers"],
       ["phone-order/list", "Đặt tour tổng đài", "phone-order-manage", "orders"],

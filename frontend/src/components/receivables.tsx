@@ -259,7 +259,10 @@ export default function Receivables() {
         </p>
       )}
       {notice && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {notice}
         </p>
       )}

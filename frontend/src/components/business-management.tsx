@@ -346,7 +346,8 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "bao-cao-doanh-thu-chi-phi-" + from + "-den-" + to + ".xlsx";
+      link.download =
+        "bao-cao-doanh-thu-chi-phi-" + from + "-den-" + to + ".xlsx";
       document.body.appendChild(link);
       link.click();
       link.remove();

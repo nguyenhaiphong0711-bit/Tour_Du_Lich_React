@@ -15,6 +15,7 @@ import OperationsCalendar from "./operations-calendar";
 import LoyaltyAdmin from "./loyalty-admin";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
+import DepartureOperations from "./departure-operations";
 import Icon from "./icon";
 import AdminForm from "./admin-form";
 import AuthForm from "./auth-form";
@@ -147,6 +148,10 @@ export default function AdminPage({ path }: { path: string }) {
     "departure/list": [
       "Lịch khởi hành",
       "Quản lý ngày đi, giá và số chỗ cho từng lịch."
+    ],
+    "departure-operations/list": [
+      "Điều hành chuyến đi",
+      "Chuẩn bị, theo dõi sự cố, cập nhật lịch trình và chốt từng chuyến."
     ],
     "phone-order/list": [
       "Đặt tour tổng đài",
@@ -328,7 +333,11 @@ export default function AdminPage({ path }: { path: string }) {
                     className="btn btn-outline"
                     type="button"
                     onClick={() =>
-                      void mutate("/admin/setting/role/accountant-template", {}, "POST")
+                      void mutate(
+                        "/admin/setting/role/accountant-template",
+                        {},
+                        "POST"
+                      )
                     }
                   >
                     Tạo nhóm quyền Kế toán
@@ -406,7 +415,10 @@ export default function AdminPage({ path }: { path: string }) {
             )}
             {path === "reconciliation/list" && (
               <PaymentReconciliation
-                canViewOrders={permissions.includes("order-view") || permissions.includes("setting-manage")}
+                canViewOrders={
+                  permissions.includes("order-view") ||
+                  permissions.includes("setting-manage")
+                }
               />
             )}
             {path === "operations/list" && (
@@ -427,6 +439,7 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
+            {path === "departure-operations/list" && <DepartureOperations />}
             {path === "travel/list" && <TravelAdmin />}
             {path === "guide/list" && <GuidePortal />}
             {path === "chat/list" && <ChatAdmin initial={data.conversations} />}

@@ -553,7 +553,11 @@ export default function TravelCenter({
             <div className="customer-receipt-actions">
               <a
                 className="customer-payment-receipt-button"
-                href={"/api/v1/customer/payments/" + receiptPayment.id + "/receipt.pdf"}
+                href={
+                  "/api/v1/customer/payments/" +
+                  receiptPayment.id +
+                  "/receipt.pdf"
+                }
               >
                 Tải biên nhận PDF
               </a>

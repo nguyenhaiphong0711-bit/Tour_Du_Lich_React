@@ -185,6 +185,55 @@ test("Không chọn lịch hoặc vượt chỗ không tạo đơn", async () =>
   assert.equal((await placeOrder(body)).status, 400);
   assert.equal(await Order.countDocuments(), 0);
 });
+test("Xác nhận thu tiền thủ công tạo giao dịch đã thanh toán để đối soát", async () => {
+  await placeOrder(payload({ paymentMethod: "money" }));
+  const order = await Order.findOne();
+  const body = {
+    fullName: order.fullName,
+    phone: order.phone,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: "paid",
+    status: order.status
+  };
+  assert.equal((await admin("patch", "order/edit/" + order.id).send(body)).status, 200);
+  const saved = await Order.findById(order.id);
+  const transaction = await Payment.findOne({ orderId: order.id, provider: "manual" });
+  assert.equal(saved.paymentStatus, "paid");
+  assert.equal(saved.paidAmount, saved.total);
+  assert.equal(transaction.status, "paid");
+  assert.equal(transaction.amount, saved.total);
+  assert.match(transaction.reference, /^MANUAL-/);
+  assert.equal((await admin("patch", "order/edit/" + order.id).send(body)).status, 200);
+  assert.equal(await Payment.countDocuments({ orderId: order.id, provider: "manual" }), 1);
+});
+test("Điều hành chuyến yêu cầu đủ checklist và xử lý sự cố trước khi chốt", async () => {
+  await admin("post", "departure/create").send(departure());
+  const row = await Departure.findOne();
+  const base = `departure-operations/${row.id}`;
+  assert.equal((await admin("patch", base + "/status").send({ status: "ready" })).status, 400);
+  assert.equal((await admin("patch", base + "/status").send({ status: "preparing" })).status, 200);
+  for(const key of ["supplier", "transport", "guide", "passengers", "documents", "customer"]) {
+    assert.equal((await admin("patch", base + "/checklist").send({ key, done: true })).status, 200);
+  }
+  assert.equal((await admin("patch", base + "/status").send({ status: "ready" })).status, 200);
+  assert.equal((await admin("patch", base + "/status").send({ status: "in-progress" })).status, 200);
+  const orderBody = payload();
+  orderBody.items[0].departureId = row.id;
+  await placeOrder(orderBody);
+  assert.equal((await admin("post", base + "/itinerary-changes").send({
+    summary: "Điểm tập trung chuyển sang sảnh B",
+    reason: "Sảnh A đang sửa chữa."
+  })).status, 200);
+  const CustomerNotice = require("../models/customer-notice.model");
+  assert.equal(await CustomerNotice.countDocuments({ title: "Cập nhật lịch trình tour" }), 1);
+  const created = await admin("post", base + "/incidents").send({ title: "Xe đến muộn", priority: "high" });
+  assert.equal(created.status, 200);
+  assert.equal((await admin("patch", base + "/status").send({ status: "completed" })).status, 200);
+  assert.equal((await admin("patch", base + "/status").send({ status: "closed", closeSummary: "Đoàn hoàn thành an toàn." })).status, 400);
+  const incidentId = created.body.data.incidents[0]._id;
+  assert.equal((await admin("patch", base + "/incidents/" + incidentId).send({ resolution: "Đổi xe dự phòng và đón đủ khách." })).status, 200);
+  assert.equal((await admin("patch", base + "/status").send({ status: "closed", closeSummary: "Đoàn hoàn thành an toàn." })).status, 200);
+});
 test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   const body = { phone: "0901234567", name: "Lan", preferences: "", notes: "", followUpAt: null, followUpStatus: "pending" };
   assert.equal((await admin("put", "operations/customer").send(body)).status, 400);

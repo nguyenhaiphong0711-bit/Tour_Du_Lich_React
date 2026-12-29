@@ -49,92 +49,101 @@ module.exports.verifyVNPay = (query) => {
   }
 };
 
-module.exports.settle = async (provider, reference, amount, success, transaction) => mongoose
-  .connection.transaction(async session => {
-    const payment = await Payment.findOne({
-        reference,
-        provider
-      })
-      .session(session);
-    if(!payment) {
-      return {
-        code: "01",
-        message: "Không tìm thấy giao dịch"
-      };
-    }
-    const order = await Order.findById(payment.orderId)
-      .session(session);
-    if(!order || order.deleted) {
-      return {
-        code: "01",
-        message: "Không tìm thấy đơn hàng"
-      };
-    }
-    if(!Number.isSafeInteger(amount) || amount !== payment.amount || amount <= 0) {
-      return {
-        code: "04",
-        message: "Số tiền không hợp lệ"
-      };
-    }
-    if(payment.status === "paid") {
-      return {
-        code: "02",
-        message: "Đã ghi nhận giao dịch",
-        order
-      };
-    }
-    payment.providerTransaction = String(transaction || "");
-    if(success) {
-      payment.status = "paid";
-      payment.paidAt = new Date();
-      const alreadyPaid = order.paymentStatus === "paid" ? order.total : (order.paidAmount || 0);
-      const late = order.reservationExpiresAt && order.reservationExpiresAt <= new Date() && !alreadyPaid;
-      if(late && order.status === "initial") {
-        await bookingHelper.release(order, session);
-        order.status = "cancel";
-      }
-      if(order.status === "cancel" || order.stockReleased || amount > order.total - alreadyPaid) {
-        order.paymentReview = true;
-        order.paymentReviewResolvedAt = undefined;
-        order.paymentReviewResolvedBy = undefined;
-        order.paymentReviewResolution = undefined;
-        order.paymentReviewNote = "";
-      }
-      if(amount <= order.total - alreadyPaid) {
-        order.paidAmount = alreadyPaid + amount;
-        if(order.paidAmount >= order.total) {
-          order.paymentStatus = "paid";
-          order.paidAt = order.paidAt || payment.paidAt;
-        }
-        order.paidAttempt = order.paidAttempt || payment.reference;
-      }
-      await order.save({ session });
-      const loyalty = require("./loyalty.helper");
-      const couponHelper = require("./coupon.helper");
-      if(order.status === "cancel") {
-        await loyalty.release(order.id, session);
-        await couponHelper.release(order, session);
-      } else if(order.paymentStatus === "paid") {
-        await loyalty.commit(order.id, session);
-        await couponHelper.commit(order, session);
-      }
-      const operations = require("./operations.helper");
-      await operations.audit("payment.settled", provider, order.id, payment.reference, session);
-      if(order.status !== "cancel" && order.paymentStatus === "paid") {
-        await operations.notify(order, "paid", session);
-      } else if(order.status !== "cancel") {
-        await require("./travel-notice.helper").create(order.customerId, order.id + ":" + payment.reference,
-          "Đã nhận tiền cọc", "Đơn " + order.code + " · Đã thu " + order.paidAmount.toLocaleString("vi-VN") + " đồng.", session);
-      }
-    } else {
-      payment.status = "failed";
-    }
-    await payment.save({
-      session
-    });
+module.exports.settleInSession = async (session, provider, reference, amount, success, transaction) => {
+  const payment = await Payment.findOne({
+      reference,
+      provider
+    })
+    .session(session);
+  if(!payment) {
     return {
-      code: "00",
-      message: "Đã xử lý",
+      code: "01",
+      message: "Không tìm thấy giao dịch"
+    };
+  }
+  const order = await Order.findById(payment.orderId)
+    .session(session);
+  if(!order || order.deleted) {
+    return {
+      code: "01",
+      message: "Không tìm thấy đơn hàng"
+    };
+  }
+  if(!Number.isSafeInteger(amount) || amount !== payment.amount || amount <= 0) {
+    return {
+      code: "04",
+      message: "Số tiền không hợp lệ"
+    };
+  }
+  if(payment.status === "paid") {
+    return {
+      code: "02",
+      message: "Đã ghi nhận giao dịch",
       order
     };
+  }
+  payment.providerTransaction = String(transaction || "");
+  if(success) {
+    payment.status = "paid";
+    payment.paidAt = new Date();
+    const alreadyPaid = order.paymentStatus === "paid" ? order.total : (order.paidAmount || 0);
+    const late = order.reservationExpiresAt && order.reservationExpiresAt <= new Date() && !alreadyPaid;
+    if(late && order.status === "initial") {
+      await bookingHelper.release(order, session);
+      order.status = "cancel";
+    }
+    if(order.status === "cancel" || order.stockReleased || amount > order.total - alreadyPaid) {
+      order.paymentReview = true;
+      order.paymentReviewResolvedAt = undefined;
+      order.paymentReviewResolvedBy = undefined;
+      order.paymentReviewResolution = undefined;
+      order.paymentReviewNote = "";
+    }
+    if(amount <= order.total - alreadyPaid) {
+      order.paidAmount = alreadyPaid + amount;
+      if(order.paidAmount >= order.total) {
+        order.paymentStatus = "paid";
+        order.paidAt = order.paidAt || payment.paidAt;
+      }
+      order.paidAttempt = order.paidAttempt || payment.reference;
+    }
+    await order.save({ session });
+    const loyalty = require("./loyalty.helper");
+    const couponHelper = require("./coupon.helper");
+    if(order.status === "cancel") {
+      await loyalty.release(order.id, session);
+      await couponHelper.release(order, session);
+    } else if(order.paymentStatus === "paid") {
+      await loyalty.commit(order.id, session);
+      await couponHelper.commit(order, session);
+    }
+    const operations = require("./operations.helper");
+    await operations.audit("payment.settled", provider, order.id, payment.reference, session);
+    if(order.status !== "cancel" && order.paymentStatus === "paid") {
+      await operations.notify(order, "paid", session);
+    } else if(order.status !== "cancel") {
+      await require("./travel-notice.helper").create(order.customerId, order.id + ":" + payment.reference,
+        "Đã nhận tiền cọc", "Đơn " + order.code + " · Đã thu " + order.paidAmount.toLocaleString("vi-VN") + " đồng.", session);
+    }
+  } else {
+    payment.status = "failed";
+  }
+  await payment.save({
+    session
   });
+  return {
+    code: "00",
+    message: "Đã xử lý",
+    order
+  };
+};
+
+module.exports.settle = async (provider, reference, amount, success, transaction) => mongoose
+  .connection.transaction(session => module.exports.settleInSession(
+    session,
+    provider,
+    reference,
+    amount,
+    success,
+    transaction
+  ));
