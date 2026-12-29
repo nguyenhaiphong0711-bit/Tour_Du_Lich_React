@@ -261,8 +261,12 @@ test("Điều hành chuyến yêu cầu đủ checklist và xử lý sự cố t
   assert.equal(preview.body.data.settlement.refunded, 100000);
   assert.equal(preview.body.data.settlement.actualExpenses, 350000);
   assert.equal(preview.body.data.settlement.profit, order.total - 450000);
-  assert.equal((await financeAdmin("post", "departure-settlement/" + row.id).send({ notes: "Đã đối chiếu chứng từ." })).status, 200);
-  assert.equal((await financeAdmin("post", "departure-settlement/" + row.id).send({})).status, 409);
+  const concurrentConfirmations = await Promise.all([
+    financeAdmin("post", "departure-settlement/" + row.id).send({ notes: "Đã đối chiếu chứng từ." }),
+    financeAdmin("post", "departure-settlement/" + row.id).send({})
+  ]);
+  assert.deepEqual(concurrentConfirmations.map(response => response.status).sort(), [200, 409]);
+  assert.equal(await Audit.countDocuments({ action: "departure.settlement.confirmed", entityId: row.id }), 1);
   const lockedExpense = await admin("patch", "business/expenses/" + expenseResponse.body.data.id).send({
     tourId: tour.id, departureId: row.id, partnerId: "", title: "Sửa sau quyết toán",
     planned: 400000, actual: 350000, incurredAt: new Date().toISOString(), notes: ""
@@ -276,6 +280,52 @@ test("Điều hành chuyến yêu cầu đủ checklist và xử lý sự cố t
   assert.equal(exported.status, 200);
   assert.match(exported.headers["content-type"], /spreadsheetml/);
   assert.equal(exported.body.subarray(0, 2).toString(), "PK");
+});
+
+test("Quyết toán phân bổ giảm giá và hoàn tiền đúng tỷ trọng giữa hai lịch", async () => {
+  await Coupon.create({ code: "SETTLEMENT10", percent: 10, expiresAt: new Date(Date.now() + 86400000), status: "active" });
+  const firstDate = new Date(Date.now() + 25 * 86400000).toISOString().slice(0, 10);
+  const secondDate = new Date(Date.now() + 26 * 86400000).toISOString().slice(0, 10);
+  await admin("post", "departure/create").send({ ...departure(), departureDate: firstDate, priceNewAdult: 1500000 }).expect(200);
+  await admin("post", "departure/create").send({ ...departure(), departureDate: secondDate, priceNewAdult: 500000 }).expect(200);
+  const [first, second] = await Departure.find({}).sort({ departureDate: 1 }).lean();
+  const orderBody = payload({
+    paymentMethod: "money",
+    couponCode: "SETTLEMENT10",
+    items: [
+      { tourId: tour.id, departureId: String(first._id), locationFrom: city.id, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 },
+      { tourId: tour.id, departureId: String(second._id), locationFrom: city.id, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }
+    ]
+  });
+  await placeOrder(orderBody).expect(200);
+  const order = await Order.findOne();
+  assert.equal(order.subTotal, 2000000);
+  assert.equal(order.discount, 200000);
+  await Order.updateOne({ _id: order.id }, { paymentStatus: "paid", paidAmount: order.total });
+  await Refund.create({ orderId: order.id, amount: 100000, reason: "Hoàn một phần", status: "completed" });
+  const DepartureOperations = require("../models/departure-operations.model");
+  await DepartureOperations.create([
+    { departureId: first._id, status: "closed" },
+    { departureId: second._id, status: "closed" }
+  ]);
+  const financeRole = await Role.create({ name: "Kế toán phân bổ kiểm thử", permissions: ["finance-reconcile"] });
+  const financeAccount = await Account.create({ fullName: "Kế toán", email: "finance-allocation@example.com", password: await bcrypt.hash("Finance123!", 4), status: "active", role: financeRole.id });
+  const financeAdmin = (method, path) => request(app)[method]("/api/v1/admin/" + path).set("Cookie", token(financeAccount));
+  const firstResult = await financeAdmin("get", "departure-settlement/" + first._id);
+  const secondResult = await financeAdmin("get", "departure-settlement/" + second._id);
+  assert.equal(firstResult.status, 200);
+  assert.equal(secondResult.status, 200);
+  const firstSettlement = firstResult.body.data.settlement;
+  const secondSettlement = secondResult.body.data.settlement;
+  assert.deepEqual(
+    [firstSettlement.grossRevenue, firstSettlement.allocatedDiscount, firstSettlement.refunded, firstSettlement.revenue],
+    [1500000, 150000, 75000, 1275000]
+  );
+  assert.deepEqual(
+    [secondSettlement.grossRevenue, secondSettlement.allocatedDiscount, secondSettlement.refunded, secondSettlement.revenue],
+    [500000, 50000, 25000, 425000]
+  );
+  assert.equal(firstSettlement.revenue + secondSettlement.revenue, order.total - 100000);
 });
 test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   const body = { phone: "0901234567", name: "Lan", preferences: "", notes: "", followUpAt: null, followUpStatus: "pending" };

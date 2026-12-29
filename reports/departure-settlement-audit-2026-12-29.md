@@ -53,4 +53,4 @@ Thêm API xem trước, xác nhận và xuất Excel trong controller; chỉ vai
 - `git diff --check`: qua.
 - `yarn test:frontend`: chưa chạy được trên máy này vì thiếu Chromium; cài Chromium thử lại nhưng CDN trả HTTP 403 và reset kết nối. Production build hoàn tất thành công.
 
-**Giới hạn ma trận:** kiểm thử tự động hiện xác nhận một dòng đơn gắn một chuyến và một khoản hoàn đã hoàn tất; chưa có fixture riêng cho một đơn có nhiều lịch cùng giảm giá cấp đơn hoặc giao dịch lỗi giữa transaction. Quy tắc phân bổ theo tỷ trọng đã được triển khai nhưng hai trường hợp đó cần bổ sung khi hoàn thiện bộ kiểm thử quyết toán.
+**Giới hạn ma trận ban đầu:** chưa có fixture cho đơn nhiều lịch và xác nhận đồng thời. Hai ca này đã được bổ sung trong `reports/departure-settlement-coverage-audit-2026-12-29.md`. Chưa giả lập lỗi transaction giữa chừng; ca đồng thời xác nhận kiểm tra được tính đơn nhất của snapshot và audit.
