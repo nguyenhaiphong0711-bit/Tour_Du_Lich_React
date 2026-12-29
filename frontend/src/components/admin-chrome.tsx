@@ -18,6 +18,12 @@ const groups = [
         "finance-reconcile",
         "wallet"
       ],
+      [
+        "departure-settlement/list",
+        "Quyết toán chuyến tour",
+        "finance-reconcile",
+        "wallet"
+      ],
       ["schedule/list", "Lịch điều hành theo tháng", "calendar-view", "map"],
       [
         "business/loyalty",

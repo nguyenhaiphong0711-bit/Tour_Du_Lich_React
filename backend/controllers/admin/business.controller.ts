@@ -8,6 +8,7 @@ const Expense = require("../../models/tour-expense.model");
 const Assignment = require("../../models/partner-assignment.model");
 const Tour = require("../../models/tour.model");
 const Departure = require("../../models/departure.model");
+const DepartureOperations = require("../../models/departure-operations.model");
 const Order = require("../../models/order.model");
 const LoyaltyPolicy = require("../../models/loyalty-policy.model");
 const Voucher = require("../../models/customer-voucher.model");
@@ -52,10 +53,25 @@ const validateExpense = async body => {
   if(value.departureId && !await Departure.exists({ _id: value.departureId, tourId: value.tourId })) {
     throw new Error("Lịch khởi hành không thuộc tour.");
   }
+  if(value.departureId && await DepartureOperations.exists({ departureId: value.departureId, "settlement.status": "confirmed" })) {
+    throw new Error("Chuyến đã quyết toán; không thể thêm hoặc sửa chi phí.");
+  }
   if(value.partnerId && !await Partner.exists({ _id: value.partnerId, deleted: false })) {
     throw new Error("Không tìm thấy đối tác.");
   }
   return value;
+};
+
+const touchExpenseRevisions = async (departureIds, session) => {
+  const ids = [...new Set(departureIds.filter(Boolean).map(String))];
+  for(const id of ids) {
+    const operation = await DepartureOperations.findOne({ departureId: id }).select("settlement.status").session(session);
+    if(operation?.settlement?.status === "confirmed") {
+      throw new Error("Chuyến đã quyết toán; không thể thêm, sửa hoặc xóa chi phí.");
+    }
+    const result = await Departure.updateOne({ _id: id }, { $inc: { expenseRevision: 1 } }, { session });
+    if(!result.matchedCount) throw new Error("Không tìm thấy lịch khởi hành.");
+  }
 };
 
 const assignmentSchema = Joi.object({
@@ -290,13 +306,20 @@ module.exports.deletePartnersById = defineHandler(async (req, res) => {
 });
 
 module.exports.postExpenses = defineHandler(async (req, res) => {
+  const session = await mongoose.startSession();
   try {
     const value = await validateExpense(req.body);
-    const expense = await Expense.create(value);
-    await operations.audit("expense.created", req.account.id, expense.id);
+    let expense;
+    await session.withTransaction(async () => {
+      await touchExpenseRevisions([value.departureId], session);
+      [expense] = await Expense.create([value], { session });
+      await operations.audit("expense.created", req.account.id, expense.id, "", session);
+    });
     ok(res, expense);
   } catch(error) {
     fail(res, error.message);
+  } finally {
+    await session.endSession();
   }
 });
 
@@ -304,16 +327,26 @@ module.exports.patchExpensesById = defineHandler(async (req, res) => {
   if(!validId(req.params.id)) {
     return fail(res, "ID không hợp lệ.");
   }
+  const session = await mongoose.startSession();
   try {
     const value = await validateExpense(req.body);
-    const expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, value, { new: true });
+    let expense;
+    await session.withTransaction(async () => {
+      const current = await Expense.findOne({ _id: req.params.id, deleted: false }).session(session);
+      if(!current) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
+      await touchExpenseRevisions([current.departureId, value.departureId], session);
+      expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, value, { new: true, session });
+      if(!expense) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
+      await operations.audit("expense.updated", req.account.id, expense.id, "", session);
+    });
     if(!expense) {
       return fail(res, "Không tìm thấy chi phí.", 404);
     }
-    await operations.audit("expense.updated", req.account.id, expense.id);
     ok(res, expense);
   } catch(error) {
-    fail(res, error.message);
+    fail(res, error.message, error.status || 400);
+  } finally {
+    await session.endSession();
   }
 });
 
@@ -321,12 +354,22 @@ module.exports.deleteExpensesById = defineHandler(async (req, res) => {
   if(!validId(req.params.id)) {
     return fail(res, "ID không hợp lệ.");
   }
-  const expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, { deleted: true }, { new: true });
-  if(!expense) {
-    return fail(res, "Không tìm thấy chi phí.", 404);
+  const session = await mongoose.startSession();
+  try {
+    let expense;
+    await session.withTransaction(async () => {
+      const current = await Expense.findOne({ _id: req.params.id, deleted: false }).session(session);
+      if(!current) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
+      await touchExpenseRevisions([current.departureId], session);
+      expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, { deleted: true }, { new: true, session });
+      await operations.audit("expense.deleted", req.account.id, expense.id, "", session);
+    });
+    ok(res);
+  } catch(error) {
+    fail(res, error.message, error.status || 400);
+  } finally {
+    await session.endSession();
   }
-  await operations.audit("expense.deleted", req.account.id, expense.id);
-  ok(res);
 });
 
 module.exports.postAssignments = defineHandler(async (req, res) => {

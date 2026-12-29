@@ -1,4 +1,3 @@
-
 ## Chat tư vấn
 
 - Khách gửi tin qua phiên riêng của trình duyệt. Khóa phiên được sinh ngẫu nhiên
@@ -42,7 +41,6 @@
 - Thông báo chỉ hiển thị cho chủ tài khoản. Hệ thống kiểm tra hạn thanh toán
   theo chu kỳ một phút khi backend hoạt động.
 
-
 ## Lịch sử thanh toán và biên nhận
 
 - Khách đã đăng nhập chỉ xem được giao dịch của đơn gắn với tài khoản đó; API không nhận mã đơn do khách truyền để truy vấn lịch sử.
@@ -50,22 +48,23 @@
 - Biên nhận chỉ được tạo từ giao dịch có trạng thái đã thanh toán và hiển thị mã đơn, mã giao dịch, hình thức, thời gian, số tiền lần thu và tổng đã thu. Biên nhận hệ thống không thay thế hóa đơn tài chính.
 - Nhân viên ghi nhận tiền mặt/chuyển khoản qua cùng hàm quyết toán thanh toán; đơn đặt cọc có thể thu nhiều lần, lần đầu tối thiểu 30%, còn đơn thanh toán đủ phải thu đúng toàn bộ số dư còn lại.
 
-
 ## Đối soát công nợ khách hàng
+
 - Chỉ tính đơn chưa bị xóa, chưa hủy và còn số dư phải thu; số dư bằng tổng đơn trừ tổng tiền đã thu, không thấp hơn 0.
 - Đơn quá hạn dựa trên hạn thanh toán đã qua; nhóm sắp đến hạn là hạn trong 7 ngày tiếp theo.
 - Lọc theo trạng thái thanh toán và tìm theo mã đơn, tên khách hoặc số điện thoại phải áp dụng nhất quán cho danh sách và tệp CSV.
 - Lịch sử giao dịch chỉ đọc từ các bản ghi thanh toán đã ghi nhận; màn hình đối soát không sửa/xóa giao dịch.
 - CSV giới hạn 10.000 dòng; nếu kết quả lớn hơn, API từ chối xuất và yêu cầu thu hẹp bộ lọc để tránh tải thiếu dữ liệu.
 
-
 ## Mã giảm giá chương trình
+
 - Mã giảm giá công khai do quản trị viên tạo có thể giới hạn tổng lượt áp dụng và số lượt cho mỗi tài khoản; giá trị 0 ở từng giới hạn nghĩa là không giới hạn.
 - Khi khách tạo đơn, hệ thống giữ một lượt tổng và một lượt của tài khoản trong cùng giao dịch với việc giữ chỗ tour. Lượt đang giữ và lượt đã sử dụng đều tính vào cả hai giới hạn để không cấp vượt số lượng khi khách đặt đồng thời.
 - Lượt chuyển thành đã dùng khi đơn thanh toán đủ. Đơn bị hủy hoặc hết hạn giữ chỗ trước khi thanh toán thì trả lại lượt tổng và lượt của tài khoản. Thanh toán cọc chưa chuyển lượt thành đã dùng.
 - Quản trị viên xem được lượt tổng đã dùng/đang giữ và cấu hình giới hạn theo từng tài khoản. Khi giảm giới hạn xuống thấp hơn số lượt đang dùng/giữ, hệ thống không nhận thêm lượt mới trong phạm vi bị vượt cho đến khi số lượt còn lại phù hợp.
 
 ## Điểm thưởng và voucher khách hàng
+
 - Điểm chỉ phát sinh khi đơn đã thanh toán đủ và chuyến đi được điều hành đánh dấu hoàn thành.
 - Số điểm của mỗi đơn là phần nguyên của số tiền thực thu sau các khoản hoàn tiền đã hoàn tất, chia cho 10.000 đồng. Đơn chưa thanh toán đủ, chưa hoàn thành hoặc đã hủy không tích điểm.
 - Mỗi 100 điểm đổi được một voucher giảm 5%, tối đa 500.000 đồng, có hạn dùng 30 ngày. Mỗi voucher chỉ thuộc một tài khoản và dùng tối đa một lần.
@@ -81,7 +80,6 @@
 - Sau khi có khách lưu, dùng hoặc giữ mã, mức giảm, điều kiện đơn tối thiểu, giảm tối đa, giới hạn mỗi tài khoản và loại voucher không được sửa. Hạn mức nhận/dùng không được hạ thấp hơn số đã phát hành, đã dùng hoặc đang giữ. Muốn đổi điều kiện, admin tạm dừng chiến dịch cũ và tạo mã mới.
 - Việc giữ chỗ và áp dụng giảm giá vẫn tuân theo giới hạn tổng, giới hạn mỗi tài khoản và quy tắc hoàn lượt hiện hành của đơn hàng.
 
-
 ## Công nợ đối tác
 
 - Mỗi khoản phải trả gắn với một đối tác, một tour, một mã chứng từ duy nhất, số tiền và hạn trả.
@@ -90,7 +88,6 @@
 - Tìm kiếm/lọc phải áp dụng thống nhất cho danh sách và CSV; chỉ nhân viên có quyền quản lý tài chính được xem, tạo và ghi khoản chi.
 - Đây là sổ đối soát nội bộ, không thực hiện lệnh chuyển tiền ngân hàng.
 
-
 ## Khiếu nại khách hàng
 
 - Khách phải đăng nhập; chỉ được tạo và xem khiếu nại gắn với đơn thuộc tài khoản của mình. API không nhận quyền từ orderId do client gửi ngoài bước kiểm tra chủ đơn.
@@ -98,7 +95,6 @@
 - Trạng thái đi theo luồng: chờ tiếp nhận → đang xử lý → đã giải quyết hoặc đã từ chối; chờ tiếp nhận cũng có thể từ chối. Trạng thái kết thúc cần có phản hồi.
 - Cập nhật admin kiểm tra version nguyên tử; yêu cầu cũ không được ghi đè thay đổi mới. Lịch sử nội bộ ghi actor ID; API khách chỉ trả nội dung lịch sử cần thiết, không trả mã nhân viên.
 - Khi CRM cập nhật, khách nhận thông báo trong tài khoản.
-
 
 ## Lịch sử khách trong CRM theo số điện thoại
 
@@ -138,3 +134,11 @@
 - Chỉ đơn thanh toán trực tiếp chưa thanh toán đủ mới được xác nhận thu tiền tại trang quản trị. Đơn đặt cọc tiếp tục ghi nhận từng khoản tại quy trình yêu cầu/báo giá; giao dịch cổng trực tuyến chỉ được cập nhật từ callback đã xác minh.
 - Xác nhận thu tiền tạo một giao dịch `manual` có mã tham chiếu duy nhất và số tiền bằng đúng phần còn phải thu. Tạo giao dịch, cập nhật số đã thu, trạng thái đơn, voucher/điểm và audit dùng chung một transaction.
 - Gửi lại cập nhật của đơn đã thanh toán không tạo thêm giao dịch. Không cho hạ trạng thái đã thanh toán; hoàn tiền đi qua luồng hoàn tiền và đối soát riêng.
+
+## Quyết toán tài chính chuyến tour
+
+- Chỉ chuyến đã chốt biên bản vận hành mới được xem và xác nhận quyết toán. Vai trò `finance-reconcile`, `business-manage` và admin tổng được dùng API; tài khoản chỉ xem đơn hoặc chỉ điều hành không được truy cập snapshot tài chính.
+- Doanh thu gồm đơn đã thanh toán đủ, chưa hủy, có dòng hàng gắn đúng lịch khởi hành. Giảm giá cấp đơn được phân bổ theo tỷ trọng giá gộp từng dòng trên subtotal của đơn. Chỉ hoàn tiền trạng thái `completed` được phân bổ và trừ vào doanh thu; yêu cầu hoàn đang chờ không trừ.
+- Chỉ chi phí chưa xóa, gắn trực tiếp với departure được tính. Chi phí chỉ gắn tour không được tự chia cho các chuyến. Snapshot giữ riêng chi phí dự toán, chi phí thực tế và chênh lệch doanh thu ròng trừ chi phí thực tế.
+- Kế toán xem trước trước khi xác nhận. Mỗi chuyến chỉ có một snapshot xác nhận, lưu số liệu, chi tiết đơn/hoàn tiền, chi phí, người xác nhận, thời điểm và ghi chú. Xuất Excel đọc từ snapshot đã xác nhận, không tính lại bằng dữ liệu mới.
+- Xác nhận và cập nhật phiên bản chi phí chạy trong transaction. Sau khi xác nhận, API không cho tạo/sửa/xóa chi phí gắn chuyến; chi phí chung của tour không bị khóa bởi một quyết toán chuyến.

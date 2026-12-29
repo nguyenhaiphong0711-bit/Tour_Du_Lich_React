@@ -233,6 +233,49 @@ test("Điều hành chuyến yêu cầu đủ checklist và xử lý sự cố t
   const incidentId = created.body.data.incidents[0]._id;
   assert.equal((await admin("patch", base + "/incidents/" + incidentId).send({ resolution: "Đổi xe dự phòng và đón đủ khách." })).status, 200);
   assert.equal((await admin("patch", base + "/status").send({ status: "closed", closeSummary: "Đoàn hoàn thành an toàn." })).status, 200);
+
+  const order = await Order.findOne({ "items.departureId": row.id });
+  await Order.updateOne({ _id: order.id }, { paymentStatus: "paid", paidAmount: order.total });
+  await Refund.create({ orderId: order.id, amount: 100000, reason: "Hoàn một phần", status: "completed" });
+  const Expense = require("../models/tour-expense.model");
+  const expenseResponse = await admin("post", "business/expenses").send({
+    tourId: tour.id, departureId: row.id, partnerId: "", title: "Xe đưa đón",
+    planned: 400000, actual: 350000, incurredAt: new Date().toISOString(), notes: ""
+  });
+  assert.equal(expenseResponse.status, 200);
+  await Expense.create({ tourId: tour.id, title: "Chi phí tour chung", planned: 900000, actual: 900000, incurredAt: new Date(), deleted: false });
+
+  const financeRole = await Role.create({ name: "Kế toán kiểm thử", permissions: ["finance-reconcile"] });
+  const financeAccount = await Account.create({ fullName: "Kế toán", email: "finance@example.com", password: await bcrypt.hash("Finance123!", 4), status: "active", role: financeRole.id });
+  const financeAdmin = (method, path) => request(app)[method]("/api/v1/admin/" + path).set("Cookie", token(financeAccount));
+  const financeList = await financeAdmin("get", "departure-settlement/list");
+  assert.equal(financeList.status, 200);
+  assert.deepEqual(financeList.body.data.permissions, ["finance-reconcile"]);
+  assert.notEqual((await financeAdmin("get", "departure-operations/list")).status, 200);
+  const orderRole = await Role.create({ name: "Chỉ xem đơn kiểm thử", permissions: ["order-view"] });
+  const orderAccount = await Account.create({ fullName: "Nhân viên đơn hàng", email: "orders@example.com", password: await bcrypt.hash("Orders123!", 4), status: "active", role: orderRole.id });
+  assert.equal((await request(app).get("/api/v1/admin/departure-settlement/list").set("Cookie", token(orderAccount))).status, 403);
+  const preview = await financeAdmin("get", "departure-settlement/" + row.id);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.data.settlement.orderCount, 1);
+  assert.equal(preview.body.data.settlement.refunded, 100000);
+  assert.equal(preview.body.data.settlement.actualExpenses, 350000);
+  assert.equal(preview.body.data.settlement.profit, order.total - 450000);
+  assert.equal((await financeAdmin("post", "departure-settlement/" + row.id).send({ notes: "Đã đối chiếu chứng từ." })).status, 200);
+  assert.equal((await financeAdmin("post", "departure-settlement/" + row.id).send({})).status, 409);
+  const lockedExpense = await admin("patch", "business/expenses/" + expenseResponse.body.data.id).send({
+    tourId: tour.id, departureId: row.id, partnerId: "", title: "Sửa sau quyết toán",
+    planned: 400000, actual: 350000, incurredAt: new Date().toISOString(), notes: ""
+  });
+  assert.equal(lockedExpense.status, 400);
+  const exported = await financeAdmin("get", "departure-settlement/" + row.id + "/export").buffer(true).parse((response, callback) => {
+    const chunks = [];
+    response.on("data", chunk => chunks.push(chunk));
+    response.on("end", () => callback(null, Buffer.concat(chunks)));
+  });
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers["content-type"], /spreadsheetml/);
+  assert.equal(exported.body.subarray(0, 2).toString(), "PK");
 });
 test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   const body = { phone: "0901234567", name: "Lan", preferences: "", notes: "", followUpAt: null, followUpStatus: "pending" };

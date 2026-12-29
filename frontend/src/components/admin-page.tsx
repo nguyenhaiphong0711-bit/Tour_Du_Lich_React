@@ -153,6 +153,10 @@ export default function AdminPage({ path }: { path: string }) {
       "Điều hành chuyến đi",
       "Chuẩn bị, theo dõi sự cố, cập nhật lịch trình và chốt từng chuyến."
     ],
+    "departure-settlement/list": [
+      "Quyết toán chuyến tour",
+      "Đối soát doanh thu thực thu, hoàn tiền và chi phí từng chuyến đã chốt."
+    ],
     "phone-order/list": [
       "Đặt tour tổng đài",
       "Theo dõi các đơn đặt hộ qua điện thoại."
@@ -439,7 +443,24 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
-            {path === "departure-operations/list" && <DepartureOperations />}
+            {path === "departure-operations/list" && (
+              <DepartureOperations
+                canManageOperations
+                canSettleFinance={permissions.some((permission) =>
+                  [
+                    "finance-reconcile",
+                    "business-manage",
+                    "setting-manage"
+                  ].includes(permission)
+                )}
+              />
+            )}
+            {path === "departure-settlement/list" && (
+              <DepartureOperations
+                canManageOperations={false}
+                canSettleFinance
+              />
+            )}
             {path === "travel/list" && <TravelAdmin />}
             {path === "guide/list" && <GuidePortal />}
             {path === "chat/list" && <ChatAdmin initial={data.conversations} />}

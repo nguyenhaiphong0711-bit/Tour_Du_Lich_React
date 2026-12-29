@@ -207,6 +207,15 @@ export default function PaymentReconciliation({
   };
   return (
     <section className="panel payment-reconciliation">
+      <div className="row between">
+        <h2>Đối soát thanh toán</h2>
+        <Link
+          className="btn btn-primary"
+          href="/admin/departure-settlement/list"
+        >
+          Quyết toán chuyến tour
+        </Link>
+      </div>
       <div className="payment-reconciliation-summary">
         <article>
           <span>Khoản đang chờ đối soát</span>
