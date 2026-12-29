@@ -327,6 +327,259 @@ test("Quyết toán phân bổ giảm giá và hoàn tiền đúng tỷ trọng 
   );
   assert.equal(firstSettlement.revenue + secondSettlement.revenue, order.total - 100000);
 });
+test("Báo cáo dòng tiền tính thu cọc, hoàn tất, công nợ và xuất Excel đúng quyền", async () => {
+  const depositOrder = await Order.create({
+    code: "CASHFLOW-DEPOSIT",
+    fullName: "Khách đặt cọc",
+    phone: "0900000001",
+    items: [
+      {
+        tourId: tour.id,
+        locationFrom: city.id,
+        quantityAdult: 1,
+        quantityChildren: 0,
+        quantityBaby: 0,
+      },
+    ],
+    subTotal: 1000,
+    total: 1000,
+    paidAmount: 300,
+    paymentPlan: "deposit",
+    paymentStatus: "unpaid",
+    status: "initial",
+  });
+  const pendingOrder = await Order.create({
+    code: "CASHFLOW-PENDING",
+    fullName: "Khách chờ thanh toán",
+    phone: "0900000002",
+    items: [
+      {
+        tourId: tour.id,
+        locationFrom: city.id,
+        quantityAdult: 1,
+        quantityChildren: 0,
+        quantityBaby: 0,
+      },
+    ],
+    subTotal: 500,
+    total: 500,
+    paidAmount: 0,
+    paymentStatus: "unpaid",
+    status: "initial",
+  });
+  await Payment.create([
+    {
+      reference: "CASHFLOW-PAID",
+      orderId: depositOrder.id,
+      provider: "manual",
+      amount: 300,
+      status: "paid",
+      paidAt: new Date("2026-06-15T08:00:00.000Z"),
+    },
+    {
+      reference: "CASHFLOW-PENDING-TX",
+      orderId: pendingOrder.id,
+      provider: "vnpay",
+      amount: 500,
+      status: "pending",
+      createdAt: new Date("2026-06-16T08:00:00.000Z"),
+    },
+    {
+      reference: "CASHFLOW-FAILED-TX",
+      orderId: pendingOrder.id,
+      provider: "vnpay",
+      amount: 500,
+      status: "failed",
+      updatedAt: new Date("2026-06-17T08:00:00.000Z"),
+    },
+  ]);
+  await Refund.create([
+    {
+      orderId: depositOrder.id,
+      amount: 100,
+      reason: "Hoàn một phần",
+      status: "completed",
+      reference: "REFUND-DONE",
+      completedAt: new Date("2026-06-20T08:00:00.000Z"),
+    },
+    {
+      orderId: pendingOrder.id,
+      amount: 50,
+      reason: "Chờ duyệt",
+      status: "requested",
+      reference: "REFUND-WAIT",
+    },
+  ]);
+
+  const Expense = require("../models/tour-expense.model");
+  const Partner = require("../models/partner.model");
+  const PartnerPayable = require("../models/partner-payable.model");
+  const DepartureOperations = require("../models/departure-operations.model");
+  await Expense.create([
+    {
+      tourId: tour.id,
+      title: "Xe đoàn",
+      planned: 400,
+      actual: 350,
+      incurredAt: new Date("2026-06-18T08:00:00.000Z"),
+      deleted: false,
+    },
+    {
+      tourId: tour.id,
+      title: "Đã xóa",
+      planned: 100,
+      actual: 100,
+      incurredAt: new Date("2026-06-18T08:00:00.000Z"),
+      deleted: true,
+    },
+  ]);
+  const partner = await Partner.create({ type: "vehicle", name: "Nhà xe thử" });
+  await PartnerPayable.create({
+    partnerId: partner.id,
+    tourId: tour.id,
+    reference: "PAYABLE-CASHFLOW",
+    amount: 500,
+    paid: 200,
+    dueAt: new Date("2027-01-01T00:00:00.000Z"),
+    createdBy: "test-account",
+    payments: [
+      {
+        reference: "PARTNER-TRANSFER-1",
+        amount: 200,
+        actor: "test-account",
+        at: new Date("2026-06-19T08:00:00.000Z"),
+      },
+    ],
+  });
+
+  const scheduledDeparture = await Departure.create({
+    tourId: tour.id,
+    departureDate: new Date(Date.now() + 20 * 86400000),
+    priceNewAdult: 1500000,
+    priceNewChildren: 700000,
+    priceNewBaby: 0,
+    stockAdult: 2,
+    stockChildren: 2,
+    stockBaby: 2,
+    status: "active",
+  });
+  await DepartureOperations.create({
+    departureId: scheduledDeparture.id,
+    settlement: {
+      status: "confirmed",
+      confirmedBy: "test-account",
+      confirmedAt: new Date("2026-06-22T08:00:00.000Z"),
+      orderCount: 1,
+      grossRevenue: 1000,
+      allocatedDiscount: 0,
+      refunded: 100,
+      revenue: 900,
+      actualExpenses: 350,
+      profit: 550,
+      orders: [
+        {
+          orderId: depositOrder.id,
+          code: depositOrder.code,
+          gross: 1000,
+          discount: 0,
+          refunded: 100,
+          revenue: 900,
+        },
+      ],
+    },
+  });
+
+  const financeRole = await Role.create({
+    name: "Kế toán báo cáo kiểm thử",
+    permissions: ["finance-reconcile"],
+  });
+  const financeAccount = await Account.create({
+    fullName: "Kế toán báo cáo",
+    email: "finance-report@example.com",
+    password: await bcrypt.hash("Finance123!", 4),
+    status: "active",
+    role: financeRole.id,
+  });
+  const finance = (method, path) =>
+    request(app)
+      [method]("/api/v1/admin/" + path)
+      .set("Cookie", token(financeAccount));
+  const response = await finance(
+    "get",
+    "finance-report/list?from=2026-06-01&to=2026-06-30",
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    [
+      response.body.data.summary.received,
+      response.body.data.summary.refunded,
+      response.body.data.summary.netReceived,
+    ],
+    [300, 100, 200],
+  );
+  assert.deepEqual(
+    [
+      response.body.data.summary.plannedExpenses,
+      response.body.data.summary.actualExpenses,
+      response.body.data.summary.partnerPaid,
+    ],
+    [400, 350, 200],
+  );
+  assert.deepEqual(
+    [
+      response.body.data.summary.customerReceivable,
+      response.body.data.summary.partnerPayable,
+    ],
+    [1200, 300],
+  );
+  assert.equal(response.body.data.payments.length, 1);
+  assert.equal(response.body.data.refunds.length, 1);
+  assert.equal(response.body.data.settlements[0].difference, 700);
+  assert.equal(response.body.data.summary.settlementDifferenceCount, 1);
+
+  assert.equal(
+    (await finance("get", "finance-report/list?from=2026-02-30&to=2026-03-01"))
+      .status,
+    400,
+  );
+  const exported = await finance(
+    "get",
+    "finance-report/export?from=2026-06-01&to=2026-06-30",
+  )
+    .buffer(true)
+    .parse((response, callback) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => callback(null, Buffer.concat(chunks)));
+    });
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers["content-type"], /spreadsheetml/);
+  assert.equal(exported.body.subarray(0, 2).toString(), "PK");
+
+  const orderRole = await Role.create({
+    name: "Chỉ xem đơn",
+    permissions: ["order-view"],
+  });
+  const orderAccount = await Account.create({
+    fullName: "Nhân viên đơn",
+    email: "finance-report-denied@example.com",
+    password: await bcrypt.hash("Orders123!", 4),
+    status: "active",
+    role: orderRole.id,
+  });
+  const orderUser = (path) =>
+    request(app)
+      .get("/api/v1/admin/finance-report/" + path)
+      .set("Cookie", token(orderAccount));
+  assert.equal(
+    (await orderUser("list?from=2026-06-01&to=2026-06-30")).status,
+    403,
+  );
+  assert.equal(
+    (await orderUser("export?from=2026-06-01&to=2026-06-30")).status,
+    403,
+  );
+});
 test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   const body = { phone: "0901234567", name: "Lan", preferences: "", notes: "", followUpAt: null, followUpStatus: "pending" };
   assert.equal((await admin("put", "operations/customer").send(body)).status, 400);

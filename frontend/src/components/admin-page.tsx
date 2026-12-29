@@ -33,6 +33,7 @@ import BannerManager from "./banner-manager";
 import ReviewAdmin from "./review-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
 import PaymentReconciliation from "./payment-reconciliation";
+import FinanceCashflowReport from "./finance-cashflow-report";
 
 export default function AdminPage({ path }: { path: string }) {
   const router = useRouter();
@@ -136,6 +137,10 @@ export default function AdminPage({ path }: { path: string }) {
     "reconciliation/list": [
       "Đối soát thanh toán",
       "Theo dõi giao dịch cần kiểm tra, lưu kết quả xử lý và lịch sử đối soát."
+    ],
+    "finance-report/list": [
+      "Dòng tiền tài chính",
+      "Tổng hợp thu, hoàn, chi phí, công nợ và chênh lệch quyết toán chuyến."
     ],
     "schedule/list": [
       "Lịch điều hành theo tháng",
@@ -425,6 +430,7 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
+            {path === "finance-report/list" && <FinanceCashflowReport />}
             {path === "operations/list" && (
               <OperationsPanel
                 initial={

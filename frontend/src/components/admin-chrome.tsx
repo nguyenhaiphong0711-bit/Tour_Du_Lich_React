@@ -19,6 +19,12 @@ const groups = [
         "wallet"
       ],
       [
+        "finance-report/list",
+        "Dòng tiền tài chính",
+        "finance-reconcile",
+        "wallet"
+      ],
+      [
         "departure-settlement/list",
         "Quyết toán chuyến tour",
         "finance-reconcile",

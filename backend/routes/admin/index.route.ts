@@ -31,6 +31,7 @@ router.use('/operations', authMiddleware.verifyToken, require('./operations.rout
 router.use('/departure', authMiddleware.verifyToken, require('./departure.route'))
 router.use('/departure-operations', authMiddleware.verifyToken, require('./departure-operations.route'))
 router.use('/departure-settlement', authMiddleware.verifyToken, require('./departure-settlement.route'))
+router.use('/finance-report', authMiddleware.verifyToken, require('./finance-report.route'))
 router.use('/tour', authMiddleware.verifyToken, tourRoutes)
 router.use('/phone-order', authMiddleware.verifyToken, require('./phone-order.route'))
 router.use('/order', authMiddleware.verifyToken, orderRoutes)
