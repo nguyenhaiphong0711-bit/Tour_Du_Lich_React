@@ -59,6 +59,15 @@ const formatDate = (value?: string | null) =>
       })
     : "Thời gian chưa có";
 
+const dateTimeLocalValue = (value?: string | null) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+};
+
 const labelFor = (status: string) => labels[status] || "Đang cập nhật";
 
 export function CustomerComplaints({ orders }: { orders: Order[] }) {
@@ -598,10 +607,7 @@ export function AdminComplaints() {
                   <input
                     type="datetime-local"
                     value={
-                      dueDates[item.id] ||
-                      (item.dueAt
-                        ? new Date(item.dueAt).toISOString().slice(0, 16)
-                        : "")
+                      dueDates[item.id] || dateTimeLocalValue(item.dueAt)
                     }
                     onChange={(event) =>
                       setDueDates((current) => ({

@@ -482,6 +482,7 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
   const assignedComplaint = await Complaint.findById(complaintId);
   assert.equal(assignedComplaint.priority, "urgent");
   assert.equal(assignedComplaint.assignedTo, require("jsonwebtoken").verify(cookie.slice("token=".length), process.env.JWT_SECRET).id);
+  assert.ok(assignedComplaint.firstResponseAt instanceof Date);
   await request(app).patch(adminPath + "/" + complaintId)
     .set("Cookie", cookie)
     .send({ status: "resolved", response: "Đã kiểm tra và hỗ trợ đơn của chị.", version: 0 })
