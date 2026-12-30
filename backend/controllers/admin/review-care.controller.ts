@@ -73,7 +73,7 @@ module.exports.get = async (req: TourRequest, res: TourResponse) => {
   const assignedAccounts = assignedIds.length
     ? await AccountAdmin.find({ _id: { $in: assignedIds }, status: "active", deleted: false }).select("fullName").lean()
     : [];
-  const assignedById = new Map(assignedAccounts.map(item => [String(item._id), item]));
+  const assignedById = new Map<string, any>(assignedAccounts.map(item => [String(item._id), item]));
   const now = Date.now();
 
   return res.json({
