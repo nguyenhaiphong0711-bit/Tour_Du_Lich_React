@@ -42,8 +42,57 @@ module.exports.getList = defineHandler(async (req, res) => {
       }
     }
   }
+  const GuideFeedback = require("../../models/guide-feedback.model");
+  const guideFilter = {
+    guidePartnerId: { $in: res.locals.tourIds },
+    status: "published",
+    isDemo: { $ne: true }
+  };
+  const [feedbackSummaryRows, recentFeedback] = await Promise.all([
+    GuideFeedback.aggregate([
+      { $match: guideFilter },
+      { $group: {
+        _id: null,
+        total: { $sum: 1 },
+        averageRating: { $avg: "$rating" },
+        punctuality: { $avg: "$punctuality" },
+        communication: { $avg: "$communication" },
+        professionalism: { $avg: "$professionalism" },
+        safety: { $avg: "$safety" }
+      } }
+    ]),
+    GuideFeedback.find(guideFilter)
+      .select("guideNameSnapshot tourNameSnapshot rating punctuality communication professionalism safety content createdAt")
+      .sort({ createdAt: -1, _id: -1 }).limit(10).lean()
+  ]);
   const { contextDto } = require("../../src/helpers/dto");
-  res.json({ code: "success", data: { ...contextDto(res.locals), groups } });
+  const feedbackSummary = feedbackSummaryRows[0] || {
+    total: 0,
+    averageRating: 0,
+    punctuality: 0,
+    communication: 0,
+    professionalism: 0,
+    safety: 0
+  };
+  res.json({
+    code: "success",
+    data: {
+      ...contextDto(res.locals),
+      groups,
+      feedbackSummary,
+      recentFeedback: recentFeedback.map(item => ({
+        guideName: item.guideNameSnapshot,
+        tourName: item.tourNameSnapshot,
+        rating: item.rating,
+        punctuality: item.punctuality,
+        communication: item.communication,
+        professionalism: item.professionalism,
+        safety: item.safety,
+        content: item.content,
+        createdAt: item.createdAt
+      }))
+    }
+  });
 });
 
 module.exports.postCheckIn = defineHandler(async (req, res) => {

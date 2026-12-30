@@ -8,6 +8,7 @@ import { money } from "./tours";
 import TravelCenter from "./travel-center";
 import { CustomerComplaints } from "./complaint-center";
 import ReviewPreference from "./review-preference";
+import GuideFeedbackCenter from "./guide-feedback-center";
 
 type Profile = {
   email: string;
@@ -121,6 +122,7 @@ export type AccountSection =
   | "rewards"
   | "requests"
   | "waitlist"
+  | "guide-reviews"
   | "tickets"
   | "notifications"
   | "support";
@@ -164,6 +166,11 @@ const accountSections: {
     id: "waitlist",
     label: "Danh sách chờ",
     description: "Theo dõi lịch tour đang chờ chỗ và hủy yêu cầu khi không còn cần."
+  },
+  {
+    id: "guide-reviews",
+    label: "Đánh giá hướng dẫn viên",
+    description: "Gửi và cập nhật phản hồi sau chuyến đi đã hoàn thành."
   },
   {
     id: "tickets",
@@ -1155,6 +1162,7 @@ export default function CustomerAccount({
                 )}
               </section>
             )}
+            {section === "guide-reviews" && <GuideFeedbackCenter />}
             {section === "tickets" && (
               <TravelCenter
                 orders={account.orders}

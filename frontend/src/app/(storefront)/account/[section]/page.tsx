@@ -12,6 +12,7 @@ const sections: AccountSection[] = [
   "rewards",
   "requests",
   "waitlist",
+  "guide-reviews",
   "tickets",
   "notifications",
   "support"

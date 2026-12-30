@@ -9,6 +9,7 @@ import AdminChrome from "./admin-chrome";
 import ChatAdmin from "./chat-admin";
 import TravelAdmin from "./travel-admin";
 import GuidePortal from "./guide-portal";
+import GuideFeedbackAdmin from "./guide-feedback-admin";
 import ContactLinksForm from "./contact-links-form";
 import BusinessManagement from "./business-management";
 import OperationsCalendar from "./operations-calendar";
@@ -129,6 +130,7 @@ export default function AdminPage({ path }: { path: string }) {
       "Xử lý đổi lịch, hủy và tour theo yêu cầu."
     ],
     "guide/list": ["Đoàn hướng dẫn viên", "Danh sách khách và check-in vé."],
+    "guide-feedback": ["Đánh giá hướng dẫn viên", "Theo dõi chất lượng phục vụ theo từng đoàn và phản hồi khách hàng."],
     "business/loyalty": [
       "Điểm thưởng và voucher",
       "Điều chỉnh chính sách tích điểm, đổi voucher và xem lịch sử phát hành."
@@ -485,6 +487,7 @@ export default function AdminPage({ path }: { path: string }) {
             )}
             {path === "travel/list" && <TravelAdmin />}
             {path === "guide/list" && <GuidePortal />}
+            {path === "guide-feedback" && <GuideFeedbackAdmin />}
             {path === "chat/list" && <ChatAdmin initial={data.conversations} />}
             {path === "dashboard" && <AdminDashboard data={data} />}
             {path === "review/list" && (

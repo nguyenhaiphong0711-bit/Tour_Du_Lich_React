@@ -322,6 +322,151 @@ test("Danh sách chờ lịch riêng chỉ cho phép yêu cầu vượt số gh�
     .expect(201);
 });
 
+test("Đánh giá hướng dẫn viên cần đơn hoàn thành và đúng phân công; có phản hồi quản trị", async () => {
+  const customer = await CustomerAccount.create({
+    email: "guide-feedback-customer@example.com",
+    fullName: "Khách đánh giá"
+  });
+  const customerCookie = customerToken(customer);
+  await request(app).post("/api/v1/order/create")
+    .set("Cookie", customerCookie).send(payload()).expect(200);
+  const order = await Order.findOne({ customerId: customer.id });
+  assert.equal((await request(app).get("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).expect(200)).body.data.items.length, 0);
+  const departureDate = new Date(Date.now() - 2 * 86400000);
+  await Order.updateOne({ _id: order.id }, {
+    $set: {
+      status: "done",
+      paymentStatus: "paid",
+      paidAmount: 1000000,
+      "items.0.departureDate": departureDate
+    }
+  });
+  const guide = await Partner.create({ type: "guide", name: "Hướng dẫn viên mẫu", status: "active" });
+  const Assignment = require("../models/partner-assignment.model");
+  await Assignment.create({
+    tourId: tour.id,
+    departureId: "",
+    partnerId: guide.id,
+    service: "Hướng dẫn tour",
+    serviceDate: departureDate,
+    status: "pending",
+    deleted: false
+  });
+  assert.equal((await request(app).get("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).expect(200)).body.data.items.length, 0);
+  await Assignment.updateOne({ partnerId: guide.id }, { $set: { status: "confirmed" } });
+  const input = {
+    orderId: order.id,
+    guidePartnerId: guide.id,
+    rating: 5,
+    punctuality: 5,
+    communication: 4,
+    professionalism: 5,
+    safety: 5,
+    content: "Hướng dẫn tận tình, lịch trình rõ ràng và đúng giờ."
+  };
+  const eligible = (await request(app).get("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).expect(200)).body.data.items;
+  assert.equal(eligible.length, 1);
+  assert.equal(eligible[0].guideName, guide.name);
+  const created = await request(app).post("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).send(input).expect(201);
+  assert.equal(created.body.data.feedback.rating, 5);
+  await request(app).post("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).send(input).expect(409);
+
+  const otherCustomer = await CustomerAccount.create({ email: "other-guide-feedback@example.com" });
+  await request(app).post("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerToken(otherCustomer)).send(input).expect(403);
+  const adminPath = "/api/v1/admin/guide-feedback";
+  await request(app).get(adminPath).expect(401);
+  const noBusiness = await Role.create({ name: "Guide feedback viewer", permissions: [] });
+  const viewer = await Account.create({
+    fullName: "Người xem phản hồi",
+    email: "guide-feedback-viewer@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: noBusiness.id
+  });
+  await request(app).get(adminPath).set("Cookie", token(viewer)).expect(403);
+  const list = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
+  assert.equal(list.summary.total, 1);
+  assert.equal(list.items[0].guideName, guide.name);
+  await request(app).patch(adminPath + "/" + created.body.data.feedback.id)
+    .set("Cookie", cookie)
+    .send({ status: "under_review", adminResponse: "Cảm ơn bạn đã góp ý.", version: 0 })
+    .expect(200);
+  const CustomerNotice = require("../models/customer-notice.model");
+  assert.equal(await CustomerNotice.countDocuments({
+    key: created.body.data.feedback.id + ":guide-feedback:response:1"
+  }), 1);
+  await request(app).patch(adminPath + "/" + created.body.data.feedback.id)
+    .set("Cookie", cookie)
+    .send({ status: "published", adminResponse: "", version: 0 })
+    .expect(409);
+  const refreshed = (await request(app).get("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).expect(200)).body.data.items[0];
+  assert.equal(refreshed.feedback.status, "under_review");
+  assert.equal(refreshed.feedback.adminResponse, "Cảm ơn bạn đã góp ý.");
+});
+
+test("Hướng dẫn viên chỉ nhận tổng hợp và nhận xét đã công khai thuộc phân công của mình", async () => {
+  const GuideFeedback = require("../models/guide-feedback.model");
+  const guideRole = await Role.create({ name: "Hướng dẫn viên", permissions: ["guide-serve"] });
+  const guideAccount = await Account.create({
+    fullName: "Hướng dẫn viên đăng nhập",
+    email: "guide-feedback-own@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: guideRole.id
+  });
+  const guide = await Partner.create({
+    accountId: guideAccount.id,
+    type: "guide",
+    name: "Hướng dẫn viên của tôi",
+    status: "active"
+  });
+  await GuideFeedback.create({
+    customerId: "demo-feedback-customer",
+    customerNameSnapshot: "Khách mẫu",
+    orderId: new mongoose.Types.ObjectId(),
+    guidePartnerId: guide.id,
+    guideNameSnapshot: guide.name,
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    rating: 4,
+    punctuality: 4,
+    communication: 5,
+    professionalism: 4,
+    safety: 5,
+    content: "Khách hài lòng với cách hướng dẫn.",
+    status: "published"
+  });
+  await GuideFeedback.create({
+    customerId: "demo-feedback-customer-2",
+    customerNameSnapshot: "Khách mẫu 2",
+    orderId: new mongoose.Types.ObjectId(),
+    guidePartnerId: guide.id,
+    guideNameSnapshot: guide.name,
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    rating: 1,
+    punctuality: 1,
+    communication: 1,
+    professionalism: 1,
+    safety: 1,
+    content: "Phản hồi mẫu không được hiển thị cho hướng dẫn viên.",
+    status: "published",
+    isDemo: true
+  });
+  const response = (await request(app).get("/api/v1/admin/guide/list")
+    .set("Cookie", token(guideAccount)).expect(200)).body.data;
+  assert.equal(response.feedbackSummary.total, 1);
+  assert.equal(response.recentFeedback.length, 1);
+  assert.equal(response.recentFeedback[0].rating, 4);
+});
+
 test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
   const ownerCustomer = await Customer.create({ email: "owner@example.com", fullName: "Khách kiểm thử" });
   const owner = customerToken(ownerCustomer);

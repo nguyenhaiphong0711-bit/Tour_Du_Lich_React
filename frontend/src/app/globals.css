@@ -2765,3 +2765,280 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
     flex: 1 1 auto;
   }
 }
+
+.guide-feedback-center,
+.guide-feedback-admin {
+  display: grid;
+  gap: 16px;
+}
+.guide-feedback-customer-list,
+.guide-feedback-admin-list {
+  display: grid;
+  gap: 12px;
+}
+.guide-feedback-customer-card,
+.guide-feedback-admin-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e1e6ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.guide-feedback-customer-card > header,
+.guide-feedback-admin-card > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.guide-feedback-customer-card h3,
+.guide-feedback-admin-card h3 {
+  margin: 5px 0;
+  color: #172b4d;
+}
+.guide-feedback-customer-card header p,
+.guide-feedback-admin-card header p {
+  margin: 5px 0 0;
+  color: #667085;
+  font-size: 13px;
+}
+.guide-feedback-status {
+  align-self: flex-start;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #edf3ff;
+  color: #344b91;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.guide-feedback-status.is-hidden {
+  background: #f2f4f7;
+  color: #475467;
+}
+.guide-feedback-customer-card form,
+.guide-feedback-admin-card form {
+  display: grid;
+  gap: 12px;
+}
+.guide-feedback-rating-field,
+.guide-feedback-comment,
+.guide-feedback-admin-card form label {
+  display: grid;
+  gap: 6px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 650;
+}
+.guide-feedback-rating-field select,
+.guide-feedback-comment textarea,
+.guide-feedback-admin-card form select,
+.guide-feedback-admin-card form textarea,
+.guide-feedback-admin-filters input,
+.guide-feedback-admin-filters select {
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font: inherit;
+  font-weight: 400;
+}
+.guide-feedback-comment textarea,
+.guide-feedback-admin-card form textarea {
+  min-height: 86px;
+  resize: vertical;
+}
+.guide-feedback-comment small {
+  justify-self: end;
+  color: #667085;
+  font-weight: 400;
+}
+.guide-feedback-rating-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.guide-feedback-customer-card form button,
+.guide-feedback-admin-card form button {
+  justify-self: start;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #344b91;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.guide-feedback-customer-card form button:disabled,
+.guide-feedback-admin-card form button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.guide-feedback-response {
+  padding: 12px 14px;
+  border-left: 3px solid #344b91;
+  border-radius: 0 8px 8px 0;
+  background: #f5f7fc;
+  color: #344054;
+}
+.guide-feedback-response p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}
+.guide-feedback-error,
+.guide-feedback-success {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.guide-feedback-error {
+  color: #b42318;
+}
+.guide-feedback-success {
+  color: #087443;
+}
+.guide-feedback-admin-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.guide-feedback-admin-summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 13px;
+  border: 1px solid #e2e5ed;
+  border-radius: 10px;
+  background: #fafbff;
+}
+.guide-feedback-admin-summary strong {
+  color: #172b4d;
+  font-size: 22px;
+}
+.guide-feedback-admin-summary span {
+  color: #667085;
+  font-size: 12px;
+}
+.guide-feedback-admin-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.guide-feedback-admin-filters label {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 5px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 650;
+}
+.guide-feedback-score-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b7791f;
+}
+.guide-feedback-score-line strong {
+  color: #172b4d;
+  font-size: 18px;
+}
+.guide-feedback-dimensions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.guide-feedback-dimensions > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f6f7fa;
+  color: #667085;
+  font-size: 12px;
+}
+.guide-feedback-dimensions strong {
+  color: #344054;
+}
+.guide-feedback-admin-card blockquote {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid #e2b94b;
+  border-radius: 0 8px 8px 0;
+  background: #fffaf0;
+  color: #344054;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.guide-feedback-performance {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 16px;
+  padding: 16px;
+  border: 1px solid #dfe6f2;
+  border-radius: 12px;
+  background: #f8faff;
+}
+.guide-feedback-performance h3,
+.guide-feedback-performance p {
+  margin: 0;
+}
+.guide-feedback-performance-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.guide-feedback-performance-metrics > div {
+  display: grid;
+  gap: 3px;
+  color: #667085;
+  font-size: 11px;
+}
+.guide-feedback-performance-metrics strong {
+  color: #172b4d;
+  font-size: 16px;
+}
+.guide-feedback-performance-list {
+  display: grid;
+  gap: 8px;
+}
+.guide-feedback-performance-list article {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  font-size: 13px;
+}
+.guide-feedback-performance-list article p {
+  color: #667085;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .guide-feedback-admin-summary,
+  .guide-feedback-performance-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .guide-feedback-dimensions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .guide-feedback-customer-card,
+  .guide-feedback-admin-card {
+    padding: 14px;
+  }
+  .guide-feedback-customer-card > header,
+  .guide-feedback-admin-card > header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .guide-feedback-rating-grid {
+    grid-template-columns: 1fr;
+  }
+}
