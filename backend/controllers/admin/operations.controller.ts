@@ -35,7 +35,7 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
 
   const [profile, linkedAccounts] = await Promise.all([
     Customer.findOne({ phone })
-      .select("phone name preferences notes followUpAt followUpStatus"),
+      .select("phone name preferences notes followUpAt followUpStatus pipelineStage source estimatedValue lastContactAt pipelineHistory version isDemo"),
     require("../../models/customer-account.model").find({ phone }).select("_id")
   ]);
   const customerIds = linkedAccounts.map(customer => String(customer.id));
@@ -79,7 +79,18 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
       preferences: profile.preferences || "",
       notes: profile.notes || "",
       followUpAt: profile.followUpAt || null,
-      followUpStatus: profile.followUpStatus || "none"
+      followUpStatus: profile.followUpStatus || "none",
+      pipelineStage: profile.pipelineStage || "lead",
+      source: profile.source || "other",
+      estimatedValue: profile.estimatedValue || 0,
+      lastContactAt: profile.lastContactAt || null,
+      pipelineHistory: (profile.pipelineHistory || []).map(event => ({
+        stage: event.stage,
+        actor: String(event.actor || "system"),
+        at: event.at || null
+      })),
+      version: profile.version || 0,
+      isDemo: !!profile.isDemo
     } : null,
     orders: orderDtos,
     orderCount: total,
@@ -226,17 +237,30 @@ module.exports.patchAllNotificationsRead = defineHandler(async (req, res) => {
 });
 
 module.exports.getList = defineHandler(async (req, res) => {
-  const [customers, refunds, audits, jobs, orders] = await Promise.all([
+  const [customers, refunds, audits, jobs, orders, customerStageRows, dueFollowUps] = await Promise.all([
     Customer.find({}).sort({ followUpAt: 1 }).limit(200),
     Refund.find({}).sort({ createdAt: -1 }).limit(200),
     Audit.find({}).sort({ createdAt: -1 }).limit(200),
     Mail.find({}).select("subject status attempts nextAt").sort({ createdAt: -1 }).limit(100),
     Order.find({ deleted: false }).select("code fullName phone items total status paymentStatus createdBy createdAt paidAt source")
-      .sort({ createdAt: -1 }).limit(500)
+      .sort({ createdAt: -1 }).limit(500),
+    Customer.aggregate([{ $group: { _id: { $ifNull: ["$pipelineStage", "lead"] }, count: { $sum: 1 } } }]),
+    Customer.countDocuments({ followUpStatus: "pending", followUpAt: { $lte: new Date() } })
   ]);
   const tours = await require("../../models/tour.model").find({ deleted: false })
     .select("name stops").sort({ name: 1 });
-  reply(res, { customers, refunds, audits, jobs, orders, tours });
+  reply(res, {
+    customers,
+    refunds,
+    audits,
+    jobs,
+    orders,
+    tours,
+    customerPipeline: {
+      counts: Object.fromEntries(customerStageRows.map(item => [item._id, item.count])),
+      dueFollowUps
+    }
+  });
 });
 
 module.exports.putCustomer = defineHandler(async (req, res) => {
@@ -246,12 +270,107 @@ module.exports.putCustomer = defineHandler(async (req, res) => {
     preferences: Joi.string().max(2000).allow("").required(),
     notes: Joi.string().max(4000).allow("").required(),
     followUpAt: Joi.date().iso().allow(null).required(),
-    followUpStatus: Joi.string().valid("none", "pending", "done").required()
+    followUpStatus: Joi.string().valid("none", "pending", "done").required(),
+    pipelineStage: Joi.string().valid("lead", "contacted", "qualified", "proposal", "won", "lost"),
+    source: Joi.string().valid("website", "phone", "referral", "social", "other"),
+    estimatedValue: Joi.number().integer().min(0).max(1000000000000),
+    version: Joi.number().integer().min(0)
   }).validate(req.body);
   if(error || (value.followUpStatus === "pending" && !value.followUpAt)) return fail(res, "Thông tin khách hoặc lịch gọi lại không hợp lệ.");
-  await Customer.updateOne({ phone: value.phone }, { $set: { ...value, owner: req.account.id } }, { upsert: true });
-  await operations.audit("customer.updated", req.account.id, value.phone);
-  reply(res, {});
+  const current = await Customer.findOne({ phone: value.phone });
+  const currentVersion = Number(current?.version || 0);
+  if((value.version !== undefined && value.version !== currentVersion) || (!current && value.version !== undefined && value.version !== 0)) {
+    return fail(res, "Hồ sơ khách vừa được cập nhật. Vui lòng tải lại rồi thử lần nữa.", 409);
+  }
+  const pipelineStage = value.pipelineStage || current?.pipelineStage || "lead";
+  const currentStage = current?.pipelineStage || "lead";
+  const stageChanged = pipelineStage !== currentStage;
+  const source = value.source || current?.source || "other";
+  const estimatedValue = value.estimatedValue ?? current?.estimatedValue ?? 0;
+  const update = {
+    phone: value.phone,
+    name: value.name,
+    preferences: value.preferences,
+    notes: value.notes,
+    followUpAt: value.followUpAt,
+    followUpStatus: value.followUpStatus,
+    pipelineStage,
+    source,
+    estimatedValue,
+    owner: req.account.id,
+    ...(stageChanged && pipelineStage !== "lead" ? { lastContactAt: new Date() } : {})
+  };
+  const mongoose = require("mongoose");
+  let updated;
+  try {
+    await mongoose.connection.transaction(async session => {
+      if(current) {
+        const versionFilter = currentVersion === 0
+          ? { $or: [{ version: 0 }, { version: { $exists: false } }] }
+          : { version: currentVersion };
+        updated = await Customer.findOneAndUpdate({ phone: value.phone, ...versionFilter }, {
+          $set: update,
+          $inc: { version: 1 },
+          ...(stageChanged ? { $push: { pipelineHistory: { stage: pipelineStage, actor: req.account.id, at: new Date() } } } : {})
+        }, { new: true, session });
+      } else {
+        [updated] = await Customer.create([{
+          ...update,
+          version: 1,
+          pipelineHistory: [{ stage: pipelineStage, actor: req.account.id, at: new Date() }]
+        }], { session });
+      }
+      if(!updated) return;
+      await operations.auditChange({
+        action: "customer.pipeline.updated",
+        actor: req.account.id,
+        entityType: "customer",
+        entityId: value.phone,
+        before: current ? {
+          pipelineStage: current.pipelineStage || "lead",
+          source: current.source || "other",
+          estimatedValue: current.estimatedValue || 0,
+          followUpAt: current.followUpAt || null,
+          followUpStatus: current.followUpStatus || "none",
+          version: currentVersion
+        } : null,
+        after: {
+          pipelineStage: updated.pipelineStage,
+          source: updated.source,
+          estimatedValue: updated.estimatedValue,
+          followUpAt: updated.followUpAt || null,
+          followUpStatus: updated.followUpStatus,
+          version: updated.version
+        },
+        session
+      });
+    });
+  } catch(error) {
+    if((error as { code?: number }).code === 11000) return fail(res, "Hồ sơ vừa được tạo ở nơi khác. Vui lòng tải lại.", 409);
+    throw error;
+  }
+  if(!updated) return fail(res, "Hồ sơ vừa được cập nhật ở nơi khác. Vui lòng tải lại.", 409);
+  reply(res, {
+    customer: {
+      phone: updated.phone,
+      name: updated.name || "",
+      preferences: updated.preferences || "",
+      notes: updated.notes || "",
+      followUpAt: updated.followUpAt || null,
+      followUpStatus: updated.followUpStatus || "none",
+      pipelineStage: updated.pipelineStage,
+      source: updated.source,
+      estimatedValue: updated.estimatedValue || 0,
+      lastContactAt: updated.lastContactAt || null,
+      pipelineHistory: (updated.pipelineHistory || []).map(event => ({
+        stage: event.stage,
+        actor: String(event.actor || "system"),
+        at: event.at || null
+      })),
+      version: updated.version || 0,
+      isDemo: !!updated.isDemo
+    }
+  });
 });
 
 module.exports.getManifestById = defineHandler(async (req, res) => {

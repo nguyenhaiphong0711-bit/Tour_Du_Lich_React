@@ -610,6 +610,9 @@ test("CRM tra lịch sử khách theo số điện thoại có phân trang, quy�
   assert.equal(first.orders.length, 20);
   assert.equal(first.orders[0].code, "HISTORY-001");
   assert.equal(first.profile.name, "Khách CRM");
+  assert.equal(first.profile.pipelineStage, "lead");
+  assert.equal(first.profile.source, "other");
+  assert.equal(first.profile.estimatedValue, 0);
   assert.equal(Object.hasOwn(first.profile, "owner"), false);
   assert.equal(Object.hasOwn(first.profile, "id"), false);
   assert.equal(Object.hasOwn(first.profile, "_id"), false);

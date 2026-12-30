@@ -585,10 +585,38 @@ test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   assert.equal((await admin("put", "operations/customer").send(body)).status, 400);
   body.followUpAt = "2027-01-10";
   assert.equal((await admin("put", "operations/customer").send(body)).status, 200);
+  const profile = await Customer.findOne({ phone: body.phone });
+  assert.equal(profile.pipelineStage, "lead");
+  assert.equal(profile.source, "other");
+  assert.equal(profile.version, 1);
+  const advanced = await admin("put", "operations/customer").send({
+    ...body,
+    pipelineStage: "qualified",
+    source: "phone",
+    estimatedValue: 2500000,
+    version: 1
+  });
+  assert.equal(advanced.status, 200);
+  assert.equal(advanced.body.data.customer.pipelineStage, "qualified");
+  assert.equal(advanced.body.data.customer.version, 2);
+  assert.ok(advanced.body.data.customer.lastContactAt);
+  assert.deepEqual(advanced.body.data.customer.pipelineHistory.map(event => event.stage), ["lead", "qualified"]);
+  assert.equal((await admin("put", "operations/customer").send({
+    ...body,
+    pipelineStage: "proposal",
+    source: "phone",
+    estimatedValue: 2500000,
+    version: 1
+  })).status, 409);
   body.notes = "Gọi lại";
   assert.equal((await admin("put", "operations/customer").send(body)).status, 200);
   assert.equal(await Customer.countDocuments(), 1);
   assert.equal((await Customer.findOne()).notes, "Gọi lại");
+  assert.equal((await Customer.findOne()).version, 3);
+  const pipeline = (await admin("get", "operations/list")).body.data.customerPipeline;
+  assert.equal(pipeline.counts.qualified, 1);
+  const Audit = require("../models/operations.model").Audit;
+  assert.equal(await Audit.countDocuments({ action: "customer.pipeline.updated", entityId: body.phone }), 3);
 });
 test("Đoàn khách không vượt số lượng đã đặt", async () => {
   await placeOrder(payload());

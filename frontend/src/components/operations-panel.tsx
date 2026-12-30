@@ -12,6 +12,13 @@ type Customer = {
   notes: string;
   followUpAt?: string;
   followUpStatus: string;
+  pipelineStage: string;
+  source: string;
+  estimatedValue: number;
+  lastContactAt?: string | null;
+  pipelineHistory?: { stage: string; actor: string; at: string | null }[];
+  version: number;
+  isDemo?: boolean;
 };
 type Order = {
   id: string;
@@ -52,6 +59,10 @@ type Data = {
   }[];
   jobs: { id: string; subject: string; status: string; attempts: number }[];
   tours: { id: string; name: string; stops: Stop[] }[];
+  customerPipeline?: {
+    counts: Record<string, number>;
+    dueFollowUps: number;
+  };
 };
 type AuditRow = {
   id: string;
@@ -78,6 +89,21 @@ type Metrics = {
   chat: { answered: number; averageSeconds: number | null };
 };
 const cash = (n: number) => n.toLocaleString("vi-VN") + " ₫";
+const pipelineLabels: Record<string, string> = {
+  lead: "Tiềm năng",
+  contacted: "Đã liên hệ",
+  qualified: "Đủ điều kiện",
+  proposal: "Đã tư vấn",
+  won: "Đã đặt tour",
+  lost: "Không tiếp tục"
+};
+const sourceLabels: Record<string, string> = {
+  website: "Website",
+  phone: "Tổng đài",
+  referral: "Giới thiệu",
+  social: "Mạng xã hội",
+  other: "Khác"
+};
 const csv = (rows: (string | number)[][], filename: string) => {
   const content =
     "\ufeff" +
@@ -106,7 +132,11 @@ const blankCustomer = (): Customer => ({
   name: "",
   preferences: "",
   notes: "",
-  followUpStatus: "none"
+  followUpStatus: "none",
+  pipelineStage: "lead",
+  source: "other",
+  estimatedValue: 0,
+  version: 0
 });
 
 export default function OperationsPanel({ initial }: { initial: Data }) {
@@ -139,10 +169,13 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
     setNotice("");
     setBusy(true);
     try {
-      await api("/admin/operations/" + path, {
+      const result = await api<{ customer?: Customer }>("/admin/operations/" + path, {
         method,
         body: JSON.stringify(body)
       });
+      if (path === "customer" && result.data?.customer) {
+        setCustomer(result.data.customer);
+      }
       await refresh();
       setNotice("Đã lưu thay đổi.");
       return true;
@@ -278,7 +311,20 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       {tab === "contracts" && <ContractManager orders={data.orders} />}
       {tab === "customers" && (
         <section className="panel workflow-panel">
-          <h2>Hồ sơ và lịch gọi lại</h2>
+          <h2>CRM và quy trình chăm sóc khách</h2>
+          <p>Phân loại cơ hội, theo dõi giá trị dự kiến và lịch liên hệ tiếp theo.</p>
+          <div className="customer-pipeline-metrics">
+            {Object.entries(pipelineLabels).map(([key, label]) => (
+              <div key={key}>
+                <strong>{data.customerPipeline?.counts?.[key] || 0}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+            <div className="is-due">
+              <strong>{data.customerPipeline?.dueFollowUps || 0}</strong>
+              <span>Lịch gọi đã đến hạn</span>
+            </div>
+          </div>
           {customer.phone && (
             <CustomerHistory
               key={customer.phone}
@@ -301,7 +347,8 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 key={item.phone}
                 value={item.phone}
               >
-                {item.name} · {item.phone} · {item.followUpStatus}
+                {item.name} · {item.phone} · {pipelineLabels[item.pipelineStage || "lead"] || "Tiềm năng"}
+                {item.isDemo ? " · Dữ liệu mẫu" : ""}
               </option>
             ))}
           </select>
@@ -317,7 +364,11 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                     preferences: customer.preferences,
                     notes: customer.notes,
                     followUpStatus: customer.followUpStatus,
-                    followUpAt: customer.followUpAt || null
+                    followUpAt: customer.followUpAt || null,
+                    pipelineStage: customer.pipelineStage,
+                    source: customer.source,
+                    estimatedValue: customer.estimatedValue,
+                    version: customer.version
                   })
               )
             }
@@ -339,6 +390,45 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 value={customer.name}
                 onChange={(e) =>
                   setCustomer({ ...customer, name: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Giai đoạn chăm sóc
+              <select
+                value={customer.pipelineStage || "lead"}
+                onChange={(e) =>
+                  setCustomer({ ...customer, pipelineStage: e.target.value })
+                }
+              >
+                {Object.entries(pipelineLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nguồn khách
+              <select
+                value={customer.source || "other"}
+                onChange={(e) =>
+                  setCustomer({ ...customer, source: e.target.value })
+                }
+              >
+                {Object.entries(sourceLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Giá trị cơ hội dự kiến
+              <input
+                type="number"
+                min="0"
+                max="1000000000000"
+                step="1000"
+                value={customer.estimatedValue || 0}
+                onChange={(e) =>
+                  setCustomer({ ...customer, estimatedValue: Number(e.target.value) })
                 }
               />
             </label>
@@ -387,6 +477,9 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
           </form>
           {!!customer.phone && (
             <p>
+              Giai đoạn: {pipelineLabels[customer.pipelineStage || "lead"] || "Tiềm năng"} · Nguồn: {sourceLabels[customer.source || "other"] || "Khác"} · Giá trị dự kiến: {cash(customer.estimatedValue || 0)}
+              {customer.lastContactAt ? " · Liên hệ gần nhất: " + new Date(customer.lastContactAt).toLocaleDateString("vi-VN") : ""}
+              <br />
               {
                 data.orders.filter((item) => item.phone === customer.phone)
                   .length
@@ -405,6 +498,19 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
               đã thanh toán
             </p>
           )}
+          {customer.pipelineHistory?.length ? (
+            <details className="customer-pipeline-history">
+              <summary>Lịch sử giai đoạn ({customer.pipelineHistory.length})</summary>
+              <ol>
+                {customer.pipelineHistory.slice().reverse().map((event, index) => (
+                  <li key={customer.phone + "-stage-" + index}>
+                    <strong>{pipelineLabels[event.stage] || event.stage}</strong>
+                    <span>{event.at ? new Date(event.at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : ""}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
         </section>
       )}
       {tab === "manifest" && (

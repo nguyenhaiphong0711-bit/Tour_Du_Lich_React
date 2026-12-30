@@ -9,6 +9,18 @@ const Customer = model("CustomerProfile", {
   phone: { type: String, required: true, unique: true },
   name: String, preferences: String, notes: String,
   followUpAt: Date, followUpStatus: { type: String, enum: ["none", "pending", "done"], default: "none" },
+  pipelineStage: { type: String, enum: ["lead", "contacted", "qualified", "proposal", "won", "lost"], default: "lead", index: true },
+  source: { type: String, enum: ["website", "phone", "referral", "social", "other"], default: "other" },
+  estimatedValue: { type: Number, min: 0, default: 0 },
+  lastContactAt: Date,
+  pipelineHistory: [{
+    _id: false,
+    stage: { type: String, enum: ["lead", "contacted", "qualified", "proposal", "won", "lost"], required: true },
+    actor: { type: String, default: "system" },
+    at: { type: Date, default: Date.now }
+  }],
+  version: { type: Number, min: 0, default: 0 },
+  isDemo: { type: Boolean, default: false, index: true },
   owner: String
 });
 const Audit = model("OperationAudit", {
