@@ -3019,7 +3019,58 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   color: #667085;
   line-height: 1.5;
 }
+.dashboard-workflow-panel {
+  margin-top: 18px;
+}
+.dashboard-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.dashboard-workflow-card {
+  display: grid;
+  min-height: 122px;
+  align-content: space-between;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid #e3e7f0;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fff 15%, #f7f8ff 100%);
+  color: #344054;
+  text-decoration: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.dashboard-workflow-card:hover,
+.dashboard-workflow-card:focus-visible {
+  border-color: #a9b6f4;
+  box-shadow: 0 8px 22px rgb(40 48 71 / 9%);
+  color: #293c9c;
+  transform: translateY(-2px);
+}
+.dashboard-workflow-card:focus-visible {
+  outline: 3px solid rgb(79 70 229 / 22%);
+  outline-offset: 2px;
+}
+.dashboard-workflow-card > span {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dashboard-workflow-card > strong {
+  color: #29324a;
+  font-size: 27px;
+  line-height: 1.15;
+}
+.dashboard-workflow-card > small {
+  color: #7a8292;
+  font-size: 11px;
+  line-height: 1.4;
+}
 @media (max-width: 760px) {
+  .dashboard-workflow-grid {
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  }
   .guide-feedback-admin-summary,
   .guide-feedback-performance-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));

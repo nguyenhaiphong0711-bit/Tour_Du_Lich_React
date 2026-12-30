@@ -2,6 +2,156 @@ export {};
 const responseHelper = require("../../helpers/response.helper");
 const Order = require("../../models/order.model");
 
+const workflowSummary = async (permissions: string[] = []) => {
+  const now = new Date();
+  const canViewOperations = permissions.includes("operations-manage") ||
+    permissions.includes("setting-manage");
+  const canViewBusiness = permissions.includes("business-manage") ||
+    permissions.includes("setting-manage");
+  const Complaint = require("../../models/complaint.model");
+  const ReviewCareCase = require("../../models/review-care-case.model");
+  const TourWaitlist = require("../../models/tour-waitlist.model");
+  const GuideFeedback = require("../../models/guide-feedback.model");
+  const Customer = require("../../models/operations.model").Customer;
+  const [complaints, reviewCare, waitlist, crmStages, guideFeedback] = await Promise.all([
+    canViewOperations
+      ? Complaint.aggregate([
+          { $match: { isDemo: { $ne: true } } },
+          {
+            $group: {
+              _id: null,
+              open: {
+                $sum: {
+                  $cond: [{ $in: ["$status", ["pending", "processing"]] }, 1, 0]
+                }
+              },
+              overdue: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $in: ["$status", ["pending", "processing"]] },
+                        { $lt: ["$dueAt", now] }
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              },
+              urgent: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $in: ["$status", ["pending", "processing"]] },
+                        { $eq: ["$priority", "urgent"] }
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              }
+            }
+          }
+        ])
+      : Promise.resolve([]),
+    canViewOperations
+      ? ReviewCareCase.aggregate([
+          { $match: { isDemo: { $ne: true } } },
+          {
+            $group: {
+              _id: null,
+              open: {
+                $sum: {
+                  $cond: [{ $in: ["$status", ["new", "in_progress"]] }, 1, 0]
+                }
+              },
+              overdue: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $in: ["$status", ["new", "in_progress"]] },
+                        { $lt: ["$dueAt", now] }
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              }
+            }
+          }
+        ])
+      : Promise.resolve([]),
+    canViewBusiness
+      ? TourWaitlist.aggregate([
+          { $match: { isDemo: { $ne: true } } },
+          { $group: { _id: "$status", count: { $sum: 1 } } }
+        ])
+      : Promise.resolve([]),
+    canViewOperations
+      ? Customer.aggregate([
+          { $match: { isDemo: { $ne: true } } },
+          {
+            $group: {
+              _id: { $ifNull: ["$pipelineStage", "lead"] },
+              count: { $sum: 1 },
+              followUpsDue: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $eq: ["$followUpStatus", "pending"] },
+                        { $lte: ["$followUpAt", now] }
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              }
+            }
+          }
+        ])
+      : Promise.resolve([]),
+    canViewOperations
+      ? GuideFeedback.aggregate([
+          { $match: { isDemo: { $ne: true }, status: "published" } },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              averageRating: { $avg: "$rating" },
+              lowRating: {
+                $sum: { $cond: [{ $lte: ["$rating", 2] }, 1, 0] }
+              }
+            }
+          }
+        ])
+      : Promise.resolve([])
+  ]);
+  const pipeline: Record<string, number> = {};
+  let followUpsDue = 0;
+  for(const item of crmStages) {
+    pipeline[String(item._id || "lead")] = item.count || 0;
+    followUpsDue += item.followUpsDue || 0;
+  }
+  const waitlistCounts = Object.fromEntries(waitlist.map(item => [item._id, item.count]));
+  return {
+    complaints: complaints[0] || { open: 0, overdue: 0, urgent: 0 },
+    reviewCare: reviewCare[0] || { open: 0, overdue: 0 },
+    crm: { followUpsDue, pipeline },
+    waitlist: {
+      waiting: waitlistCounts.waiting || 0,
+      contacted: waitlistCounts.contacted || 0
+    },
+    guideFeedback: guideFeedback[0] || { total: 0, averageRating: 0, lowRating: 0 }
+  };
+};
+
 module.exports.dashboard = async (req: TourRequest, res: TourResponse) => {
   const visibleCategories = await require("../../helpers/category.helper")
     .visibleIds();
@@ -86,9 +236,12 @@ module.exports.dashboard = async (req: TourRequest, res: TourResponse) => {
       }]
     });
 
+  const summary = await workflowSummary(req.permissions || []);
+
   responseHelper.page(req, res, "admin/pages/dashboard", {
     pageTitle: "Tổng quan",
     overview: overview,
+    workflowSummary: summary,
     recentOrders: req.permissions.includes("order-view") ? await Order.find({
         deleted: false
       })

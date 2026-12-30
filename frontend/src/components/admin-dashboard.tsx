@@ -7,6 +7,56 @@ import Icon from "./icon";
 export default function AdminDashboard({ data }: { data: PageData }) {
   const overview = (data.overview || {}) as Record<string, number>;
   const canViewOrders = data.permissions?.includes("order-view");
+  const workflow = (data.workflowSummary || {}) as {
+    complaints?: { open?: number; overdue?: number; urgent?: number };
+    reviewCare?: { open?: number; overdue?: number };
+    crm?: { followUpsDue?: number; pipeline?: Record<string, number> };
+    waitlist?: { waiting?: number; contacted?: number };
+    guideFeedback?: { total?: number; averageRating?: number; lowRating?: number };
+  };
+  const permissions = data.permissions || [];
+  const canOpen = (permission: string) =>
+    permissions.includes(permission) || permissions.includes("setting-manage");
+  const workflowCards = [
+    {
+      label: "Khiếu nại đang xử lý",
+      value: Number(workflow.complaints?.open || 0).toLocaleString("vi-VN"),
+      detail: `${workflow.complaints?.overdue || 0} quá hạn · ${workflow.complaints?.urgent || 0} khẩn cấp`,
+      href: "/admin/operations/list",
+      permission: "operations-manage"
+    },
+    {
+      label: "Chăm sóc đánh giá thấp",
+      value: Number(workflow.reviewCare?.open || 0).toLocaleString("vi-VN"),
+      detail: `${workflow.reviewCare?.overdue || 0} hồ sơ quá hạn`,
+      href: "/admin/review/care",
+      permission: "operations-manage"
+    },
+    {
+      label: "Lịch gọi khách đến hạn",
+      value: Number(workflow.crm?.followUpsDue || 0).toLocaleString("vi-VN"),
+      detail: `${workflow.crm?.pipeline?.lead || 0} khách ở giai đoạn tiềm năng`,
+      href: "/admin/operations/list",
+      permission: "operations-manage"
+    },
+    {
+      label: "Khách đang chờ chỗ tour",
+      value: Number(workflow.waitlist?.waiting || 0).toLocaleString("vi-VN"),
+      detail: `${workflow.waitlist?.contacted || 0} khách đã được liên hệ`,
+      href: "/admin/business/waitlist",
+      permission: "business-manage"
+    },
+    {
+      label: "Chất lượng hướng dẫn viên",
+      value: workflow.guideFeedback?.total
+        ? Number(workflow.guideFeedback.averageRating || 0).toFixed(1) + "/5"
+        : "—",
+      detail: `${workflow.guideFeedback?.total || 0} đánh giá · ${workflow.guideFeedback?.lowRating || 0} đánh giá thấp`,
+      href: "/admin/guide-feedback",
+      permission: "operations-manage"
+    }
+  ];
+  const visibleWorkflowCards = workflowCards.filter((item) => canOpen(item.permission));
   const statuses = [
     { key: "doneOrders", label: "Hoàn thành", color: "green" },
     { key: "pendingOrders", label: "Chờ xử lý", color: "amber" },
@@ -68,6 +118,31 @@ export default function AdminDashboard({ data }: { data: PageData }) {
           </div>
         ))}
       </div>
+      {visibleWorkflowCards.length > 0 && (
+        <section className="panel dashboard-workflow-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Tiến độ nghiệp vụ</h2>
+              <p className="panel-description">
+                Số liệu vận hành thật; hồ sơ mẫu được loại khỏi KPI.
+              </p>
+            </div>
+          </div>
+          <div className="dashboard-workflow-grid">
+            {visibleWorkflowCards.map((item) => (
+              <Link
+                className="dashboard-workflow-card"
+                href={item.href}
+                key={item.label}
+              >
+                <span>{item.label}</span>
+                <strong>{item.value}</strong>
+                <small>{item.detail}</small>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="dashboard-grid">
         <RevenueChart />
         <section className="panel status-panel">

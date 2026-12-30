@@ -1867,3 +1867,237 @@ test("Vòng đời tài khoản trong đội: giữ membership nhất quán và 
   assert.match(changeLegacyRole.body.message, /thành viên/i);
   assert.deepEqual((await Role.findById(staffRole.id)).permissions, []);
 });
+
+test("Dashboard tổng hợp KPI nghiệp vụ thật và ẩn số liệu ngoài quyền được cấp", async () => {
+  const ReviewCareCase = require("../models/review-care-case.model");
+  const Waitlist = require("../models/tour-waitlist.model");
+  const GuideFeedback = require("../models/guide-feedback.model");
+  const CustomerProfile = require("../models/operations.model").Customer;
+  const overdueAt = new Date(Date.now() - 60 * 60 * 1000);
+  const futureAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+  await Complaint.create({
+    customerId: "dashboard-customer-complaint-1",
+    orderId: "dashboard-order-complaint-1",
+    subject: "Khiếu nại quá hạn khẩn cấp",
+    content: "Dữ liệu kiểm thử dashboard.",
+    status: "pending",
+    priority: "urgent",
+    dueAt: overdueAt
+  });
+  await Complaint.create({
+    customerId: "dashboard-customer-complaint-2",
+    orderId: "dashboard-order-complaint-2",
+    subject: "Khiếu nại đang xử lý",
+    content: "Dữ liệu kiểm thử dashboard.",
+    status: "processing",
+    priority: "normal",
+    dueAt: futureAt
+  });
+  await Complaint.create({
+    customerId: "dashboard-customer-complaint-demo",
+    orderId: "dashboard-order-complaint-demo",
+    subject: "Khiếu nại mẫu",
+    content: "Không tính vào KPI.",
+    status: "pending",
+    priority: "urgent",
+    dueAt: overdueAt,
+    isDemo: true
+  });
+
+  await ReviewCareCase.create({
+    reviewId: new mongoose.Types.ObjectId(),
+    orderId: "dashboard-order-review-1",
+    customerId: "dashboard-customer-review-1",
+    customerName: "Khách đánh giá 1",
+    targetTitle: "Tour kiểm thử",
+    triggerRating: 1,
+    reviewRating: 1,
+    reviewContent: "Đánh giá cần được chăm sóc.",
+    status: "new",
+    dueAt: overdueAt
+  });
+  await ReviewCareCase.create({
+    reviewId: new mongoose.Types.ObjectId(),
+    orderId: "dashboard-order-review-2",
+    customerId: "dashboard-customer-review-2",
+    customerName: "Khách đánh giá 2",
+    targetTitle: "Tour kiểm thử",
+    triggerRating: 2,
+    reviewRating: 2,
+    reviewContent: "Đánh giá đang được xử lý.",
+    status: "in_progress",
+    dueAt: futureAt
+  });
+  await ReviewCareCase.create({
+    reviewId: new mongoose.Types.ObjectId(),
+    orderId: "dashboard-order-review-demo",
+    customerId: "dashboard-customer-review-demo",
+    customerName: "Khách mẫu",
+    targetTitle: "Tour mẫu",
+    triggerRating: 1,
+    reviewRating: 1,
+    reviewContent: "Không tính vào KPI.",
+    status: "new",
+    dueAt: overdueAt,
+    isDemo: true
+  });
+
+  await Waitlist.create({
+    customerId: "dashboard-waitlist-1",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    customerNameSnapshot: "Khách đang chờ",
+    customerEmailSnapshot: "dashboard-waiting@example.com",
+    partySize: 2,
+    status: "waiting"
+  });
+  await Waitlist.create({
+    customerId: "dashboard-waitlist-2",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    customerNameSnapshot: "Khách đã liên hệ",
+    customerEmailSnapshot: "dashboard-contacted@example.com",
+    partySize: 3,
+    status: "contacted"
+  });
+  await Waitlist.create({
+    customerId: "dashboard-waitlist-demo",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    customerNameSnapshot: "Khách mẫu",
+    customerEmailSnapshot: "dashboard-demo@example.com",
+    partySize: 2,
+    status: "waiting",
+    isDemo: true
+  });
+
+  await CustomerProfile.create({
+    phone: "0900000101",
+    name: "Khách có lịch gọi đến hạn",
+    pipelineStage: "qualified",
+    followUpStatus: "pending",
+    followUpAt: overdueAt
+  });
+  await CustomerProfile.create({
+    phone: "0900000102",
+    name: "Khách tiềm năng",
+    pipelineStage: "lead",
+    followUpStatus: "pending",
+    followUpAt: futureAt
+  });
+  await CustomerProfile.create({
+    phone: "0900000103",
+    name: "Khách mẫu CRM",
+    pipelineStage: "lead",
+    followUpStatus: "pending",
+    followUpAt: overdueAt,
+    isDemo: true
+  });
+
+  await GuideFeedback.create({
+    customerId: "dashboard-guide-customer-1",
+    customerNameSnapshot: "Khách hướng dẫn 1",
+    orderId: new mongoose.Types.ObjectId(),
+    guidePartnerId: "dashboard-guide-1",
+    guideNameSnapshot: "Hướng dẫn viên kiểm thử",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    rating: 2,
+    punctuality: 2,
+    communication: 2,
+    professionalism: 2,
+    safety: 2,
+    content: "Đánh giá thật cần cải thiện.",
+    status: "published"
+  });
+  await GuideFeedback.create({
+    customerId: "dashboard-guide-customer-2",
+    customerNameSnapshot: "Khách hướng dẫn 2",
+    orderId: new mongoose.Types.ObjectId(),
+    guidePartnerId: "dashboard-guide-1",
+    guideNameSnapshot: "Hướng dẫn viên kiểm thử",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    rating: 4,
+    punctuality: 4,
+    communication: 4,
+    professionalism: 4,
+    safety: 4,
+    content: "Đánh giá thật tốt.",
+    status: "published"
+  });
+  await GuideFeedback.create({
+    customerId: "dashboard-guide-customer-demo",
+    customerNameSnapshot: "Khách mẫu",
+    orderId: new mongoose.Types.ObjectId(),
+    guidePartnerId: "dashboard-guide-1",
+    guideNameSnapshot: "Hướng dẫn viên mẫu",
+    tourId: tour.id,
+    tourNameSnapshot: tour.name,
+    rating: 1,
+    punctuality: 1,
+    communication: 1,
+    professionalism: 1,
+    safety: 1,
+    content: "Không tính vào KPI.",
+    status: "published",
+    isDemo: true
+  });
+
+  const dashboard = (await request(app)
+    .get("/api/v1/admin/dashboard")
+    .set("Cookie", cookie)
+    .expect(200)).body.data.workflowSummary;
+  assert.deepEqual(dashboard.complaints, { open: 2, overdue: 1, urgent: 1 });
+  assert.deepEqual(dashboard.reviewCare, { open: 2, overdue: 1 });
+  assert.deepEqual(dashboard.crm, {
+    followUpsDue: 1,
+    pipeline: { lead: 1, qualified: 1 }
+  });
+  assert.deepEqual(dashboard.waitlist, { waiting: 1, contacted: 1 });
+  assert.equal(dashboard.guideFeedback.total, 2);
+  assert.equal(dashboard.guideFeedback.averageRating, 3);
+  assert.equal(dashboard.guideFeedback.lowRating, 1);
+
+  const operationsRole = await Role.create({
+    name: "Dashboard operations viewer",
+    permissions: ["dashboard-view", "operations-manage"]
+  });
+  const operationsViewer = await Account.create({
+    fullName: "Người xem nghiệp vụ vận hành",
+    email: "dashboard-operations@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: operationsRole.id
+  });
+  const operationsSummary = (await request(app)
+    .get("/api/v1/admin/dashboard")
+    .set("Cookie", token(operationsViewer))
+    .expect(200)).body.data.workflowSummary;
+  assert.equal(operationsSummary.complaints.open, 2);
+  assert.equal(operationsSummary.crm.followUpsDue, 1);
+  assert.equal(operationsSummary.guideFeedback.total, 2);
+  assert.deepEqual(operationsSummary.waitlist, { waiting: 0, contacted: 0 });
+
+  const dashboardOnlyRole = await Role.create({
+    name: "Dashboard viewer",
+    permissions: ["dashboard-view"]
+  });
+  const dashboardViewer = await Account.create({
+    fullName: "Chỉ xem tổng quan",
+    email: "dashboard-viewer@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: dashboardOnlyRole.id
+  });
+  const restrictedSummary = (await request(app)
+    .get("/api/v1/admin/dashboard")
+    .set("Cookie", token(dashboardViewer))
+    .expect(200)).body.data.workflowSummary;
+  assert.deepEqual(restrictedSummary.complaints, { open: 0, overdue: 0, urgent: 0 });
+  assert.deepEqual(restrictedSummary.reviewCare, { open: 0, overdue: 0 });
+  assert.deepEqual(restrictedSummary.crm, { followUpsDue: 0, pipeline: {} });
+  assert.deepEqual(restrictedSummary.waitlist, { waiting: 0, contacted: 0 });
+  assert.deepEqual(restrictedSummary.guideFeedback, { total: 0, averageRating: 0, lowRating: 0 });
+});
