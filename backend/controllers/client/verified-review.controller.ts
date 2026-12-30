@@ -3,6 +3,7 @@ const Joi = require("joi");
 const mongoose = require("mongoose");
 const { defineHandler, fail } = require("../../helpers/controller.helper");
 const Review = require("../../models/review.model");
+const ReviewCareCase = require("../../models/review-care-case.model");
 const Order = require("../../models/order.model");
 const Tour = require("../../models/tour.model");
 const tourHelper = require("../../helpers/tour.helper");
@@ -31,6 +32,40 @@ const displayName = customer => String(customer.fullName || "").trim().slice(0, 
   "Khách hàng";
 
 const findTour = async slug => Tour.findOne({ ...await tourHelper.visibleFilter(), slug });
+
+// Tạo hoặc cập nhật hồ sơ chăm sóc nội bộ sau đánh giá xác thực.
+const syncReviewCareCase = async ({ review, orderId, customerId, session }) => {
+  const existingQuery = ReviewCareCase.findOne({ reviewId: review._id });
+  if(session) existingQuery.session(session);
+  const existing = await existingQuery;
+  if(review.rating > 2 && !existing) {
+    return null;
+  }
+
+  const update = {
+    $set: {
+      reviewRating: review.rating,
+      reviewContent: review.content,
+      targetTitle: review.targetTitle,
+      customerName: review.authorName
+    }
+  } as Record<string, unknown>;
+  if(review.rating <= 2) {
+    update.$setOnInsert = {
+      orderId: String(orderId),
+      customerId: String(customerId),
+      triggerRating: review.rating,
+      status: "new",
+      priority: review.rating === 1 ? "urgent" : "high",
+      dueAt: new Date(Date.now() + (review.rating === 1 ? 24 : 48) * 60 * 60 * 1000),
+      version: 0,
+      history: [{ action: "created_from_low_review", actor: "system", note: "Tự động tạo từ đánh giá xác thực 1–2 sao.", at: new Date() }]
+    };
+    await ReviewCareCase.updateOne({ reviewId: review._id }, update, { upsert: true, session });
+    return;
+  }
+  await ReviewCareCase.updateOne({ reviewId: review._id }, update, { session });
+};
 
 module.exports.getEligibility = defineHandler(async (req, res) => {
   const tour = await findTour(req.params.slug);
@@ -92,17 +127,23 @@ module.exports.create = defineHandler(async (req, res) => {
     return fail(res, "Chỉ tài khoản sở hữu đơn tour đã hoàn thành và thanh toán đủ mới được đánh giá xác thực.", 403);
   }
 
+  const session = await mongoose.startSession();
   try {
-    const review = await Review.create({
-      targetType: "tour",
-      targetId: String(tour.id),
-      targetTitle: tour.name,
-      categoryId: tour.category || "",
-      authorName: displayName(res.locals.customer),
-      content: value.content,
-      rating: value.rating,
-      verifiedOrderId: order._id,
-      verifiedCustomerId: res.locals.customer.id
+    let review;
+    await session.withTransaction(async () => {
+      const createdReviews = await Review.create([{
+        targetType: "tour",
+        targetId: String(tour.id),
+        targetTitle: tour.name,
+        categoryId: tour.category || "",
+        authorName: displayName(res.locals.customer),
+        content: value.content,
+        rating: value.rating,
+        verifiedOrderId: order._id,
+        verifiedCustomerId: res.locals.customer.id
+      }], { session });
+      review = createdReviews[0];
+      await syncReviewCareCase({ review, orderId: order._id, customerId: res.locals.customer.id, session });
     });
     return res.status(201).json({ code: "success", data: { review: publicReview(review) } });
   } catch(error) {
@@ -110,6 +151,8 @@ module.exports.create = defineHandler(async (req, res) => {
       return fail(res, "Đơn hàng này đã có đánh giá cho tour.", 409);
     }
     throw error;
+  } finally {
+    await session.endSession();
   }
 });
 
@@ -135,8 +178,27 @@ module.exports.change = defineHandler(async (req, res) => {
   if(error) {
     return fail(res, "Vui lòng nhập nội dung và số sao từ 1 đến 5.");
   }
-  await Review.updateOne({ _id: review._id, verifiedCustomerId: res.locals.customer.id }, {
-    $set: { content: value.content, rating: value.rating }
-  });
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const updatedReview = await Review.findOneAndUpdate({
+        _id: review._id,
+        verifiedCustomerId: res.locals.customer.id
+      }, {
+        $set: { content: value.content, rating: value.rating }
+      }, { new: true, session }).select("+verifiedCustomerId");
+      if(!updatedReview) {
+        throw new Error("Đánh giá đã bị xóa. Vui lòng tải lại trang.");
+      }
+      await syncReviewCareCase({
+        review: updatedReview,
+        orderId: updatedReview.verifiedOrderId,
+        customerId: res.locals.customer.id,
+        session
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
   return res.json({ code: "success" });
 });

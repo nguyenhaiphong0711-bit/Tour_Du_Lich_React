@@ -69,6 +69,13 @@ module.exports.checkPermission = (permission) => (req: TourRequest, res: TourRes
     });
 };
 
+module.exports.checkAnyPermission = (...permissions) => (req: TourRequest, res: TourResponse, next: TourNext) => {
+  if(permissions.some(permission => req.permissions.includes(permission))) {
+    return next();
+  }
+  return module.exports.checkPermission(permissions[0] || "setting-manage")(req, res, next);
+};
+
 module.exports.verifyResetToken = async (req: TourRequest, res: TourResponse, next: TourNext) => {
   try {
     const decoded = jwt.verify(req.cookies.resetToken || "", process.env.JWT_SECRET);

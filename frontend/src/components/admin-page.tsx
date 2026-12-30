@@ -31,6 +31,7 @@ import PhoneOrderForm, {
 import PhoneOrderPaymentLink from "./phone-order-payment-link";
 import BannerManager from "./banner-manager";
 import ReviewAdmin from "./review-admin";
+import ReviewCareAdmin from "./review-care-admin";
 import ReviewInvitationsAdmin from "./review-invitations-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
 import PaymentReconciliation from "./payment-reconciliation";
@@ -182,6 +183,10 @@ export default function AdminPage({ path }: { path: string }) {
     "review/invitations": [
       "Theo dõi thư mời đánh giá",
       "Kiểm tra trạng thái gửi thư và xếp lại những thư thất bại còn đủ điều kiện."
+    ],
+    "review/care": [
+      "Chăm sóc đánh giá thấp",
+      "Theo dõi đánh giá 1–2 sao, phân công nhân viên và ghi nhận kết quả chăm sóc."
     ],
     "blog/list": [
       "Quản lý tin tức",
@@ -491,6 +496,7 @@ export default function AdminPage({ path }: { path: string }) {
                 refresh={(message) => void load(message)}
               />
             )}
+            {path === "review/care" && <ReviewCareAdmin initial={data} />}
             {path === "blog/list" && (
               <ArticleAdminList
                 data={data}

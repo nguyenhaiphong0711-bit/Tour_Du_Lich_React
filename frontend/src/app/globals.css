@@ -482,10 +482,48 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 .review-admin-group h2 { font-size: 20px; color: #4f46e5; }
 .review-admin-target { padding: 12px 0 0; }
 .review-admin-target h3 { font-size: 16px; }
+
+.review-care-admin { display: grid; gap: 16px; }
+.review-care-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.review-care-summary > div { display: grid; gap: 5px; padding: 18px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+.review-care-summary strong { color: #1f2937; font-size: 26px; line-height: 1.1; }
+.review-care-summary span, .review-care-actions > span { color: #667085; font-size: 13px; }
+.review-care-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+.review-care-filters label, .review-care-controls label { display: grid; flex: 1 1 190px; gap: 6px; color: #344054; font-size: 13px; font-weight: 600; }
+.review-care-filters input, .review-care-filters select, .review-care-controls select, .review-care-controls textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #d0d5dd; border-radius: 9px; color: #101828; background: #fff; font: inherit; }
+.review-care-list { display: grid; gap: 14px; }
+.review-care-card { display: grid; gap: 14px; padding: 20px; border: 1px solid #e1e5ec; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px rgb(16 24 40 / 4%); }
+.review-care-card-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
+.review-care-card-heading h2 { margin: 5px 0 0; color: #101828; font-size: 19px; }
+.review-care-kicker { color: #667085; font-size: 13px; font-weight: 600; }
+.review-care-status, .review-care-demo { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; color: #344054; background: #f2f4f7; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.review-care-status.is-new { color: #9a3412; background: #ffedd5; }
+.review-care-status.is-in_progress { color: #1d4ed8; background: #dbeafe; }
+.review-care-status.is-resolved { color: #047857; background: #d1fae5; }
+.review-care-status.is-closed { color: #475467; background: #eaecf0; }
+.review-care-review { padding: 14px; border-radius: 12px; background: #fff8f1; }
+.review-care-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #b54708; }
+.review-care-rating > span { letter-spacing: 1px; }
+.review-care-rating small { color: #667085; }
+.review-care-review p { margin: 8px 0 0; color: #344054; line-height: 1.55; white-space: pre-wrap; }
+.review-care-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #667085; font-size: 13px; }
+.review-care-meta .is-overdue { color: #b42318; font-weight: 700; }
+.review-care-demo { color: #6941c6; background: #f4ebff; }
+.review-care-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.review-care-note { grid-column: 1 / -1; }
+.review-care-controls textarea { min-height: 72px; resize: vertical; }
+.review-care-error { margin: 0; color: #b42318; font-size: 13px; }
+.review-care-actions, .review-care-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.review-care-empty { padding: 30px; border: 1px dashed #cbd5e1; border-radius: 14px; color: #667085; text-align: center; background: #fff; }
+.review-care-pagination { justify-content: center; margin: 4px 0 18px; color: #667085; }
 @media (max-width: 600px) {
   .reviews-form { padding: 14px; }
   .reviews-heading { align-items: flex-start; }
   .review-admin-group { padding: 14px; }
+  .review-care-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-care-controls { grid-template-columns: 1fr; }
+  .review-care-note { grid-column: auto; }
+  .review-care-card { padding: 15px; }
 }
 
 /* Trang tin có hai dải quảng cáo riêng, nội dung giữ chiều rộng linh hoạt. */
