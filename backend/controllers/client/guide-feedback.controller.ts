@@ -118,9 +118,9 @@ module.exports.get = defineHandler(async (req, res) => {
       isDemo: { $ne: true }
     })
   ]);
-  const guideById = new Map(guides.map(item => [String(item.id), item]));
-  const feedbackByKey = new Map(feedbacks.map(item =>
-    [String(item.orderId) + ":" + item.guidePartnerId, item]
+  const guideById = new Map<string, any>(guides.map(item => [String(item.id), item] as const));
+  const feedbackByKey = new Map<string, any>(feedbacks.map(item =>
+    [String(item.orderId) + ":" + item.guidePartnerId, item] as const
   ));
   const seen = new Set<string>();
   const items = [];

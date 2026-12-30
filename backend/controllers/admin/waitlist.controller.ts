@@ -4,6 +4,7 @@ const Joi = require("joi");
 const mongoose = require("mongoose");
 const Waitlist = require("../../models/tour-waitlist.model");
 const operations = require("../../helpers/operations.helper");
+const { contextDto } = require("../../src/helpers/dto");
 
 const statuses = ["waiting", "contacted", "booked", "cancelled", "expired"];
 const statusNames = {
@@ -51,6 +52,8 @@ module.exports.get = defineHandler(async (req, res) => {
   res.json({
     code: "success",
     data: {
+      ...contextDto(res.locals),
+      pageTitle: "Danh sách chờ chỗ",
       items: items.map(item => ({
         id: String(item._id),
         tourId: String(item.tourId),

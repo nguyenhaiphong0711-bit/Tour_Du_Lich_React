@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const { defineHandler, fail } = require("../../helpers/controller.helper");
 const Feedback = require("../../models/guide-feedback.model");
 const operations = require("../../helpers/operations.helper");
+const { contextDto } = require("../../src/helpers/dto");
 
 const statuses = ["published", "under_review", "hidden"];
 const statusNames = {
@@ -66,6 +67,8 @@ module.exports.get = defineHandler(async (req, res) => {
   res.json({
     code: "success",
     data: {
+      ...contextDto(res.locals),
+      pageTitle: "Đánh giá hướng dẫn viên",
       items: items.map(item => ({
         id: String(item._id),
         orderId: String(item.orderId),
