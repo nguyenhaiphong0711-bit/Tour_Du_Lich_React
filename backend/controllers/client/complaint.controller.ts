@@ -17,6 +17,7 @@ const complaintDto = (item, orderCode = "") => ({
   content: item.content,
   status: item.status,
   response: item.response || "",
+  dueAt: item.dueAt || null,
   version: item.version || 0,
   createdAt: item.createdAt,
   updatedAt: item.updatedAt,
@@ -40,7 +41,7 @@ module.exports.get = defineHandler(async (req, res) => {
     return fail(res, "Trang khiếu nại không hợp lệ.");
   }
   const customerId = res.locals.customer.id;
-  const filter = { customerId };
+  const filter = { customerId, isDemo: { $ne: true } };
   const [items, total] = await Promise.all([
     Complaint.find(filter).sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * pageSize).limit(pageSize).lean(),
@@ -74,12 +75,15 @@ module.exports.post = defineHandler(async (req, res) => {
 
   const customerId = res.locals.customer.id;
   const order = await Order.findOne({ _id: value.orderId, customerId, deleted: false })
-    .select("code");
+    .select("code fullName phone");
   if(!order) return fail(res, "Không tìm thấy đơn của bạn.", 404);
 
   const complaint = await Complaint.create({
     ...value,
     customerId,
+    orderCodeSnapshot: order.code || "",
+    customerNameSnapshot: order.fullName || "",
+    customerPhoneSnapshot: order.phone || "",
     history: [{ status: "pending", actor: customerId, at: new Date() }]
   });
   res.status(201).json({

@@ -4,6 +4,9 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
   customerId: { type: String, required: true, index: true },
   orderId: { type: String, required: true, index: true },
+  orderCodeSnapshot: { type: String, default: "", maxlength: 40 },
+  customerNameSnapshot: { type: String, default: "", maxlength: 100 },
+  customerPhoneSnapshot: { type: String, default: "", maxlength: 30 },
   subject: { type: String, required: true, maxlength: 120 },
   content: { type: String, required: true, maxlength: 3000 },
   status: {
@@ -12,7 +15,17 @@ const schema = new mongoose.Schema({
     default: "pending",
     index: true
   },
+  priority: {
+    type: String,
+    enum: ["low", "normal", "high", "urgent"],
+    default: "normal",
+    index: true
+  },
   assignedTo: { type: String, default: "" },
+  dueAt: { type: Date, default: () => new Date(Date.now() + 48 * 60 * 60 * 1000), index: true },
+  firstResponseAt: Date,
+  resolvedAt: Date,
+  isDemo: { type: Boolean, default: false, index: true },
   response: { type: String, default: "", maxlength: 3000 },
   history: [{
     _id: false,
@@ -25,4 +38,5 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 
 schema.index({ customerId: 1, createdAt: -1 });
+schema.index({ status: 1, priority: 1, dueAt: 1 });
 module.exports = mongoose.model("Complaint", schema);

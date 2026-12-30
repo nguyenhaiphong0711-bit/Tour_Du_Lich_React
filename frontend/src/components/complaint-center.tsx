@@ -19,6 +19,13 @@ type Complaint = {
   content: string;
   response: string;
   status: string;
+  priority?: "low" | "normal" | "high" | "urgent";
+  priorityName?: string;
+  assignedTo?: string;
+  assigneeName?: string;
+  dueAt?: string | null;
+  overdue?: boolean;
+  isDemo?: boolean;
   version: number;
   createdAt: string;
   updatedAt?: string;
@@ -27,6 +34,8 @@ type Complaint = {
 
 type ComplaintResult = {
   items: Complaint[];
+  accounts?: { id: string; fullName: string }[];
+  counts?: { pending: number; processing: number; resolved: number; rejected: number };
   total: number;
   page: number;
   pageSize: number;
@@ -255,6 +264,9 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                   {labelFor(item.status)}
                 </span>
               </header>
+              {item.dueAt && !["resolved", "rejected"].includes(item.status) && (
+                <p className="complaint-created">Dự kiến phản hồi trước {formatDate(item.dueAt)}</p>
+              )}
               <p className="complaint-content">{item.content}</p>
               <div
                 className="complaint-timeline"
@@ -318,7 +330,13 @@ export function AdminComplaints() {
   });
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Filter>("");
+  const [priority, setPriority] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [priorities, setPriorities] = useState<Record<string, string>>({});
+  const [assignees, setAssignees] = useState<Record<string, string>>({});
+  const [dueDates, setDueDates] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -327,6 +345,8 @@ export function AdminComplaints() {
   const load = useCallback(async () => {
     const params = new URLSearchParams({ page: String(page) });
     if (status) params.set("status", status);
+    if (priority) params.set("priority", priority);
+    if (searchTerm.trim()) params.set("keyword", searchTerm.trim());
     const result = await api<ComplaintResult>(
       "/admin/operations/complaints?" + params.toString()
     );
@@ -338,7 +358,7 @@ export function AdminComplaints() {
         pageSize: 30
       }
     );
-  }, [page, status]);
+  }, [page, status, priority, searchTerm]);
 
   useEffect(() => {
     setLoading(true);
@@ -363,11 +383,16 @@ export function AdminComplaints() {
         method: "PATCH",
         body: JSON.stringify({
           status: next,
-          response: responses[item.id] || "",
+          response: responses[item.id] || item.response || "",
+          priority: priorities[item.id] || item.priority || "normal",
+          assignedTo: assignees[item.id] ?? item.assignedTo ?? "",
+          ...(dueDates[item.id]
+            ? { dueAt: new Date(dueDates[item.id]).toISOString() }
+            : {}),
           version: item.version
         })
       });
-      setMessage("Đã cập nhật khiếu nại và gửi thông báo cho khách.");
+      setMessage("Đã cập nhật khiếu nại.");
       setResponses((current) => ({ ...current, [item.id]: "" }));
       await load();
     } catch (updateError) {
@@ -391,26 +416,79 @@ export function AdminComplaints() {
         <p>Tiếp nhận, xử lý và lưu lại từng phản hồi gửi tới khách hàng.</p>
       </div>
 
-      <label className="complaint-filter">
-        Lọc trạng thái
-        <select
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as Filter);
+      <div className="complaint-summary">
+        <div>
+          <strong>{data.counts?.pending || 0}</strong>
+          <span>Chờ tiếp nhận</span>
+        </div>
+        <div>
+          <strong>{data.counts?.processing || 0}</strong>
+          <span>Đang xử lý</span>
+        </div>
+        <div>
+          <strong>{data.counts?.resolved || 0}</strong>
+          <span>Đã giải quyết</span>
+        </div>
+        <div>
+          <strong>{data.counts?.rejected || 0}</strong>
+          <span>Đã từ chối</span>
+        </div>
+      </div>
+
+      <div className="complaint-admin-filters">
+        <label className="complaint-filter">
+          Tìm khiếu nại
+          <input
+            value={keyword}
+            maxLength={100}
+            placeholder="Khách, nội dung hoặc mã đơn"
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+        </label>
+        <label className="complaint-filter">
+          Lọc trạng thái
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as Filter);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries(labels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="complaint-filter">
+          Mức ưu tiên
+          <select
+            value={priority}
+            onChange={(event) => {
+              setPriority(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả mức ưu tiên</option>
+            <option value="urgent">Khẩn cấp</option>
+            <option value="high">Cao</option>
+            <option value="normal">Bình thường</option>
+            <option value="low">Thấp</option>
+          </select>
+        </label>
+        <button
+          className="btn btn-outline"
+          type="button"
+          onClick={() => {
+            setSearchTerm(keyword.trim());
             setPage(1);
           }}
         >
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(labels).map(([key, label]) => (
-            <option
-              key={key}
-              value={key}
-            >
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+          Tìm kiếm
+        </button>
+      </div>
 
       {message && (
         <p
@@ -451,6 +529,7 @@ export function AdminComplaints() {
                     {" · "}
                     {item.customerName || "Khách hàng"}
                     {item.customerPhone ? " · " + item.customerPhone : ""}
+                  {item.isDemo && " · Dữ liệu mẫu"}
                   </span>
                   <h3>{item.subject}</h3>
                 </div>
@@ -463,8 +542,86 @@ export function AdminComplaints() {
               </header>
               <p className="complaint-created">
                 Gửi lúc {formatDate(item.createdAt)}
+                {item.dueAt && (
+                  <span className={item.overdue ? "complaint-overdue" : ""}>
+                    {" · Hạn xử lý " + formatDate(item.dueAt)}
+                    {item.overdue ? " · Quá hạn" : ""}
+                  </span>
+                )}
               </p>
               <p className="complaint-content">{item.content}</p>
+              {item.response && (
+                <p className="complaint-current-response">
+                  <strong>Phản hồi gần nhất:</strong> {item.response}
+                </p>
+              )}
+
+              <div className="complaint-assignment">
+                <label>
+                  Mức ưu tiên
+                  <select
+                    value={priorities[item.id] || item.priority || "normal"}
+                    onChange={(event) =>
+                      setPriorities((current) => ({
+                        ...current,
+                        [item.id]: event.target.value
+                      }))
+                    }
+                  >
+                    <option value="urgent">Khẩn cấp</option>
+                    <option value="high">Cao</option>
+                    <option value="normal">Bình thường</option>
+                    <option value="low">Thấp</option>
+                  </select>
+                </label>
+                <label>
+                  Nhân viên phụ trách
+                  <select
+                    value={assignees[item.id] ?? item.assignedTo ?? ""}
+                    onChange={(event) =>
+                      setAssignees((current) => ({
+                        ...current,
+                        [item.id]: event.target.value
+                      }))
+                    }
+                  >
+                    <option value="">Chưa phân công</option>
+                    {(data.accounts || []).map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.fullName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Hạn xử lý
+                  <input
+                    type="datetime-local"
+                    value={
+                      dueDates[item.id] ||
+                      (item.dueAt
+                        ? new Date(item.dueAt).toISOString().slice(0, 16)
+                        : "")
+                    }
+                    onChange={(event) =>
+                      setDueDates((current) => ({
+                        ...current,
+                        [item.id]: event.target.value
+                      }))
+                    }
+                  />
+                </label>
+                <span>
+                  Đang phụ trách: {item.assigneeName || "Chưa phân công"} · Ưu tiên {item.priorityName || "Bình thường"}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void update(item, item.status)}
+                >
+                  Lưu phân công
+                </button>
+              </div>
 
               <details className="complaint-admin-history">
                 <summary>Lịch sử xử lý ({item.history.length})</summary>
@@ -490,7 +647,7 @@ export function AdminComplaints() {
                 </div>
               </details>
 
-              {["pending", "processing"].includes(item.status) && (
+              {["pending", "processing", "resolved", "rejected"].includes(item.status) && (
                 <div className="complaint-admin-actions">
                   <label>
                     Nội dung phản hồi
@@ -525,13 +682,24 @@ export function AdminComplaints() {
                         Giải quyết
                       </button>
                     )}
-                    <button
-                      type="button"
-                      disabled={busy || !responses[item.id]?.trim()}
-                      onClick={() => void update(item, "rejected")}
-                    >
-                      Từ chối
-                    </button>
+                    {["resolved", "rejected"].includes(item.status) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void update(item, "processing")}
+                      >
+                        Mở lại xử lý
+                      </button>
+                    )}
+                    {["pending", "processing"].includes(item.status) && (
+                      <button
+                        type="button"
+                        disabled={busy || !responses[item.id]?.trim()}
+                        onClick={() => void update(item, "rejected")}
+                      >
+                        Từ chối
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
