@@ -4,6 +4,7 @@ import { api } from "@/lib/api-client";
 import { AdminComplaints } from "./complaint-center";
 import CustomerHistory from "./customer-history";
 import ContractManager from "./contract-manager";
+import CustomerFollowups from "./customer-followups";
 
 type Customer = {
   phone: string;
@@ -311,6 +312,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       {tab === "contracts" && <ContractManager orders={data.orders} />}
       {tab === "customers" && (
         <section className="panel workflow-panel">
+          <CustomerFollowups />
           <h2>CRM và quy trình chăm sóc khách</h2>
           <p>Phân loại cơ hội, theo dõi giá trị dự kiến và lịch liên hệ tiếp theo.</p>
           <div className="customer-pipeline-metrics">

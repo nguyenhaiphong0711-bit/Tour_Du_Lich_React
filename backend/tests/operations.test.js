@@ -618,6 +618,110 @@ test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   const Audit = require("../models/operations.model").Audit;
   assert.equal(await Audit.countDocuments({ action: "customer.pipeline.updated", entityId: body.phone }), 3);
 });
+test("Hàng đợi lịch gọi lọc dữ liệu mẫu, phân trang và ghi nhận kết quả an toàn", async () => {
+  const now = Date.now();
+  const dueAt = new Date(now - 60 * 60 * 1000);
+  const futureAt = new Date(now + 2 * 24 * 60 * 60 * 1000);
+  const duePhone = "0900000888";
+  const demoPhone = "0900000891";
+  await Customer.create({
+    phone: duePhone,
+    name: "Khách cần gọi lại",
+    followUpStatus: "pending",
+    followUpAt: dueAt,
+    version: 0
+  });
+  await Customer.create({
+    phone: "0900000889",
+    name: "Khách có lịch sắp tới",
+    followUpStatus: "pending",
+    followUpAt: futureAt
+  });
+  await Customer.create({
+    phone: "0900000890",
+    name: "Khách đã liên hệ",
+    followUpStatus: "done",
+    followUpAt: dueAt
+  });
+  await Customer.create({
+    phone: demoPhone,
+    name: "Lịch mẫu không tính KPI",
+    followUpStatus: "pending",
+    followUpAt: dueAt,
+    isDemo: true
+  });
+  await Customer.insertMany(Array.from({ length: 21 }, (_, index) => ({
+    phone: "091" + String(index).padStart(7, "0"),
+    name: "Khách phân trang " + index,
+    followUpStatus: "pending",
+    followUpAt: dueAt
+  })));
+
+  const path = "/api/v1/admin/operations/followups";
+  await request(app).get(path).expect(401);
+  const viewerRole = await Role.create({
+    name: "Viewer without operations permission",
+    permissions: ["dashboard-view"]
+  });
+  const viewer = await Account.create({
+    fullName: "Người chỉ xem dashboard",
+    email: "followup-viewer@example.com",
+    password: await bcrypt.hash("Followup123!", 4),
+    status: "active",
+    role: viewerRole.id
+  });
+  await request(app).get(path).set("Cookie", token(viewer)).expect(403);
+
+  const firstPage = (await admin("get", "operations/followups")
+    .query({ status: "due", page: 1 })).body.data;
+  assert.equal(firstPage.pagination.total, 22);
+  assert.equal(firstPage.pagination.pageCount, 2);
+  assert.equal(firstPage.items.length, 20);
+  assert.equal(firstPage.counts.due, 22);
+  assert.equal(firstPage.counts.upcoming, 1);
+  assert.equal(firstPage.counts.done, 1);
+  assert.equal(firstPage.items.some(item => item.phone === demoPhone), false);
+  const overview = (await admin("get", "operations/list")).body.data.customerPipeline;
+  assert.equal(overview.dueFollowUps, 22);
+  assert.equal(overview.counts.lead, 24);
+  const samples = (await admin("get", "operations/followups")
+    .query({ status: "due", includeDemo: "1", page: 1 })).body.data;
+  assert.equal(samples.pagination.total, 23);
+  assert.equal(samples.items.find(item => item.phone === demoPhone).isDemo, true);
+  assert.equal((await admin("patch", "operations/followups/" + demoPhone)
+    .send({ action: "complete", version: 0 })).status, 404);
+  const secondPage = (await admin("get", "operations/followups")
+    .query({ status: "due", page: 2 })).body.data;
+  assert.equal(secondPage.items.length, 2);
+
+  const searched = (await admin("get", "operations/followups")
+    .query({ status: "due", keyword: "Khách cần gọi lại" })).body.data;
+  assert.equal(searched.pagination.total, 1);
+  assert.equal(searched.items[0].phone, duePhone);
+
+  const completePath = "operations/followups/" + duePhone;
+  const completed = await admin("patch", completePath)
+    .send({ action: "complete", version: 0 });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.body.data.customer.followUpStatus, "done");
+  assert.equal(completed.body.data.customer.version, 1);
+  assert.ok(completed.body.data.customer.lastContactAt);
+  assert.equal((await admin("patch", completePath)
+    .send({ action: "complete", version: 0 })).status, 409);
+  assert.equal((await admin("patch", completePath)
+    .send({ action: "reschedule", followUpAt: dueAt.toISOString(), version: 1 })).status, 400);
+
+  const rescheduled = await admin("patch", completePath)
+    .send({ action: "reschedule", followUpAt: futureAt.toISOString(), version: 1 });
+  assert.equal(rescheduled.status, 200);
+  assert.equal(rescheduled.body.data.customer.followUpStatus, "pending");
+  assert.equal(rescheduled.body.data.customer.version, 2);
+  const Audit = require("../models/operations.model").Audit;
+  assert.equal(await Audit.countDocuments({
+    entityId: duePhone,
+    action: { $in: ["customer.followup.completed", "customer.followup.rescheduled"] }
+  }), 2);
+});
 test("Đoàn khách không vượt số lượng đã đặt", async () => {
   await placeOrder(payload());
   const order = await Order.findOne();

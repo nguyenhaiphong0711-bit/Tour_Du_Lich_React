@@ -244,8 +244,15 @@ module.exports.getList = defineHandler(async (req, res) => {
     Mail.find({}).select("subject status attempts nextAt").sort({ createdAt: -1 }).limit(100),
     Order.find({ deleted: false }).select("code fullName phone items total status paymentStatus createdBy createdAt paidAt source")
       .sort({ createdAt: -1 }).limit(500),
-    Customer.aggregate([{ $group: { _id: { $ifNull: ["$pipelineStage", "lead"] }, count: { $sum: 1 } } }]),
-    Customer.countDocuments({ followUpStatus: "pending", followUpAt: { $lte: new Date() } })
+    Customer.aggregate([
+      { $match: { isDemo: { $ne: true } } },
+      { $group: { _id: { $ifNull: ["$pipelineStage", "lead"] }, count: { $sum: 1 } } }
+    ]),
+    Customer.countDocuments({
+      isDemo: { $ne: true },
+      followUpStatus: "pending",
+      followUpAt: { $lte: new Date() }
+    })
   ]);
   const tours = await require("../../models/tour.model").find({ deleted: false })
     .select("name stops").sort({ name: 1 });
@@ -259,6 +266,187 @@ module.exports.getList = defineHandler(async (req, res) => {
     customerPipeline: {
       counts: Object.fromEntries(customerStageRows.map(item => [item._id, item.count])),
       dueFollowUps
+    }
+  });
+});
+
+module.exports.getFollowups = defineHandler(async (req, res) => {
+  const status = String(req.query.status || "due");
+  const keyword = String(req.query.keyword || "").trim().slice(0, 100);
+  const page = Number(req.query.page || 1);
+  const includeDemo = String(req.query.includeDemo || "0");
+  const pageSize = 20;
+  if(!["0", "1"].includes(includeDemo)) {
+    return fail(res, "Tùy chọn dữ liệu mẫu không hợp lệ.");
+  }
+  if(!["due", "upcoming", "done", "all"].includes(status)) {
+    return fail(res, "Trạng thái lịch gọi không hợp lệ.");
+  }
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return fail(res, "Trang lịch gọi không hợp lệ.");
+  }
+
+  const now = new Date();
+  const filter: Record<string, unknown> = {
+    followUpAt: { $ne: null }
+  };
+  if(includeDemo !== "1") filter.isDemo = { $ne: true };
+  if(status === "due") {
+    filter.followUpStatus = "pending";
+    filter.followUpAt = { $lte: now };
+  } else if(status === "upcoming") {
+    filter.followUpStatus = "pending";
+    filter.followUpAt = { $gt: now };
+  } else if(status === "done") {
+    filter.followUpStatus = "done";
+  } else {
+    filter.followUpStatus = { $in: ["pending", "done"] };
+  }
+
+  if(keyword) {
+    const expression = new RegExp(escapeRegex(keyword), "i");
+    filter.$or = [
+      { phone: expression },
+      { name: expression }
+    ];
+  }
+  const [items, total, due, upcoming, done] = await Promise.all([
+    Customer.find(filter)
+      .select("phone name followUpAt followUpStatus pipelineStage lastContactAt version isDemo")
+      .sort({ followUpAt: 1, _id: 1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean(),
+    Customer.countDocuments(filter),
+    Customer.countDocuments({
+      isDemo: { $ne: true },
+      followUpStatus: "pending",
+      followUpAt: { $lte: now }
+    }),
+    Customer.countDocuments({
+      isDemo: { $ne: true },
+      followUpStatus: "pending",
+      followUpAt: { $gt: now }
+    }),
+    Customer.countDocuments({
+      isDemo: { $ne: true },
+      followUpStatus: "done",
+      followUpAt: { $ne: null }
+    })
+  ]);
+  reply(res, {
+    items: items.map(item => ({
+      phone: item.phone,
+      name: item.name || "",
+      followUpAt: item.followUpAt || null,
+      followUpStatus: item.followUpStatus || "none",
+      pipelineStage: item.pipelineStage || "lead",
+      lastContactAt: item.lastContactAt || null,
+      overdue: item.followUpStatus === "pending" && !!item.followUpAt && item.followUpAt < now,
+      isDemo: !!item.isDemo,
+      version: Number(item.version || 0)
+    })),
+    counts: { due, upcoming, done },
+    pagination: {
+      page,
+      pageSize,
+      total,
+      pageCount: Math.ceil(total / pageSize)
+    }
+  });
+});
+
+module.exports.patchFollowup = defineHandler(async (req, res) => {
+  const phone = String(req.params.phone || "");
+  if(!/^0[0-9]{9}$/.test(phone)) {
+    return fail(res, "Số điện thoại không hợp lệ.");
+  }
+  const { error, value } = Joi.object({
+    action: Joi.string().valid("complete", "reschedule").required(),
+    followUpAt: Joi.when("action", {
+      is: "reschedule",
+      then: Joi.date().iso().required(),
+      otherwise: Joi.forbidden()
+    }),
+    version: Joi.number().integer().min(0).required()
+  }).validate(req.body);
+  if(error) {
+    return fail(res, "Thông tin cập nhật lịch gọi không hợp lệ.");
+  }
+  const now = new Date();
+  if(value.action === "reschedule" && value.followUpAt <= now) {
+    return fail(res, "Lịch gọi mới phải ở thời điểm trong tương lai.");
+  }
+
+  const outcome = await mongoose.connection.transaction(async session => {
+    const current = await Customer.findOne({
+      phone,
+      isDemo: { $ne: true }
+    }).session(session);
+    if(!current) {
+      return { error: "Không tìm thấy lịch gọi của khách.", status: 404 };
+    }
+    const currentVersion = Number(current.version || 0);
+    if(currentVersion !== value.version) {
+      return { error: "Lịch gọi vừa được cập nhật. Hãy tải lại danh sách.", status: 409 };
+    }
+    if(value.action === "complete" && current.followUpStatus !== "pending") {
+      return { error: "Lịch gọi này không còn ở trạng thái chờ xử lý.", status: 409 };
+    }
+
+    const versionFilter = currentVersion === 0
+      ? { $or: [{ version: 0 }, { version: { $exists: false } }] }
+      : { version: currentVersion };
+    const nextStatus = value.action === "complete" ? "done" : "pending";
+    const nextFollowUpAt = value.action === "reschedule" ? value.followUpAt : current.followUpAt;
+    const updated = await Customer.findOneAndUpdate({
+      phone,
+      isDemo: { $ne: true },
+      ...versionFilter
+    }, {
+      $set: {
+        followUpStatus: nextStatus,
+        followUpAt: nextFollowUpAt,
+        ...(value.action === "complete" ? { lastContactAt: now } : {})
+      },
+      $inc: { version: 1 }
+    }, { new: true, session });
+    if(!updated) {
+      return { error: "Lịch gọi vừa được cập nhật. Hãy tải lại danh sách.", status: 409 };
+    }
+    await operations.auditChange({
+      action: value.action === "complete"
+        ? "customer.followup.completed"
+        : "customer.followup.rescheduled",
+      actor: req.account.id,
+      entityType: "customer",
+      entityId: phone,
+      before: {
+        followUpAt: current.followUpAt || null,
+        followUpStatus: current.followUpStatus || "none",
+        version: currentVersion
+      },
+      after: {
+        followUpAt: updated.followUpAt || null,
+        followUpStatus: updated.followUpStatus,
+        version: updated.version
+      },
+      session
+    });
+    return { updated };
+  });
+  if("error" in outcome) {
+    return fail(res, outcome.error, outcome.status);
+  }
+  const updated = outcome.updated;
+  reply(res, {
+    customer: {
+      phone: updated.phone,
+      name: updated.name || "",
+      followUpAt: updated.followUpAt || null,
+      followUpStatus: updated.followUpStatus || "none",
+      lastContactAt: updated.lastContactAt || null,
+      version: Number(updated.version || 0)
     }
   });
 });

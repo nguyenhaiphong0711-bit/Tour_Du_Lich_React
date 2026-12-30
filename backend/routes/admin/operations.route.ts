@@ -4,6 +4,8 @@ const controller = require("../../controllers/admin/operations.controller");
 router.use(controller.middleware1);
 router.use("/complaints", require("./complaint.route"));
 router.use("/contracts", require("./contract.route"));
+router.get("/followups", controller.getFollowups);
+router.patch("/followups/:phone", controller.patchFollowup);
 router.get("/customer/:phone", controller.getCustomerById);
 router.get("/notices", controller.getNotices);
 router.get("/audit", controller.getAuditHistory);
