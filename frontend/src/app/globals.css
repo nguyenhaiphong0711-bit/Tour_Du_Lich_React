@@ -2269,11 +2269,187 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   color: #667085;
   font-size: 12px;
 }
+.tour-waitlist-signup {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #d8e2ff;
+  border-radius: 10px;
+  background: #f7f9ff;
+}
+.tour-waitlist-signup > strong {
+  color: #283b78;
+  font-size: 16px;
+}
+.tour-waitlist-signup p {
+  margin: 0;
+  color: #596579;
+  line-height: 1.5;
+}
+.tour-waitlist-signup label {
+  display: grid;
+  gap: 5px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tour-waitlist-signup input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cfd6e4;
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+}
+.tour-waitlist-message {
+  font-weight: 600;
+}
+.tour-waitlist-details {
+  margin-top: 12px;
+}
+.tour-waitlist-details > summary {
+  color: #344b91;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.tour-waitlist-panel > header h2 {
+  margin: 4px 0;
+}
+.tour-waitlist-panel > header p {
+  margin: 0;
+  color: #667085;
+}
+.tour-waitlist-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.tour-waitlist-metrics > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #e2e5ed;
+  border-radius: 8px;
+  background: #fff;
+}
+.tour-waitlist-metrics strong {
+  color: #29324a;
+  font-size: 19px;
+}
+.tour-waitlist-metrics span {
+  color: #667085;
+  font-size: 12px;
+}
+.tour-waitlist-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tour-waitlist-filters label {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 5px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tour-waitlist-filters input,
+.tour-waitlist-filters select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.tour-waitlist-list {
+  display: grid;
+  gap: 12px;
+}
+.tour-waitlist-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2e5ed;
+  border-radius: 10px;
+  background: #fff;
+}
+.tour-waitlist-card-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tour-waitlist-card-heading h3 {
+  margin: 4px 0;
+}
+.tour-waitlist-card-heading p {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
+}
+.tour-waitlist-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  color: #475467;
+  font-size: 13px;
+}
+.tour-waitlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tour-waitlist-actions button,
+.customer-waitlist-card button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #d5d8e3;
+  border-radius: 7px;
+  background: #fff;
+  color: #4338a8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.customer-waitlist-list > div:last-child {
+  display: grid;
+  gap: 10px;
+}
+.customer-waitlist-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #e1e4ec;
+  border-radius: 9px;
+  background: #fff;
+}
+.customer-waitlist-card > div {
+  display: grid;
+  gap: 5px;
+}
+.customer-waitlist-card span {
+  color: #667085;
+  font-size: 13px;
+}
 @media (max-width: 640px) {
   .complaint-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .complaint-card-heading {
+    flex-direction: column;
+  }
+  .tour-waitlist-card-heading,
+  .customer-waitlist-card {
+    align-items: flex-start;
     flex-direction: column;
   }
   .complaint-pagination {

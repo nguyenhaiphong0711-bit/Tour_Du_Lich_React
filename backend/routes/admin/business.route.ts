@@ -3,6 +3,7 @@ const router = require("express").Router();
 const controller = require("../../controllers/admin/business.controller");
 router.use(controller.middleware1);
 router.use("/payables", require("./payable.route"));
+router.use("/waitlist", require("./waitlist.route"));
 router.get("/loyalty", controller.getLoyalty);
 router.patch("/loyalty", controller.patchLoyalty);
 router.get("/list", controller.getList);

@@ -210,6 +210,118 @@ test("Đăng ký và đăng nhập dùng OTP đúng mục đích, từ chối em
   const signedIn = await request(app).post("/api/v1/customer/verify").send({ email, code: sentCode, purpose: "signin" }).expect(200);
   assert.equal(signedIn.body.data.email, email);
 });
+
+test("Danh sách chờ chỉ nhận lịch thiếu chỗ, tách quyền khách và quản trị", async () => {
+  const Waitlist = require("../models/tour-waitlist.model");
+  await Tour.updateOne({ _id: tour.id }, {
+    $set: { stockAdult: 0, stockChildren: 0, stockBaby: 0 }
+  });
+  const customer = await CustomerAccount.create({
+    email: "waitlist-customer@example.com",
+    fullName: "Khách chờ chỗ",
+    phone: "0905555444"
+  });
+  const customerCookie = customerToken(customer);
+  const body = { tourId: tour.id, partySize: 3 };
+  await request(app).post("/api/v1/customer/waitlist").send(body).expect(401);
+  const created = await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerCookie).send(body).expect(201);
+  const item = created.body.data;
+  assert.equal(item.tourName, tour.name);
+  assert.equal(item.partySize, 3);
+  assert.equal(item.status, "waiting");
+  await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerCookie).send(body).expect(409);
+
+  const otherCustomer = await CustomerAccount.create({
+    email: "waitlist-other@example.com",
+    fullName: "Khách khác"
+  });
+  const otherList = (await request(app).get("/api/v1/customer/waitlist")
+    .set("Cookie", customerToken(otherCustomer)).expect(200)).body.data;
+  assert.equal(otherList.total, 0);
+  await request(app).patch("/api/v1/customer/waitlist/" + item.id + "/cancel")
+    .set("Cookie", customerToken(otherCustomer)).send({ version: 0 }).expect(409);
+  assert.equal((await request(app).get("/api/v1/customer/waitlist")
+    .set("Cookie", customerCookie).expect(200)).body.data.items[0].id, item.id);
+
+  const adminPath = "/api/v1/admin/business/waitlist";
+  await request(app).get(adminPath).expect(401);
+  const noBusiness = await Role.create({ name: "Waitlist viewer", permissions: [] });
+  const viewer = await Account.create({
+    fullName: "Người xem",
+    email: "waitlist-viewer@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: noBusiness.id
+  });
+  await request(app).get(adminPath).set("Cookie", token(viewer)).expect(403);
+  const adminList = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
+  assert.equal(adminList.counts.waiting, 1);
+  assert.equal(adminList.items[0].customerName, customer.fullName);
+  await request(app).patch(adminPath + "/" + item.id)
+    .set("Cookie", cookie).send({ status: "contacted", version: 0 }).expect(200);
+  const CustomerNotice = require("../models/customer-notice.model");
+  assert.equal(await CustomerNotice.countDocuments({ key: item.id + ":waitlist:contacted" }), 1);
+  await request(app).patch(adminPath + "/" + item.id)
+    .set("Cookie", cookie).send({ status: "booked", version: 0 }).expect(409);
+  await request(app).patch(adminPath + "/" + item.id)
+    .set("Cookie", cookie).send({ status: "waiting", version: 1 }).expect(200);
+  const account = (await request(app).get("/api/v1/customer/me")
+    .set("Cookie", customerCookie).expect(200)).body.data;
+  assert.equal(account.waitlists[0].status, "waiting");
+  await request(app).patch("/api/v1/customer/waitlist/" + item.id + "/cancel")
+    .set("Cookie", customerCookie).send({ version: 2 }).expect(200);
+  assert.equal((await Waitlist.findById(item.id)).status, "cancelled");
+});
+
+test("Dữ liệu mẫu trong danh sách chờ không gửi thông báo cho khách thật", async () => {
+  const Waitlist = require("../models/tour-waitlist.model");
+  const CustomerNotice = require("../models/customer-notice.model");
+  const item = await Waitlist.create({
+    customerId: "demo-customer-id",
+    tourId: tour.id,
+    tourNameSnapshot: "Tour mẫu kiểm tra",
+    customerNameSnapshot: "Khách mẫu",
+    customerEmailSnapshot: "demo-waitlist@example.com",
+    partySize: 2,
+    status: "waiting",
+    isDemo: true
+  });
+  await request(app).patch("/api/v1/admin/business/waitlist/" + item.id)
+    .set("Cookie", cookie).send({ status: "contacted", version: 0 }).expect(200);
+  assert.equal(await CustomerNotice.countDocuments({ key: item.id + ":waitlist:contacted" }), 0);
+});
+
+test("Danh sách chờ lịch riêng chỉ cho phép yêu cầu vượt số ghế còn lại", async () => {
+  const Departure = require("../models/departure.model");
+  const customer = await CustomerAccount.create({
+    email: "waitlist-departure@example.com",
+    fullName: "Khách lịch riêng"
+  });
+  const customerCookie = customerToken(customer);
+  await Tour.updateOne({ _id: tour.id }, { $set: { managedDepartures: true } });
+  const departure = await Departure.create({
+    tourId: tour.id,
+    departureDate: new Date(Date.now() + 20 * 86400000),
+    priceNewAdult: 1000000,
+    priceNewChildren: 500000,
+    priceNewBaby: 0,
+    stockAdult: 1,
+    stockChildren: 0,
+    stockBaby: 0,
+    status: "active"
+  });
+  await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerCookie)
+    .send({ tourId: tour.id, departureId: departure.id, partySize: 1 })
+    .expect(409);
+  await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerCookie)
+    .send({ tourId: tour.id, departureId: departure.id, partySize: 2 })
+    .expect(201);
+});
+
 test("Điểm và voucher cá nhân chỉ dùng một lần bởi chủ sở hữu", async () => {
   const ownerCustomer = await Customer.create({ email: "owner@example.com", fullName: "Khách kiểm thử" });
   const owner = customerToken(ownerCustomer);

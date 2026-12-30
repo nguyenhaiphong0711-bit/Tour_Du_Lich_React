@@ -9,6 +9,7 @@ const LoginCode = require("../../models/customer-login-code.model");
 const Order = require("../../models/order.model");
 const Payment = require("../../models/payment.model");
 const Voucher = require("../../models/customer-voucher.model");
+const TourWaitlist = require("../../models/tour-waitlist.model");
 const auth = require("../../helpers/customer-auth.helper");
 const loyalty = require("../../helpers/loyalty.helper");
 const couponWallet = require("../../helpers/coupon-wallet.helper");
@@ -142,7 +143,7 @@ module.exports.middleware1 = defineHandler(async (req, res, next) => {
 module.exports.getMe = defineHandler(async (req, res) => {
   const customer = res.locals.customer;
   const filter = { customerId: customer.id, deleted: false };
-  const [balance, orders, orderCount, vouchers, campaignCoupons, campaignCouponHistory, rewardHistory, rewardPolicy] = await Promise.all([
+  const [balance, orders, orderCount, vouchers, campaignCoupons, campaignCouponHistory, rewardHistory, rewardPolicy, waitlists] = await Promise.all([
     loyalty.balance(customer),
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).limit(20)
       .select("code items total status paymentStatus createdAt"),
@@ -151,7 +152,10 @@ module.exports.getMe = defineHandler(async (req, res) => {
     couponWallet.list(customer.id),
     couponWallet.history(customer.id),
     loyalty.history(customer),
-    loyalty.getPolicy()
+    loyalty.getPolicy(),
+    TourWaitlist.find({ customerId: customer.id, isDemo: { $ne: true } })
+      .sort({ createdAt: -1, _id: -1 }).limit(100)
+      .select("tourNameSnapshot departureDateSnapshot partySize status contactedAt bookedAt version createdAt")
   ]);
   res.json({
     code: "success",
@@ -164,6 +168,17 @@ module.exports.getMe = defineHandler(async (req, res) => {
       campaignCoupons,
       campaignCouponHistory,
       rewardHistory,
+      waitlists: waitlists.map(item => ({
+        id: String(item._id),
+        tourName: item.tourNameSnapshot,
+        departureDate: item.departureDateSnapshot || null,
+        partySize: item.partySize,
+        status: item.status,
+        contactedAt: item.contactedAt || null,
+        bookedAt: item.bookedAt || null,
+        version: item.version || 0,
+        createdAt: item.createdAt
+      })),
       rewardPolicy: {
         active: rewardPolicy.active,
         pointsPerVnd: rewardPolicy.pointsPerVnd,

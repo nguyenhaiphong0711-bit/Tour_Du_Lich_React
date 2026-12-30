@@ -2,6 +2,7 @@ export {};
 const router = require("express").Router();
 const controller = require("../../controllers/client/customer.controller");
 const reviewController = require("../../controllers/client/verified-review.controller");
+const waitlistController = require("../../controllers/client/waitlist.controller");
 const { rateLimit } = require("express-rate-limit");
 const reviewWriteLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -21,6 +22,9 @@ router.get("/me", controller.getMe);
 router.get("/payments", controller.getPayments);
 router.get("/payments/:id/receipt.pdf", controller.getPaymentReceiptPdf);
 router.get("/orders", controller.getOrders);
+router.get("/waitlist", waitlistController.get);
+router.post("/waitlist", waitlistController.post);
+router.patch("/waitlist/:id/cancel", waitlistController.cancel);
 router.patch("/review-preference", controller.patchReviewPreference);
 router.patch("/profile", controller.patchProfile);
 router.post("/campaign-coupons/:id/claim", controller.postCampaignCouponsByIdClaim);

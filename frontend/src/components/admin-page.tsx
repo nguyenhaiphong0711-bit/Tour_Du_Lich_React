@@ -13,6 +13,7 @@ import ContactLinksForm from "./contact-links-form";
 import BusinessManagement from "./business-management";
 import OperationsCalendar from "./operations-calendar";
 import LoyaltyAdmin from "./loyalty-admin";
+import WaitlistAdmin from "./waitlist-admin";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
 import DepartureOperations from "./departure-operations";
@@ -131,6 +132,10 @@ export default function AdminPage({ path }: { path: string }) {
     "business/loyalty": [
       "Điểm thưởng và voucher",
       "Điều chỉnh chính sách tích điểm, đổi voucher và xem lịch sử phát hành."
+    ],
+    "business/waitlist": [
+      "Danh sách chờ chỗ",
+      "Phân công liên hệ khách khi lịch khởi hành được quan tâm nhưng không còn đủ chỗ."
     ],
     "business/list": [
       "Đối tác và tài chính",
@@ -417,6 +422,7 @@ export default function AdminPage({ path }: { path: string }) {
                 refresh={(message) => void load(message)}
               />
             )}
+            {path === "business/waitlist" && <WaitlistAdmin />}
             {path === "schedule/list" && (
               <OperationsCalendar
                 permissions={permissions}

@@ -1,8 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { CartItem, Tour } from "@/types/api";
 import { readCart, saveCart } from "@/lib/cart";
+import { api, ApiError } from "@/lib/api-client";
 
 export { readCart } from "@/lib/cart";
 
@@ -16,6 +18,15 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   );
   const departure = tour.departures?.find((item) => item.id === departureId);
   const inventory = departure || tour;
+  const [waitlistPartySize, setWaitlistPartySize] = useState(
+    Math.max(
+      1,
+      inventory.stockAdult + inventory.stockChildren + inventory.stockBaby + 1
+    )
+  );
+  const [waitlistMessage, setWaitlistMessage] = useState("");
+  const [waitlistLoginRequired, setWaitlistLoginRequired] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
   const [quantities, setQuantities] = useState([
     inventory.stockAdult > 0 ? 1 : 0,
     0,
@@ -62,6 +73,76 @@ export default function BookingForm({ tour }: { tour: Tour }) {
     }
     router.push("/cart");
   };
+  const joinWaitlist = async () => {
+    setWaitlistBusy(true);
+    setWaitlistMessage("");
+    setWaitlistLoginRequired(false);
+    try {
+      await api("/customer/waitlist", {
+        method: "POST",
+        body: JSON.stringify({
+          tourId: tour.id,
+          ...(tour.managedDepartures && departureId
+            ? { departureId }
+            : {}),
+          partySize: waitlistPartySize
+        })
+      });
+      setWaitlistMessage(
+        "Đã thêm vào danh sách chờ. Chị có thể theo dõi trong mục Tài khoản → Danh sách chờ."
+      );
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) {
+        setWaitlistLoginRequired(true);
+      }
+      setWaitlistMessage(
+        reason instanceof Error
+          ? reason.message
+          : "Chưa đăng ký được. Vui lòng thử lại."
+      );
+    } finally {
+      setWaitlistBusy(false);
+    }
+  };
+  const waitlistFields = (
+    <>
+      <label>
+        Số khách cần chỗ
+        <input
+          type="number"
+          min="1"
+          max="99"
+          value={waitlistPartySize}
+          onChange={(event) =>
+            setWaitlistPartySize(Math.max(1, Number(event.target.value)))
+          }
+        />
+      </label>
+      {tour.managedDepartures && !departureId && (
+        <p>Tour chưa có lịch khởi hành để đăng ký chờ.</p>
+      )}
+      <button
+        className="inner-button-add-cart"
+        type="button"
+        disabled={waitlistBusy || (tour.managedDepartures && !departureId)}
+        onClick={() => void joinWaitlist()}
+      >
+        {waitlistBusy ? "Đang đăng ký..." : "Đăng ký danh sách chờ"}
+      </button>
+      {waitlistMessage && (
+        <p className="tour-waitlist-message" role="status">
+          {waitlistMessage}
+        </p>
+      )}
+      {waitlistLoginRequired && (
+        <Link
+          href={"/account?returnTo=" + encodeURIComponent("/tour/" + tour.slug)}
+        >
+          Đăng nhập hoặc tạo tài khoản
+        </Link>
+      )}
+    </>
+  );
   return (
     <form
       className="box-tour-detail"
@@ -116,16 +197,29 @@ export default function BookingForm({ tour }: { tour: Tour }) {
             value={departureId}
             onChange={(event) => {
               setDepartureId(event.target.value);
-              setQuantities([0, 0, 0]);
+              const next = tour.departures?.find(
+                (item) => item.id === event.target.value
+              );
+              setQuantities([
+                next?.stockAdult ? 1 : 0,
+                0,
+                0
+              ]);
+              setWaitlistPartySize(
+                Math.max(
+                  1,
+                  (next?.stockAdult || 0) +
+                    (next?.stockChildren || 0) +
+                    (next?.stockBaby || 0) +
+                    1
+                )
+              );
             }}
           >
             {tour.departures?.map((item) => (
               <option
                 key={item.id}
                 value={item.id}
-                disabled={
-                  !item.stockAdult && !item.stockChildren && !item.stockBaby
-                }
               >
                 {new Date(item.departureDate).toLocaleDateString("vi-VN", {
                   timeZone: "Asia/Ho_Chi_Minh"
@@ -225,17 +319,34 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         </p>
       )}
       {tour.canBook && !!tour.cityList?.length ? (
-        <button
-          className="inner-button-add-cart"
-          aria-label="Thêm vào giỏ hàng"
-        >
-          Thêm Vào Giỏ Hàng
-        </button>
+        <>
+          <button
+            className="inner-button-add-cart"
+            aria-label="Thêm vào giỏ hàng"
+          >
+            Thêm Vào Giỏ Hàng
+          </button>
+          <details className="tour-waitlist-details">
+            <summary>Nhóm đông hơn số chỗ còn lại?</summary>
+            <div className="tour-waitlist-signup">
+              <strong>Đăng ký chờ thêm chỗ</strong>
+              <p>
+                Chọn tổng số khách cần đi. Hệ thống chỉ nhận hồ sơ khi lịch
+                không còn đủ chỗ cho cả nhóm.
+              </p>
+              {waitlistFields}
+            </div>
+          </details>
+        </>
       ) : (
-        <p>
-          Tour hiện chưa nhận đặt chỗ. Vui lòng liên hệ để được tư vấn lịch khởi
-          hành.
-        </p>
+        <div className="tour-waitlist-signup">
+          <strong>Đăng ký chờ chỗ</strong>
+          <p>
+            Lịch này chưa đủ chỗ. Đăng ký để bộ phận điều hành liên hệ khi có
+            thể hỗ trợ.
+          </p>
+          {waitlistFields}
+        </div>
       )}
     </form>
   );
