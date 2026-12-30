@@ -473,6 +473,14 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
   assert.equal(crmComplaint.orderCode, "CMP-OWNER-001");
   assert.equal(crmComplaint.customerName, "Khách khiếu nại");
   assert.equal(crmComplaint.history.length, 1);
+  const demoComplaint = initial.items.find(item => item.isDemo);
+  assert.ok(demoComplaint);
+  await request(app).patch(adminPath + "/" + demoComplaint.id)
+    .set("Cookie", cookie)
+    .send({ status: "processing", response: "Phản hồi dữ liệu mẫu.", version: demoComplaint.version })
+    .expect(200);
+  const CustomerNotice = require("../models/customer-notice.model");
+  assert.equal(await CustomerNotice.countDocuments({ key: demoComplaint.id + ":complaint:1" }), 0);
   const codeSearch = (await request(app).get(adminPath).query({ keyword: "CMP-OWNER-001" }).set("Cookie", cookie).expect(200)).body.data;
   assert.equal(codeSearch.items.some(item => item.id === complaintId), true);
   await request(app).patch(adminPath + "/" + complaintId)

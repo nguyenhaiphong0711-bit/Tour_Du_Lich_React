@@ -43,6 +43,9 @@ module.exports.get = defineHandler(async (req, res) => {
     baseFilter.$or = [
       { subject: expression },
       { content: expression },
+      { orderCodeSnapshot: expression },
+      { customerNameSnapshot: expression },
+      { customerPhoneSnapshot: expression },
       { orderId: expression },
       ...(matchingOrders.length ? [{ orderId: { $in: matchingOrders.map(item => String(item._id)) } }] : [])
     ];
@@ -181,7 +184,7 @@ module.exports.patchById = defineHandler(async (req, res) => {
         after: { status: updated.status, priority: updated.priority, assignedTo: updated.assignedTo, dueAt: updated.dueAt, version: updated.version },
         session
       });
-      if(value.status !== current.status || response !== current.response) {
+      if(!updated.isDemo && (value.status !== current.status || response !== current.response)) {
         await require("../../helpers/travel-notice.helper").create(
           updated.customerId,
           updated.id + ":complaint:" + updated.version,
