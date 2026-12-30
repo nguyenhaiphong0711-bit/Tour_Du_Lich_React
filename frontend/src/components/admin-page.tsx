@@ -496,7 +496,9 @@ export default function AdminPage({ path }: { path: string }) {
                 refresh={(message) => void load(message)}
               />
             )}
-            {path === "review/care" && <ReviewCareAdmin initial={data} />}
+            {path === "review/care" && (
+              <ReviewCareAdmin initial={data as unknown as React.ComponentProps<typeof ReviewCareAdmin>["initial"]} />
+            )}
             {path === "blog/list" && (
               <ArticleAdminList
                 data={data}
