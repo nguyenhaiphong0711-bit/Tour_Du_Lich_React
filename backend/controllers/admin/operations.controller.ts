@@ -104,24 +104,29 @@ module.exports.getNotices = defineHandler(async (req, res) => {
   const since = new Date(String(req.query.since || ""));
   if(!Number.isFinite(+since)) return fail(res, "Thời điểm không hợp lệ.");
   const from = new Date(Math.max(+since, Date.now() - 300000));
-  const [orders, reviewCareNotifications] = await Promise.all([
+  const [orders, workflowNotifications] = await Promise.all([
     Order.find({
       deleted: false,
       $or: [{ createdAt: { $gt: from } }, { paidAt: { $gt: from } }]
     }).select("code createdAt paidAt").sort({ updatedAt: -1 }).limit(30),
     AdminNotification.find({
       recipientAccountId: String(req.account.id),
-      kind: "review_care",
+      kind: { $in: ["review_care", "complaint_escalated"] },
       createdAt: { $gt: from }
-    }).select("reviewCareId reviewTarget").sort({ createdAt: -1 }).limit(30).lean()
+    }).select("kind reviewCareId reviewTarget complaintId complaintCode").sort({ createdAt: -1 }).limit(30).lean()
   ]);
   const notices = [];
   for(const order of orders) {
     if(order.createdAt > from) notices.push({ kind: "created", id: order.id, code: order.code });
     if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
   }
-  for(const item of reviewCareNotifications) {
-    if(item.reviewCareId) notices.push({ kind: "review_care", id: item.reviewCareId, code: item.reviewTarget || "Đánh giá tour" });
+  for(const item of workflowNotifications) {
+    if(item.kind === "review_care" && item.reviewCareId) {
+      notices.push({ kind: "review_care", id: item.reviewCareId, code: item.reviewTarget || "Đánh giá tour" });
+    }
+    if(item.kind === "complaint_escalated" && item.complaintId) {
+      notices.push({ kind: "complaint_escalated", id: item.complaintId, code: item.complaintCode || "Khiếu nại" });
+    }
   }
   reply(res, { notices });
 });
@@ -193,7 +198,7 @@ module.exports.getNotificationHistory = defineHandler(async (req, res) => {
   if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
     !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
     !["all", "unread", "read"].includes(status) ||
-    !["all", "created", "paid", "review_care"].includes(kind)) {
+    !["all", "created", "paid", "review_care", "complaint_escalated"].includes(kind)) {
     return fail(res, "Bộ lọc lịch sử thông báo không hợp lệ.");
   }
   const filter: Record<string, unknown> = {
@@ -219,6 +224,8 @@ module.exports.getNotificationHistory = defineHandler(async (req, res) => {
       orderCode: row.orderCode,
       reviewCareId: row.reviewCareId || "",
       reviewTarget: row.reviewTarget || "",
+      complaintId: row.complaintId || "",
+      complaintCode: row.complaintCode || "",
       readAt: row.readAt || null,
       createdAt: row.createdAt
     })),

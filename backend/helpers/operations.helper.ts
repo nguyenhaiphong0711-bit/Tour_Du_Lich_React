@@ -301,3 +301,49 @@ module.exports.publishReviewCare = (app, careCase) => {
     if(io) io.to("operations:staff").emit("operations:notification", message);
   })();
 };
+
+module.exports.publishComplaintEscalation = (app, complaint) => {
+  const AdminNotification = require("../models/admin-notification.model");
+  const Account = require("../models/account-admin.model");
+  const Role = require("../models/role.model");
+  const io = app?.get("chatIo");
+  if(!complaint) return Promise.resolve();
+
+  const complaintId = String(complaint.id || complaint._id);
+  const complaintCode = String(complaint.code || "Khiếu nại");
+  const eventKey = "complaint-escalated:" + complaintId + ":" + String(complaint.version || 0);
+  const message = { kind: "complaint_escalated", id: complaintId, code: complaintCode };
+
+  return (async () => {
+    try {
+      const roles = await Role.find({
+        deleted: { $ne: true },
+        permissions: "setting-manage"
+      }).select("_id").lean();
+      const roleIds = roles.map(role => String(role._id));
+      const accounts = roleIds.length ? await Account.find({
+        status: "active",
+        deleted: { $ne: true },
+        role: { $in: roleIds }
+      }).select("_id").lean() : [];
+      const operations = accounts.map(account => ({
+        updateOne: {
+          filter: { recipientAccountId: String(account._id), eventKey },
+          update: { $setOnInsert: {
+            recipientAccountId: String(account._id),
+            eventKey,
+            kind: "complaint_escalated",
+            orderId: String(complaint.orderId || ""),
+            complaintId,
+            complaintCode
+          } },
+          upsert: true
+        }
+      }));
+      if(operations.length) await AdminNotification.bulkWrite(operations, { ordered: false });
+    } catch(error) {
+      console.error("Không lưu được thông báo chuyển cấp khiếu nại:", error.message);
+    }
+    if(io) io.to("operations:staff").emit("operations:notification", message);
+  })();
+};

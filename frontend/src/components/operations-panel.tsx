@@ -160,6 +160,24 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
   const [auditKeyword, setAuditKeyword] = useState("");
   const [auditAppliedEntityType, setAuditAppliedEntityType] = useState("");
   const [auditAppliedKeyword, setAuditAppliedKeyword] = useState("");
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (
+      [
+        "customers",
+        "complaints",
+        "contracts",
+        "manifest",
+        "refunds",
+        "metrics",
+        "audit",
+        "mail",
+        "map"
+      ].includes(requestedTab || "")
+    ) {
+      setTab(requestedTab || "customers");
+    }
+  }, []);
   const order = data.orders.find((item) => item.id === orderId);
   const refresh = async () => {
     const result = await api<Data>("/admin/operations/list");

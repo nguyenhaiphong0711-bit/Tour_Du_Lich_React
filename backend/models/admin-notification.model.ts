@@ -4,11 +4,13 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
   eventKey: { type: String, required: true },
   recipientAccountId: { type: String, required: true },
-  kind: { type: String, enum: ["created", "paid", "review_care"], required: true },
+  kind: { type: String, enum: ["created", "paid", "review_care", "complaint_escalated"], required: true },
   orderId: { type: String, default: "" },
   orderCode: { type: String, default: "" },
   reviewCareId: { type: String, default: "", index: true },
   reviewTarget: { type: String, default: "" },
+  complaintId: { type: String, default: "", index: true },
+  complaintCode: { type: String, default: "" },
   readAt: { type: Date, default: null }
 }, { timestamps: true });
 
