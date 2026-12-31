@@ -1,6 +1,7 @@
 export {};
 const router = require("express").Router();
 const controller = require("../../controllers/admin/operations.controller");
+router.get("/customer/:phone/360", controller.getCustomer360);
 router.use(controller.middleware1);
 router.use("/complaints", require("./complaint.route"));
 router.use("/contracts", require("./contract.route"));

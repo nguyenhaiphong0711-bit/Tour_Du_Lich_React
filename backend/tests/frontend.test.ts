@@ -811,6 +811,11 @@ try {
     updatedAt: new Date(Date.now() - index * 1000)
   })));
   await phonePage.getByRole("button", { name: "Xem lịch sử", exact: true }).click();
+  await phonePage.getByRole("tab", { name: "Tổng quan", exact: true }).waitFor();
+  await phonePage.getByText("Tổng số đơn", { exact: true }).waitFor();
+  await phonePage.getByRole("tab", { name: "Ghi chú nội bộ", exact: true }).click();
+  await phonePage.locator(".customer-360-notes").getByText("Gọi tư vấn", { exact: true }).waitFor();
+  await phonePage.getByRole("tab", { name: "Đơn đặt tour", exact: true }).click();
   await phonePage.getByText("Trang 1 / 2", { exact: true }).waitFor();
   await phonePage.getByRole("link", { name: "HISTORY-001", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Trang sau", exact: true }).click();
@@ -824,6 +829,7 @@ try {
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu thay đổi" }).waitFor();
   await phonePage.getByRole("button", { name: "Xem lịch sử", exact: true }).click();
+  await phonePage.getByRole("tab", { name: "Đơn đặt tour", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Chưa có đơn đặt tour" }).waitFor();
   console.log("PASS: CRM tra lịch sử theo điện thoại, nối đơn qua customerId, phân trang và hiển thị rỗng.");
   await phonePage.goto("http://127.0.0.1:3000/tour/" + operationsTour.slug);
