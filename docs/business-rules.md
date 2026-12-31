@@ -170,3 +170,41 @@
 - Điểm vẫn được tính từ số tiền sau hoàn. Mỗi đơn chỉ có một snapshot điểm, nên thao tác hoàn tất hoặc webhook lặp không cộng điểm lần hai. Hoàn tiền hoàn tất làm giảm cả điểm khả dụng và chi tiêu xét hạng theo số tiền tương ứng.
 - Hạng hiện tại, chi tiêu hợp lệ, tiến độ lên hạng và các lần chuyển hạng được lưu trên hồ sơ khách hàng. Việc đồng bộ dùng phiên bản tài khoản để tránh ghi đè khi có nhiều cập nhật đồng thời.
 - Quyền lợi cấu hình theo hạng không tự thay đổi giá đơn. Quyền lợi tài chính mới mặc định tắt; chỉ chính sách được admin kích hoạt mới được công bố cho khách.
+
+## Sales Pipeline
+
+- Hồ sơ khách tiềm năng dùng số điện thoại làm khóa chống trùng và liên kết với CRM theo số điện thoại. Dữ liệu nhập trực tiếp, website, biểu mẫu, chat, tổng đài, giới thiệu, mạng xã hội và nguồn khác được ghi nhận riêng.
+- Giai đoạn gồm khách mới, đang tư vấn, đang cân nhắc, đã báo giá, đặt tour và không thành công. Khách đã đặt chỉ được ghi nhận khi một báo giá được khách chấp nhận và chuyển thành đơn thành công. Khách không thành công phải có lý do.
+- Nhân viên phụ trách phải là tài khoản quản trị đang hoạt động có quyền vận hành hoặc cài đặt. Lịch gọi lại phải ở tương lai khi tạo hoặc cập nhật; hồ sơ và giai đoạn dùng version để ngăn ghi đè đồng thời.
+- Báo giá lấy giá, lịch khởi hành, điểm đi và tồn chỗ từ máy chủ. Báo giá không giữ chỗ; hiệu lực tối đa 30 ngày. Hệ thống kiểm tra lại giá và tồn khi tạo đơn, từ chối chuyển đơn nếu giá đã đổi hoặc lịch không còn đủ chỗ.
+- Chỉ báo giá đã gửi và được ghi nhận khách đồng ý mới tạo đơn. Mỗi báo giá có khóa idempotency cố định; gửi lại yêu cầu không tạo thêm đơn hoặc trừ tồn chỗ lần hai.
+- Mỗi khách chỉ có một thao tác chuyển báo giá thành đơn đang chạy. Hai báo giá khác nhau không thể đồng thời tạo hai đơn cho cùng hồ sơ. Khi yêu cầu bị gián đoạn, cùng báo giá có thể được gửi lại để hoàn tất.
+- Chuyển báo giá thành đơn dùng luồng đặt chỗ hiện có, trừ tồn trong transaction, ghi nguồn tổng đài và lưu lịch sử giai đoạn khách thành công.
+- Pipeline loại trừ dữ liệu demo khỏi danh sách và thống kê. Bộ lọc giai đoạn, nguồn, nhân viên và từ khóa áp dụng tại máy chủ; nhân viên không có quyền `operations-manage` hoặc `setting-manage` không được truy cập API.
+
+## Danh sách chờ chỗ tour
+
+- Khách đăng nhập mới đăng ký được. Hồ sơ gắn tour, lịch khởi hành, điểm đi, số khách và tài khoản khách. Một khách chỉ có một hồ sơ còn hoạt động cho cùng tour/lịch; khóa duy nhất được giữ từ lúc chờ đến khi đã liên hệ hoặc đang giữ chỗ.
+- Số khách đăng ký được xem như số ghế người lớn vì biểu mẫu chờ chưa phân loại người lớn/trẻ em/em bé. Hệ thống chỉ nhận chờ nếu tồn người lớn hiện tại nhỏ hơn số khách trong yêu cầu.
+- Khi đơn bị hủy hoặc hết hạn và trả tồn, hệ thống duyệt hồ sơ chờ theo thời gian đăng ký rồi ID. Chỉ khách có yêu cầu vừa đủ với số ghế người lớn được giữ chỗ; hồ sơ được chuyển sang Đang giữ chỗ và nhận thông báo trong tài khoản.
+- Chỗ được giữ 24 giờ. Tồn được trừ nguyên tử khi phát hành giữ chỗ để tránh bán vượt. Khách xác nhận trong hạn sẽ tạo đơn qua helper đặt tour hiện có và không trừ tồn lần thứ hai.
+- Nếu khách không xác nhận đúng hạn, đơn vị điều hành hủy giữ chỗ, trả tồn và tự chuyển lượt cho hồ sơ chờ tiếp theo phù hợp. Khách cũng có thể tự hủy giữ chỗ với version hiện tại.
+- Mỗi lượt xác nhận có khóa idempotency riêng. Gửi lại thao tác không tạo thêm đơn; hai luồng đồng thời không thể cùng nhận một phần tồn.
+- Tác vụ hết hạn chạy trong maintenance định kỳ và khi khách hoặc nhân viên mở danh sách. Dữ liệu demo không giữ tồn, không gửi thông báo và không tham gia thứ tự chờ.
+
+## Hiệu quả hướng dẫn viên
+
+- Điểm hướng dẫn viên là đánh giá riêng theo hướng dẫn viên từ đơn đã hoàn thành; không lấy điểm tổng thể của tour để gán cho cá nhân.
+- Số chuyến được tính theo phân công còn hiệu lực, loại phân công đã hủy hoặc từ chối. Số khách phục vụ lấy từ dòng đơn đã thanh toán, chưa hủy, ghép theo tour và lịch/ngày phân công.
+- Điểm trung bình chỉ gồm phản hồi đã xuất bản, loại dữ liệu demo. Khiếu nại được liên kết theo nhóm hướng dẫn viên và các đơn có phân công tương ứng.
+- Số sự cố lấy từ biên bản điều hành của các lịch khởi hành được giao. Tỷ lệ hoàn thành tính số phân công đã hoàn thành hoặc chuyến đã ở trạng thái hoàn thành/chốt chia tổng phân công còn hiệu lực.
+- Quản trị viên có quyền `operations-manage` hoặc `setting-manage` xem bảng hiệu quả; trang quản lý đánh giá vẫn giữ quyền kiểm duyệt và phản hồi khách hiện có.
+
+## Dashboard quản trị tổng hợp
+
+- Doanh thu hiển thị từ đơn đã thanh toán, chưa hủy. Lợi nhuận tổng hợp chỉ cộng snapshot quyết toán chuyến đã xác nhận; tài khoản cần `finance-reconcile`, `business-manage` hoặc `setting-manage` mới nhận số liệu tài chính quyết toán.
+- Tour bán chạy xếp theo số hành khách trên các đơn đã thanh toán, chưa hủy. Hiệu quả nhân viên kinh doanh tính báo giá do nhân viên lập và số báo giá đã chuyển thành đơn.
+- Tỷ lệ lấp đầy chỉ tính tour/lịch active sắp khởi hành. Sức chứa được suy ra từ tồn còn lại cộng số hành khách đã bán hoặc đang giữ chỗ; vì model chưa lưu sức chứa gốc riêng, thay đổi tồn thủ công có thể làm tỷ lệ lịch sử suy ra khác thực tế ban đầu.
+- Khách mới là khách có giao dịch thanh toán đầu tiên trong 30 ngày gần nhất. Khách quay lại là khách đã có giao dịch trước khoảng 30 ngày và tiếp tục mua trong khoảng này.
+- Danh sách cần xử lý gồm khiếu nại đang mở, chăm sóc đánh giá thấp, lịch gọi lại đã đến hạn và lời mời giữ chỗ chưa hết hạn. Lịch sắp khởi hành chỉ lấy lịch active thuộc danh mục đang hiển thị.
+- Nút xuất Excel dùng cùng số liệu và quyền với dashboard. Tệp có các trang tổng quan, tour bán chạy, hiệu quả kinh doanh, việc cần xử lý và lịch khởi hành; thông tin thanh toán cá nhân không xuất trong báo cáo này.

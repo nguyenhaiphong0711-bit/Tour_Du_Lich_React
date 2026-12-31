@@ -67,7 +67,7 @@ const schema = new mongoose.Schema({
   customerId: { type: String, index: true },
   email: String,
   reminderOptIn: { type: Boolean, default: false },
-  source: { type: String, enum: ["website", "phone"], default: "website", index: true },
+  source: { type: String, enum: ["website", "phone", "waitlist"], default: "website", index: true },
   createdBy: String,
   bookingRequestKey: { type: String, select: false },
   items: [itemSchema],

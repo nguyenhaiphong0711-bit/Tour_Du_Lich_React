@@ -1,13 +1,18 @@
 # Báo cáo audit nghiệp vụ
 
-## Cập nhật trạng thái P0 — 31/12/2026
+## Cập nhật trạng thái các giai đoạn — 31/12/2026
 
 | Hạng mục | Trạng thái hiện tại | Bằng chứng |
 |---|---|---|
 | Chăm sóc đánh giá tiêu cực sau tour | Đã triển khai và đang chạy production | Các thay đổi review care trên `main`; health production được xác minh HTTP 200 |
 | Quản lý khiếu nại | Đã hợp nhất và deploy production | Commit `73af27b`; bốn job CI của PR đều đạt, `/health` và trang chủ production trả HTTP 200 |
 | CRM khách hàng 360° | Đã hợp nhất và xác minh production | Commit `93fa7bf`; bốn job CI đạt, `/health` và trang chủ production trả HTTP 200 |
-| Phân hạng khách hàng thân thiết | Đã triển khai trong workspace; chờ PR/CI | Audit và ma trận kiểm thử tại `reports/loyalty-tier-audit-2026-12-31.md`; chưa deploy production |
+| Phân hạng khách hàng thân thiết | Đã merge và xác minh production | Commit `58b6221`; CI trên main đạt; `/api/v1/customer/reward-policy` trả HTTP 200 với chính sách mặc định |
+| Sales Pipeline | Hoàn tất tại workspace; chờ CI và production | Ma trận tại `reports/sales-pipeline-audit-2026-12-31.md`; kiểm thử Sales mục tiêu đạt 3/3 |
+| Danh sách chờ chỗ tour | Hoàn tất tại workspace; chờ CI và production | Giữ chỗ 24 giờ, FIFO, giải phóng và chuyển lượt tự động; kiểm thử backend mục tiêu đạt |
+| Hiệu quả hướng dẫn viên | Hoàn tất tại workspace; chờ CI và production | Điểm riêng, KPI theo phân công/chuyến và tiếp tục nhận review sau khi hoàn thành chuyến |
+| Dashboard quản trị tổng hợp | Hoàn tất tại workspace; chờ CI và production | KPI nghiệp vụ, việc cần xử lý, lịch sắp tới và xuất Excel; quyền tài chính được lọc |
+| Kiểm thử tích hợp toàn hệ thống | Backend 153/153, API 25/25; chờ CI Playwright | Typecheck, production build và `format:tsx:check` PASS; Playwright local bị chặn bởi Chromium thiếu executable |
 
 Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái phía trên là mốc cập nhật mới nhất.
 

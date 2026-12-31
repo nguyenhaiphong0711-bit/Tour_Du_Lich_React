@@ -15,6 +15,7 @@ import BusinessManagement from "./business-management";
 import OperationsCalendar from "./operations-calendar";
 import LoyaltyAdmin from "./loyalty-admin";
 import WaitlistAdmin from "./waitlist-admin";
+import SalesPipeline from "./sales-pipeline";
 import OperationsPanel from "./operations-panel";
 import DepartureManager from "./departure-manager";
 import DepartureOperations from "./departure-operations";
@@ -161,6 +162,10 @@ export default function AdminPage({ path }: { path: string }) {
     "operations/list": [
       "Vận hành và CRM",
       "Khách hàng, đoàn tour, hoàn tiền và báo cáo."
+    ],
+    "operations/pipeline": [
+      "Sales Pipeline",
+      "Theo dõi khách tiềm năng, lịch tư vấn và báo giá tour."
     ],
     "departure/list": [
       "Lịch khởi hành",
@@ -461,6 +466,7 @@ export default function AdminPage({ path }: { path: string }) {
                 }
               />
             )}
+            {path === "operations/pipeline" && <SalesPipeline />}
             {path === "departure/list" && (
               <DepartureManager
                 initial={

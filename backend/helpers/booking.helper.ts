@@ -14,7 +14,7 @@ const {
   schema
 } = require("../validates/client/order.validate");
 
-module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string; customerId?: string; customerEmail?: string; quoteId?: string } = {}) => {
+module.exports.create = async (body, metadata: { source?: string; createdBy?: string; bookingRequestKey?: string; customerId?: string; customerEmail?: string; quoteId?: string; expectedPriceAdult?: number; reservedInventory?: boolean } = {}) => {
   const {
     error,
     value
@@ -53,13 +53,17 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
       if(!city) {
         throw new Error("Điểm khởi hành không tồn tại.");
       }
-      const tour = await departureHelper.reserve(item, {
-        category: { $in: visibleIds }, deleted: false, status: "active"
-      }, session);
+      const inventoryFilter = { category: { $in: visibleIds }, deleted: false, status: "active" };
+      const tour = metadata.reservedInventory
+        ? await departureHelper.available(item, inventoryFilter, session)
+        : await departureHelper.reserve(item, inventoryFilter, session);
       if(!tour) {
         throw new Error(
           "Tour đã hết chỗ, ngừng hoạt động, quá ngày đi hoặc không có điểm khởi hành đã chọn."
         );
+      }
+      if(metadata.expectedPriceAdult !== undefined && tour.priceNewAdult !== metadata.expectedPriceAdult) {
+        throw new Error("Giá tour đã thay đổi sau khi lập báo giá. Hãy lập báo giá mới.");
       }
       const prices: any[] = quote ? [quote.amount, 0, 0] :
         [tour.priceNewAdult, tour.priceNewChildren, tour.priceNewBaby];
@@ -102,8 +106,8 @@ module.exports.create = async (body, metadata: { source?: string; createdBy?: st
     }
     const firstDeparture = Math.min(...items.map(item => +new Date(item.departureDate)));
     const orders = await Order.create([{
-      ...(metadata.source === "phone" ? {
-        source: "phone",
+      ...(metadata.source === "phone" || metadata.source === "waitlist" ? {
+        source: metadata.source,
         createdBy: metadata.createdBy,
         bookingRequestKey: metadata.bookingRequestKey
       } : {}),
@@ -159,6 +163,7 @@ module.exports.release = async (order, session) => {
     }, {
       session
     });
+    await require("./waitlist.helper").promoteForItem(item, session);
   }
   order.stockReleased = true;
 };

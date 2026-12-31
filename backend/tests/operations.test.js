@@ -152,6 +152,7 @@ beforeEach(async () => {
 
 const Departure = require("../models/departure.model");
 const { Customer, Refund, Mail, Audit, Passenger } = require("../models/operations.model");
+const SalesQuote = require("../models/sales-quote.model");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/" + path).set("Cookie", cookie);
 const departure = () => ({
   tourId: tour.id, departureDate: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10),
@@ -617,6 +618,161 @@ test("CRM cập nhật và kiểm tra lịch hẹn", async () => {
   assert.equal(pipeline.counts.qualified, 1);
   const Audit = require("../models/operations.model").Audit;
   assert.equal(await Audit.countDocuments({ action: "customer.pipeline.updated", entityId: body.phone }), 3);
+});
+test("Sales Pipeline tạo khách, chống trùng, phân công, báo giá và chuyển đơn idempotent", async () => {
+  const path = "operations/pipeline";
+  const body = {
+    phone: "0907654321",
+    name: "Khách pipeline",
+    source: "chat",
+    destinations: "Hà Giang",
+    partySize: 2,
+    notes: "Muốn đi cuối tuần",
+    estimatedValue: 2200000,
+    followUpAt: new Date(Date.now() + 86400000).toISOString(),
+    ownerId: account.id
+  };
+  const created = await admin("post", path).send(body).expect(200);
+  const leadId = created.body.data.lead.id;
+  assert.equal(created.body.data.lead.pipelineStage, "lead");
+  assert.equal(created.body.data.lead.owner, account.id);
+  assert.equal((await admin("post", path).send(body)).status, 409);
+  assert.equal((await admin("get", path + "?source=chat&keyword=Hà%20Giang")).body.data.items[0].id, leadId);
+
+  assert.equal((await admin("put", path + "/" + leadId).send({
+    name: body.name,
+    source: body.source,
+    destinations: body.destinations,
+    partySize: body.partySize,
+    notes: body.notes,
+    estimatedValue: body.estimatedValue,
+    pipelineStage: "lost",
+    lostReason: "",
+    followUpAt: body.followUpAt,
+    ownerId: account.id,
+    version: 1
+  })).status, 400);
+
+  const quoteResponse = await admin("post", path + "/" + leadId + "/quotes").send({
+    tourId: tour.id,
+    departureId: "",
+    locationFrom: city.id,
+    guests: 1,
+    note: "Giá áp dụng theo lịch hiện tại"
+  }).expect(200);
+  const quote = quoteResponse.body.data.quote;
+  assert.equal(quote.total, 1000000);
+  assert.equal(quote.status, "draft");
+  const sent = await admin("patch", path + "/" + leadId + "/quotes/" + quote.id)
+    .send({ status: "sent", version: quote.version }).expect(200);
+  assert.equal((await Customer.findById(leadId)).pipelineStage, "proposal");
+  await admin("patch", path + "/" + leadId + "/quotes/" + quote.id)
+    .send({ status: "accepted", version: sent.body.data.quote.version }).expect(200);
+  const competingQuote = (await admin("post", path + "/" + leadId + "/quotes").send({
+    tourId: tour.id,
+    departureId: "",
+    locationFrom: city.id,
+    guests: 1,
+    note: "Báo giá thay thế"
+  }).expect(200)).body.data.quote;
+  const competingSent = await admin("patch", path + "/" + leadId + "/quotes/" + competingQuote.id)
+    .send({ status: "sent", version: competingQuote.version }).expect(200);
+  await admin("patch", path + "/" + leadId + "/quotes/" + competingQuote.id)
+    .send({ status: "accepted", version: competingSent.body.data.quote.version }).expect(200);
+
+  const quoteIds = [quote.id, competingQuote.id];
+  const conversions = await Promise.all(quoteIds.map((quoteId) =>
+    admin("post", path + "/" + leadId + "/quotes/" + quoteId + "/convert")
+      .send({ paymentMethod: "money" })
+  ));
+  assert.deepEqual(conversions.map((result) => result.status).sort(), [200, 409]);
+  const winningIndex = conversions.findIndex((result) => result.status === 200);
+  const winningQuoteId = quoteIds[winningIndex];
+  const converted = conversions[winningIndex];
+  assert.equal(converted.body.data.order.total, 1000000);
+  assert.equal(await Order.countDocuments({ bookingRequestKey: "sales-quote:" + winningQuoteId }), 1);
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 1);
+  assert.equal((await Customer.findById(leadId)).pipelineStage, "won");
+  assert.equal((await Customer.findById(leadId)).version, 3);
+
+  const replay = await admin("post", path + "/" + leadId + "/quotes/" + winningQuoteId + "/convert")
+    .send({ paymentMethod: "money" }).expect(200);
+  assert.equal(replay.body.data.idempotent, true);
+  assert.equal(replay.body.data.order.id, converted.body.data.order.id);
+  assert.equal(await Order.countDocuments({ bookingRequestKey: "sales-quote:" + winningQuoteId }), 1);
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 1);
+
+  const readOnlyRole = await Role.create({ name: "Sales pipeline restricted", permissions: [] });
+  const readOnly = await Account.create({
+    fullName: "Chỉ xem",
+    email: "pipeline-restricted@example.com",
+    password: await bcrypt.hash("Admin123!", 4),
+    status: "active",
+    role: readOnlyRole.id
+  });
+  assert.equal((await request(app).get("/api/v1/admin/operations/pipeline")
+    .set("Cookie", token(readOnly))).status, 403);
+});
+test("Sales Pipeline từ chối chuyển đơn nếu giá báo đã đổi và giữ nguyên tồn chỗ", async () => {
+  const path = "operations/pipeline";
+  const created = await admin("post", path).send({
+    phone: "0907654322", name: "Khách báo giá cũ", source: "phone",
+    destinations: "Hà Giang", partySize: 1, notes: "", estimatedValue: 1000000,
+    followUpAt: null, ownerId: ""
+  }).expect(200);
+  const leadId = created.body.data.lead.id;
+  const quote = (await admin("post", path + "/" + leadId + "/quotes").send({
+    tourId: tour.id, departureId: "", locationFrom: city.id, guests: 1, note: ""
+  }).expect(200)).body.data.quote;
+  const sent = await admin("patch", path + "/" + leadId + "/quotes/" + quote.id)
+    .send({ status: "sent", version: quote.version }).expect(200);
+  const accepted = await admin("patch", path + "/" + leadId + "/quotes/" + quote.id)
+    .send({ status: "accepted", version: sent.body.data.quote.version }).expect(200);
+  await Tour.updateOne({ _id: tour.id }, { $set: { priceNewAdult: 1200000 } });
+  const result = await admin("post", path + "/" + leadId + "/quotes/" + quote.id + "/convert")
+    .send({ paymentMethod: "money" }).expect(409);
+  assert.match(result.body.message, /Giá tour đã thay đổi/);
+  assert.equal((await SalesQuote.findById(quote.id)).status, "accepted");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 2);
+  assert.equal(await Order.countDocuments({ bookingRequestKey: "sales-quote:" + quote.id }), 0);
+});
+test("Sales Pipeline kiểm tra báo giá và lọc pipeline theo nhân viên, nguồn, từ khóa, phân trang", async () => {
+  const path = "operations/pipeline";
+  const lead = (await admin("post", path).send({
+    phone: "0907654333",
+    name: "Khách kiểm tra pipeline",
+    source: "phone",
+    destinations: "Hà Giang",
+    partySize: 3,
+    notes: "Cần kiểm tra nhóm đông",
+    estimatedValue: 3600000,
+    followUpAt: null,
+    ownerId: ""
+  }).expect(200)).body.data.lead;
+  const invalidTour = new mongoose.Types.ObjectId().toString();
+  const invalidDeparture = new mongoose.Types.ObjectId().toString();
+  const invalidLocation = new mongoose.Types.ObjectId().toString();
+  const quoteBody = { tourId: tour.id, departureId: "", locationFrom: city.id, guests: 1, note: "" };
+  assert.equal((await admin("post", path + "/" + lead.id + "/quotes").send({ ...quoteBody, tourId: invalidTour })).status, 409);
+  assert.equal((await admin("post", path + "/" + lead.id + "/quotes").send({ ...quoteBody, departureId: invalidDeparture })).status, 409);
+  assert.equal((await admin("post", path + "/" + lead.id + "/quotes").send({ ...quoteBody, locationFrom: invalidLocation })).status, 409);
+  assert.equal((await admin("post", path + "/" + lead.id + "/quotes").send({ ...quoteBody, guests: 3 })).status, 409);
+
+  const unassigned = (await admin("get", path).query({ source: "phone", owner: "unassigned", keyword: "pipeline" }).expect(200)).body.data;
+  assert.equal(unassigned.pagination.total, 1);
+  assert.equal(unassigned.items[0].id, lead.id);
+  assert.equal((await admin("get", path).query({ owner: "invalid" })).status, 400);
+  await Customer.insertMany(Array.from({ length: 101 }, (_, index) => ({
+    phone: "092" + String(index).padStart(7, "0"),
+    name: "Khách phân trang " + index,
+    source: "form",
+    pipelineStage: "lead",
+    version: 0
+  })));
+  const secondPage = (await admin("get", path).query({ source: "form", page: 2 }).expect(200)).body.data;
+  assert.equal(secondPage.pagination.total, 101);
+  assert.equal(secondPage.pagination.pageCount, 2);
+  assert.equal(secondPage.items.length, 1);
 });
 test("Hàng đợi lịch gọi lọc dữ liệu mẫu, phân trang và ghi nhận kết quả an toàn", async () => {
   const now = Date.now();

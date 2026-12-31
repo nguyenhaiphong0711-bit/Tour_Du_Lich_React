@@ -4,11 +4,14 @@ const Joi = require("joi");
 const mongoose = require("mongoose");
 const Waitlist = require("../../models/tour-waitlist.model");
 const operations = require("../../helpers/operations.helper");
+const waitlistHelper = require("../../helpers/waitlist.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
-const statuses = ["waiting", "contacted", "booked", "cancelled", "expired"];
+const statuses = ["waiting", "offered", "confirming", "contacted", "booked", "cancelled", "expired"];
 const statusNames = {
   waiting: "Đang chờ",
+  offered: "Đang giữ chỗ",
+  confirming: "Đang xác nhận",
   contacted: "Đã liên hệ",
   booked: "Đã đặt tour",
   cancelled: "Đã hủy",
@@ -17,12 +20,15 @@ const statusNames = {
 const transitions = {
   waiting: ["contacted", "cancelled", "expired"],
   contacted: ["waiting", "booked", "cancelled", "expired"],
+  offered: ["cancelled", "expired"],
+  confirming: [],
   booked: [],
   cancelled: [],
   expired: []
 };
 
 module.exports.get = defineHandler(async (req, res) => {
+  await waitlistHelper.processExpiredOffers();
   const status = String(req.query.status || "all");
   const keyword = String(req.query.keyword || "").trim().slice(0, 100);
   const page = Number(req.query.page || 1);
@@ -68,6 +74,11 @@ module.exports.get = defineHandler(async (req, res) => {
         statusName: statusNames[item.status],
         contactedAt: item.contactedAt || null,
         bookedAt: item.bookedAt || null,
+        offeredAt: item.offeredAt || null,
+        offerExpiresAt: item.offerExpiresAt || null,
+        offerUnitPrice: item.offerUnitPrice || 0,
+        resultOrderId: item.resultOrderId || "",
+        locationFrom: item.locationFrom || "",
         isDemo: !!item.isDemo,
         version: item.version || 0,
         createdAt: item.createdAt,
@@ -100,16 +111,22 @@ module.exports.patchById = defineHandler(async (req, res) => {
   const update: Record<string, unknown> = { status: value.status };
   if(value.status === "contacted" && current.status !== "contacted") update.contactedAt = new Date();
   if(value.status === "booked") update.bookedAt = new Date();
+  const unsetActive = ["booked", "cancelled", "expired"].includes(value.status);
   const session = await mongoose.startSession();
   let updated;
   try {
     await session.withTransaction(async () => {
+      if(current.status === "offered" && ["cancelled", "expired"].includes(value.status)) {
+        updated = await waitlistHelper.closeOffer(current, value.status, req.account.id, session);
+        return;
+      }
       updated = await Waitlist.findOneAndUpdate({
         _id: current.id,
         status: current.status,
         version: value.version
       }, {
         $set: update,
+        ...(unsetActive ? { $unset: { activeKey: "" } } : {}),
         $inc: { version: 1 },
         $push: { history: { status: value.status, actor: String(req.account.id), at: new Date() } }
       }, { new: true, session });

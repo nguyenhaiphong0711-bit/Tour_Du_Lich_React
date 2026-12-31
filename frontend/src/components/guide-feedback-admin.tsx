@@ -32,6 +32,19 @@ type FeedbackResult = {
   total: number;
   page: number;
   pageSize: number;
+  guidePerformance?: GuidePerformance[];
+};
+type GuidePerformance = {
+  guidePartnerId: string;
+  guideName: string;
+  trips: number;
+  passengersServed: number;
+  feedbackCount: number;
+  averageRating: number;
+  complaintCount: number;
+  incidentCount: number;
+  resolvedIncidentCount: number;
+  completionRate: number;
 };
 const statusLabels: Record<string, string> = {
   published: "Đang hiển thị",
@@ -277,6 +290,58 @@ export default function GuideFeedbackAdmin() {
           <span>Đánh giá 1–2 sao</span>
         </div>
       </div>
+      <section className="guide-performance-section">
+        <div>
+          <h3>Hiệu quả theo hướng dẫn viên</h3>
+          <p>
+            Đơn đã thanh toán được ghép với phân công theo chuyến; sự cố tính
+            trên các chuyến được giao.
+          </p>
+        </div>
+        <div className="table-scroll-hint">
+          Vuốt ngang để xem đầy đủ chỉ số.
+        </div>
+        <div className="table-1 guide-performance-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Hướng dẫn viên</th>
+                <th>Chuyến</th>
+                <th>Khách phục vụ</th>
+                <th>Điểm riêng</th>
+                <th>Khiếu nại</th>
+                <th>Sự cố đã xử lý</th>
+                <th>Hoàn thành</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.guidePerformance || []).map((guide) => (
+                <tr key={guide.guidePartnerId}>
+                  <td className="cell-primary">{guide.guideName}</td>
+                  <td>{guide.trips.toLocaleString("vi-VN")}</td>
+                  <td>{guide.passengersServed.toLocaleString("vi-VN")}</td>
+                  <td>
+                    {guide.feedbackCount
+                      ? `${guide.averageRating.toFixed(2)} / 5 · ${guide.feedbackCount}`
+                      : "Chưa có"}
+                  </td>
+                  <td>{guide.complaintCount.toLocaleString("vi-VN")}</td>
+                  <td>
+                    {guide.resolvedIncidentCount.toLocaleString("vi-VN")} /{" "}
+                    {guide.incidentCount.toLocaleString("vi-VN")}
+                  </td>
+                  <td>{guide.completionRate.toLocaleString("vi-VN")} %</td>
+                </tr>
+              ))}
+              {!data.guidePerformance?.length && (
+                <tr>
+                  <td colSpan={7}>Chưa có phân công hướng dẫn viên.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <div className="guide-feedback-admin-filters">
         <label>
           Tìm kiếm

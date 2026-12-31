@@ -8,9 +8,15 @@ const model = (name, fields, indexes = []) => {
 const Customer = model("CustomerProfile", {
   phone: { type: String, required: true, unique: true },
   name: String, preferences: String, notes: String,
+  destinations: { type: String, default: "", maxlength: 200 },
+  partySize: { type: Number, min: 1, max: 100, default: 1 },
+  lostReason: { type: String, default: "", maxlength: 1000 },
+  convertedOrderId: { type: String, default: "" },
+  conversionQuoteId: { type: String, default: "" },
+  conversionLockAt: Date,
   followUpAt: Date, followUpStatus: { type: String, enum: ["none", "pending", "done"], default: "none" },
   pipelineStage: { type: String, enum: ["lead", "contacted", "qualified", "proposal", "won", "lost"], default: "lead", index: true },
-  source: { type: String, enum: ["website", "phone", "referral", "social", "other"], default: "other" },
+  source: { type: String, enum: ["website", "form", "chat", "phone", "referral", "social", "direct", "other"], default: "other" },
   estimatedValue: { type: Number, min: 0, default: 0 },
   lastContactAt: Date,
   pipelineHistory: [{

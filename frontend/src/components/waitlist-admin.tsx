@@ -13,6 +13,8 @@ type WaitlistItem = {
   partySize: number;
   status: string;
   statusName: string;
+  offerExpiresAt: string | null;
+  offerUnitPrice: number;
   isDemo: boolean;
   version: number;
   createdAt: string;
@@ -26,6 +28,8 @@ type WaitlistResult = {
 };
 const labels: Record<string, string> = {
   waiting: "Đang chờ",
+  offered: "Đang giữ chỗ",
+  confirming: "Đang xác nhận",
   contacted: "Đã liên hệ",
   booked: "Đã đặt tour",
   cancelled: "Đã hủy",
@@ -220,6 +224,19 @@ export default function WaitlistAdmin() {
                 <span>{item.customerPhone || "Chưa có số điện thoại"}</span>
                 <span>{item.customerEmail}</span>
               </div>
+              {item.status === "offered" && item.offerExpiresAt && (
+                <p className="tour-waitlist-offer">
+                  Đang giữ {item.partySize} chỗ đến{" "}
+                  {formatDate(item.offerExpiresAt)}
+                  {item.offerUnitPrice
+                    ? " · " +
+                      new Intl.NumberFormat("vi-VN").format(
+                        item.offerUnitPrice * item.partySize
+                      ) +
+                      " đ"
+                    : ""}
+                </p>
+              )}
               <div className="tour-waitlist-actions">
                 {item.status === "waiting" && (
                   <>
@@ -270,6 +287,14 @@ export default function WaitlistAdmin() {
                       Đóng hồ sơ
                     </button>
                   </>
+                )}
+                {item.status === "offered" && (
+                  <button
+                    disabled={busy}
+                    onClick={() => void update(item, "cancelled")}
+                  >
+                    Hủy giữ chỗ và chuyển lượt
+                  </button>
                 )}
               </div>
             </article>

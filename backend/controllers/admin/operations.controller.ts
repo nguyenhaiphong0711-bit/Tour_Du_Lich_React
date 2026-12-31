@@ -4,8 +4,12 @@ const { defineHandler, fail } = require("../../helpers/controller.helper");
 const mongoose = require("mongoose");
 const Joi = require("joi");
 const Order = require("../../models/order.model");
+const Tour = require("../../models/tour.model");
+const City = require("../../models/city.model");
+const Departure = require("../../models/departure.model");
 const AdminNotification = require("../../models/admin-notification.model");
 const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
+const SalesQuote = require("../../models/sales-quote.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const operations = require("../../helpers/operations.helper");
 const { escapeRegex } = require("../../helpers/data.helper");
@@ -853,7 +857,7 @@ module.exports.putCustomer = defineHandler(async (req, res) => {
     followUpAt: Joi.date().iso().allow(null).required(),
     followUpStatus: Joi.string().valid("none", "pending", "done").required(),
     pipelineStage: Joi.string().valid("lead", "contacted", "qualified", "proposal", "won", "lost"),
-    source: Joi.string().valid("website", "phone", "referral", "social", "other"),
+    source: Joi.string().valid("website", "form", "chat", "phone", "referral", "social", "direct", "other"),
     estimatedValue: Joi.number().integer().min(0).max(1000000000000),
     version: Joi.number().integer().min(0)
   }).validate(req.body);
@@ -952,6 +956,598 @@ module.exports.putCustomer = defineHandler(async (req, res) => {
       isDemo: !!updated.isDemo
     }
   });
+});
+
+const pipelineStages = ["lead", "contacted", "qualified", "proposal", "won", "lost"];
+const pipelineSources = ["website", "form", "chat", "phone", "referral", "social", "direct", "other"];
+
+const salesPipelineOwner = async ownerId => {
+  if(!validId(ownerId)) return null;
+  const owner = await AccountAdmin.findOne({ _id: ownerId, status: "active" }).select("fullName role").lean();
+  if(!owner) return null;
+  const Role = require("../../models/role.model");
+  const role = await Role.findOne({
+    _id: owner.role,
+    permissions: { $in: ["operations-manage", "setting-manage"] }
+  }).select("_id").lean();
+  return role ? owner : null;
+};
+
+const salesQuoteDto = quote => ({
+  id: String(quote._id || quote.id),
+  tourId: quote.tourId,
+  tourName: quote.tourName,
+  departureId: quote.departureId || "",
+  departureDate: quote.departureDate,
+  guests: quote.guests,
+  unitPrice: quote.unitPrice,
+  total: quote.total,
+  note: quote.note || "",
+  status: quote.status,
+  validUntil: quote.validUntil,
+  resultOrderId: quote.resultOrderId || "",
+  version: Number(quote.version || 0),
+  createdAt: quote.createdAt
+});
+
+module.exports.getSalesPipeline = defineHandler(async (req, res) => {
+  const stage = String(req.query.stage || "all");
+  const source = String(req.query.source || "all");
+  const owner = String(req.query.owner || "all");
+  const keyword = String(req.query.keyword || "").trim().slice(0, 100);
+  const page = Number(req.query.page || 1);
+  const pageSize = 100;
+  if((stage !== "all" && !pipelineStages.includes(stage)) ||
+    (source !== "all" && !pipelineSources.includes(source)) ||
+    !Number.isSafeInteger(page) || page < 1 || page > 100000 ||
+    (owner !== "all" && owner !== "unassigned" && !validId(owner))) {
+    return fail(res, "Bộ lọc pipeline bán hàng không hợp lệ.");
+  }
+
+  const baseFilter: Record<string, unknown> = { isDemo: { $ne: true } };
+  if(source !== "all") baseFilter.source = source;
+  if(owner === "unassigned") baseFilter.owner = { $in: ["", null] };
+  else if(owner !== "all") baseFilter.owner = owner;
+  if(keyword) {
+    const expression = new RegExp(escapeRegex(keyword), "i");
+    baseFilter.$or = [
+      { name: expression },
+      { phone: expression },
+      { destinations: expression }
+    ];
+  }
+  const filter = stage === "all" ? baseFilter : { ...baseFilter, pipelineStage: stage };
+  const [items, total, stageRows, roleRows] = await Promise.all([
+    Customer.find(filter)
+      .select("phone name notes destinations partySize lostReason convertedOrderId followUpAt followUpStatus pipelineStage source estimatedValue lastContactAt pipelineHistory version owner updatedAt")
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean(),
+    Customer.countDocuments(filter),
+    Customer.aggregate([
+      { $match: baseFilter },
+      { $group: {
+        _id: { $ifNull: ["$pipelineStage", "lead"] },
+        count: { $sum: 1 },
+        estimatedValue: { $sum: { $ifNull: ["$estimatedValue", 0] } }
+      } }
+    ]),
+    require("../../models/role.model").find({
+      permissions: { $in: ["operations-manage", "setting-manage"] }
+    }).select("_id").lean()
+  ]);
+  const ownerIds = roleRows.map(item => String(item._id));
+  const owners = ownerIds.length
+    ? await AccountAdmin.find({ status: "active", role: { $in: ownerIds } }).select("_id fullName").sort({ fullName: 1 }).lean()
+    : [];
+  const ownerNames = new Map(owners.map(item => [String(item._id), item.fullName || ""]));
+  const leadIds = items.map(item => String(item._id));
+  const quoteRows = leadIds.length
+    ? await SalesQuote.find({ leadId: { $in: leadIds } }).sort({ createdAt: -1, _id: -1 }).limit(500).lean()
+    : [];
+  const latestQuoteByLead = new Map();
+  for(const quote of quoteRows) {
+    const id = String(quote.leadId);
+    if(!latestQuoteByLead.has(id)) latestQuoteByLead.set(id, quote);
+  }
+  const counts = Object.fromEntries(pipelineStages.map(key => [key, 0]));
+  let estimatedValue = 0;
+  for(const row of stageRows) {
+    if(Object.hasOwn(counts, row._id)) counts[row._id] = row.count;
+    estimatedValue += Number(row.estimatedValue) || 0;
+  }
+  const won = Number(counts.won) || 0;
+  const lost = Number(counts.lost) || 0;
+  const resolved = won + lost;
+  reply(res, {
+    items: items.map(item => ({
+      id: String(item._id),
+      phone: item.phone,
+      name: item.name || "",
+      notes: item.notes || "",
+      destinations: item.destinations || "",
+      partySize: Number(item.partySize) || 1,
+      lostReason: item.lostReason || "",
+      convertedOrderId: item.convertedOrderId || "",
+      followUpAt: item.followUpAt || null,
+      followUpStatus: item.followUpStatus || "none",
+      pipelineStage: item.pipelineStage || "lead",
+      source: item.source || "other",
+      estimatedValue: Number(item.estimatedValue) || 0,
+      lastContactAt: item.lastContactAt || null,
+      pipelineHistory: (item.pipelineHistory || []).slice(-10).reverse().map(event => ({
+        stage: event.stage,
+        actor: String(event.actor || "system"),
+        at: event.at || null
+      })),
+      owner: String(item.owner || ""),
+      ownerName: ownerNames.get(String(item.owner || "")) || "Chưa phân công",
+      latestQuote: latestQuoteByLead.has(String(item._id))
+        ? salesQuoteDto(latestQuoteByLead.get(String(item._id)))
+        : null,
+      version: Number(item.version || 0),
+      updatedAt: item.updatedAt || null
+    })),
+    owners: owners.map(item => ({ id: String(item._id), name: item.fullName || "Nhân viên" })),
+    summary: {
+      counts,
+      total: Object.values(counts).reduce((sum, count) => sum + Number(count || 0), 0),
+      estimatedValue,
+      won,
+      lost,
+      conversionRate: resolved ? Number(((won / resolved) * 100).toFixed(1)) : 0
+    },
+    pagination: {
+      page,
+      pageSize,
+      total,
+      pageCount: Math.ceil(total / pageSize)
+    }
+  });
+});
+
+module.exports.getSalesQuoteOptions = defineHandler(async (_req, res) => {
+  const visibleIds = await require("../../helpers/category.helper").visibleIds();
+  const [tours, departures, cities] = await Promise.all([
+    Tour.find({ category: { $in: visibleIds }, deleted: false, status: "active" })
+      .select("name managedDepartures departureDate priceNewAdult stockAdult locations")
+      .sort({ name: 1, _id: 1 }).limit(300).lean(),
+    Departure.find({ status: "active", departureDate: { $gte: new Date() } })
+      .select("tourId departureDate priceNewAdult stockAdult")
+      .sort({ departureDate: 1, _id: 1 }).limit(1000).lean(),
+    City.find({}).select("name").sort({ name: 1 }).limit(300).lean()
+  ]);
+  const cityMap = new Map(cities.map(city => [String(city._id), city.name || ""]));
+  reply(res, {
+    tours: tours.map(tour => ({
+      id: String(tour._id), name: tour.name,
+      managedDepartures: !!tour.managedDepartures,
+      departureDate: tour.departureDate || null,
+      priceAdult: Number(tour.priceNewAdult) || 0,
+      stockAdult: Number(tour.stockAdult) || 0,
+      locations: (tour.locations || []).map(id => ({ id: String(id), name: cityMap.get(String(id)) || "Điểm khởi hành" })),
+      departures: departures.filter(item => String(item.tourId) === String(tour._id)).map(item => ({
+        id: String(item._id), date: item.departureDate,
+        priceAdult: Number(item.priceNewAdult) || 0,
+        stockAdult: Number(item.stockAdult) || 0
+      }))
+    }))
+  });
+});
+
+module.exports.postSalesLead = defineHandler(async (req, res) => {
+  const { error, value } = Joi.object({
+    phone: Joi.string().pattern(/^0[0-9]{9}$/).required(),
+    name: Joi.string().trim().min(2).max(80).required(),
+    source: Joi.string().valid(...pipelineSources).required(),
+    destinations: Joi.string().trim().max(200).allow("").default(""),
+    partySize: Joi.number().integer().min(1).max(100).default(1),
+    notes: Joi.string().trim().max(4000).allow("").default(""),
+    estimatedValue: Joi.number().integer().min(0).max(1000000000000).default(0),
+    followUpAt: Joi.date().iso().allow(null),
+    ownerId: Joi.string().allow("").default("")
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin khách tiềm năng không hợp lệ.");
+  const owner = value.ownerId ? await salesPipelineOwner(value.ownerId) : null;
+  if(value.ownerId && !owner) return fail(res, "Nhân viên phụ trách không hợp lệ hoặc không có quyền vận hành.");
+  if(value.followUpAt && new Date(value.followUpAt) <= new Date()) {
+    return fail(res, "Lịch gọi lại phải ở thời điểm trong tương lai.");
+  }
+  const session = await mongoose.startSession();
+  let lead;
+  try {
+    await session.withTransaction(async () => {
+      const existing = await Customer.findOne({ phone: value.phone }).session(session);
+      if(existing) return;
+      [lead] = await Customer.create([{
+        phone: value.phone,
+        name: value.name,
+        source: value.source,
+        destinations: value.destinations,
+        partySize: value.partySize,
+        notes: value.notes,
+        estimatedValue: value.estimatedValue,
+        followUpAt: value.followUpAt || undefined,
+        followUpStatus: value.followUpAt ? "pending" : "none",
+        pipelineStage: "lead",
+        owner: value.ownerId,
+        pipelineHistory: [{ stage: "lead", actor: String(req.account.id), at: new Date() }],
+        version: 1
+      }], { session });
+      await operations.auditChange({
+        action: "sales.lead.created",
+        actor: req.account.id,
+        entityType: "sales-lead",
+        entityId: lead.id,
+        before: null,
+        after: {
+          stage: "lead",
+          source: lead.source,
+          partySize: lead.partySize,
+          estimatedValue: lead.estimatedValue,
+          owner: lead.owner,
+          version: lead.version
+        },
+        session
+      });
+    });
+  } catch(error) {
+    if((error as { code?: number }).code === 11000) return fail(res, "Số điện thoại đã có trong CRM. Tải lại pipeline để mở hồ sơ hiện có.", 409);
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+  if(!lead) return fail(res, "Số điện thoại đã có trong CRM. Tải lại pipeline để mở hồ sơ hiện có.", 409);
+  reply(res, { lead: {
+    id: String(lead.id), phone: lead.phone, name: lead.name, source: lead.source,
+    destinations: lead.destinations, partySize: lead.partySize, notes: lead.notes,
+    estimatedValue: lead.estimatedValue, followUpAt: lead.followUpAt || null,
+    followUpStatus: lead.followUpStatus, pipelineStage: lead.pipelineStage,
+    owner: lead.owner || "", version: lead.version
+  } });
+});
+
+module.exports.putSalesLead = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "Hồ sơ khách tiềm năng không hợp lệ.");
+  const { error, value } = Joi.object({
+    name: Joi.string().trim().min(2).max(80).required(),
+    source: Joi.string().valid(...pipelineSources).required(),
+    destinations: Joi.string().trim().max(200).allow("").required(),
+    partySize: Joi.number().integer().min(1).max(100).required(),
+    notes: Joi.string().trim().max(4000).allow("").required(),
+    estimatedValue: Joi.number().integer().min(0).max(1000000000000).required(),
+    pipelineStage: Joi.string().valid(...pipelineStages).required(),
+    lostReason: Joi.string().trim().max(1000).allow("").default(""),
+    followUpAt: Joi.date().iso().allow(null).required(),
+    ownerId: Joi.string().allow("").required(),
+    version: Joi.number().integer().min(0).required()
+  }).validate(req.body);
+  if(error || (value.pipelineStage === "lost" && !value.lostReason.trim())) {
+    return fail(res, "Hồ sơ mất khách cần có lý do; các trường còn lại phải hợp lệ.");
+  }
+  if(value.pipelineStage === "won") return fail(res, "Chỉ chuyển sang Đặt tour sau khi chuyển báo giá thành đơn.", 409);
+  if(value.followUpAt && new Date(value.followUpAt) <= new Date()) {
+    return fail(res, "Lịch gọi lại phải ở thời điểm trong tương lai.");
+  }
+  const owner = value.ownerId ? await salesPipelineOwner(value.ownerId) : null;
+  if(value.ownerId && !owner) return fail(res, "Nhân viên phụ trách không hợp lệ hoặc không có quyền vận hành.");
+  const current = await Customer.findOne({ _id: req.params.id, isDemo: { $ne: true } });
+  if(!current) return fail(res, "Không tìm thấy khách tiềm năng.", 404);
+  if(Number(current.version || 0) !== value.version) return fail(res, "Hồ sơ vừa được cập nhật ở nơi khác. Vui lòng tải lại.", 409);
+  if(current.pipelineStage === "won") return fail(res, "Đơn đã được tạo; không thể sửa lại giai đoạn bán hàng.", 409);
+  const stageChanged = (current.pipelineStage || "lead") !== value.pipelineStage;
+  const versionFilter = value.version === 0
+    ? { $or: [{ version: 0 }, { version: { $exists: false } }] }
+    : { version: value.version };
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      updated = await Customer.findOneAndUpdate({ _id: current.id, ...versionFilter }, {
+        $set: {
+          name: value.name,
+          source: value.source,
+          destinations: value.destinations,
+          partySize: value.partySize,
+          notes: value.notes,
+          estimatedValue: value.estimatedValue,
+          pipelineStage: value.pipelineStage,
+          lostReason: value.pipelineStage === "lost" ? value.lostReason.trim() : "",
+          followUpAt: value.followUpAt || null,
+          followUpStatus: value.followUpAt ? "pending" : "none",
+          owner: value.ownerId,
+          ...(stageChanged && value.pipelineStage !== "lead" ? { lastContactAt: new Date() } : {})
+        },
+        $inc: { version: 1 },
+        ...(stageChanged ? { $push: { pipelineHistory: { stage: value.pipelineStage, actor: String(req.account.id), at: new Date() } } } : {})
+      }, { new: true, session });
+      if(!updated) return;
+      await operations.auditChange({
+        action: "sales.lead.updated",
+        actor: req.account.id,
+        entityType: "sales-lead",
+        entityId: updated.id,
+        before: {
+          stage: current.pipelineStage || "lead",
+          source: current.source,
+          estimatedValue: current.estimatedValue,
+          partySize: current.partySize,
+          owner: current.owner,
+          version: value.version
+        },
+        after: {
+          stage: updated.pipelineStage,
+          source: updated.source,
+          estimatedValue: updated.estimatedValue,
+          partySize: updated.partySize,
+          owner: updated.owner,
+          version: updated.version
+        },
+        session
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
+  if(!updated) return fail(res, "Hồ sơ vừa được cập nhật ở nơi khác. Vui lòng tải lại.", 409);
+  reply(res, { lead: {
+    id: String(updated.id), phone: updated.phone, name: updated.name,
+    source: updated.source, destinations: updated.destinations,
+    partySize: updated.partySize, notes: updated.notes,
+    estimatedValue: updated.estimatedValue, pipelineStage: updated.pipelineStage,
+    lostReason: updated.lostReason || "", followUpAt: updated.followUpAt || null,
+    followUpStatus: updated.followUpStatus, owner: updated.owner || "",
+    version: updated.version
+  } });
+});
+
+module.exports.postSalesQuote = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "Hồ sơ khách tiềm năng không hợp lệ.");
+  const { error, value } = Joi.object({
+    tourId: Joi.string().hex().length(24).required(),
+    departureId: Joi.string().hex().length(24).allow("").default(""),
+    locationFrom: Joi.string().hex().length(24).required(),
+    guests: Joi.number().integer().min(1).max(100).required(),
+    note: Joi.string().trim().max(1000).allow("").default(""),
+    validUntil: Joi.date().iso()
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin báo giá không hợp lệ.");
+  const lead = await Customer.findOne({ _id: req.params.id, isDemo: { $ne: true }, pipelineStage: { $nin: ["won", "lost"] } });
+  if(!lead) return fail(res, "Không tìm thấy khách tiềm năng đang mở.", 404);
+  const visibleIds = await require("../../helpers/category.helper").visibleIds();
+  const item = {
+    tourId: value.tourId,
+    departureId: value.departureId,
+    locationFrom: value.locationFrom,
+    quantityAdult: value.guests,
+    quantityChildren: 0,
+    quantityBaby: 0
+  };
+  const available = await require("../../helpers/departure.helper").available(item, {
+    category: { $in: visibleIds }, deleted: false, status: "active"
+  });
+  if(!available || available.stockAdult < value.guests) return fail(res, "Tour hoặc lịch khởi hành không còn đủ chỗ để báo giá.", 409);
+  const city = await City.findById(value.locationFrom).select("name").lean();
+  if(!city) return fail(res, "Điểm khởi hành không tồn tại.");
+  const validUntil = value.validUntil ? new Date(value.validUntil) : new Date(Date.now() + 7 * 86400000);
+  if(validUntil <= new Date() || validUntil > new Date(Date.now() + 30 * 86400000)) {
+    return fail(res, "Báo giá phải còn hiệu lực từ hiện tại đến tối đa 30 ngày.");
+  }
+  const unitPrice = Number(available.priceNewAdult);
+  const total = unitPrice * value.guests;
+  if(!Number.isSafeInteger(unitPrice) || unitPrice < 1 || !Number.isSafeInteger(total)) return fail(res, "Giá tour chưa hợp lệ.");
+  const session = await mongoose.startSession();
+  let quote;
+  try {
+    await session.withTransaction(async () => {
+      [quote] = await SalesQuote.create([{
+        leadId: String(lead.id), phone: lead.phone, customerName: lead.name,
+        tourId: String(value.tourId), tourName: available.name,
+        departureId: value.departureId,
+        departureDate: available.departureDate,
+        locationFrom: String(value.locationFrom), guests: value.guests,
+        unitPrice, total, note: value.note, validUntil,
+        status: "draft", createdBy: String(req.account.id), updatedBy: String(req.account.id), version: 1
+      }], { session });
+      await operations.auditChange({
+        action: "sales.quote.created",
+        actor: req.account.id,
+        entityType: "sales-quote",
+        entityId: quote.id,
+        before: null,
+        after: { leadId: lead.id, tourId: quote.tourId, guests: quote.guests, total: quote.total, status: quote.status, version: quote.version },
+        session
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
+  reply(res, { quote: salesQuoteDto(quote) });
+});
+
+module.exports.patchSalesQuote = defineHandler(async (req, res) => {
+  if(!validId(req.params.id) || !validId(req.params.quoteId)) return fail(res, "Hồ sơ hoặc báo giá không hợp lệ.");
+  const { error, value } = Joi.object({
+    status: Joi.string().valid("sent", "accepted", "rejected").required(),
+    version: Joi.number().integer().min(0).required()
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin cập nhật báo giá không hợp lệ.");
+  const quote = await SalesQuote.findOne({ _id: req.params.quoteId, leadId: req.params.id });
+  if(!quote) return fail(res, "Không tìm thấy báo giá.", 404);
+  const allowed = { draft: ["sent"], sent: ["accepted", "rejected"] };
+  if(quote.version !== value.version) return fail(res, "Báo giá vừa được cập nhật ở nơi khác. Vui lòng tải lại.", 409);
+  if(!allowed[quote.status]?.includes(value.status)) return fail(res, "Trạng thái hiện tại không cho phép thao tác này.", 409);
+  if(value.status === "accepted" && quote.validUntil <= new Date()) {
+    quote.status = "expired";
+    quote.version += 1;
+    quote.updatedBy = String(req.account.id);
+    await quote.save();
+    return fail(res, "Báo giá đã hết hạn.", 409);
+  }
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      updated = await SalesQuote.findOneAndUpdate({ _id: quote.id, version: value.version }, {
+        $set: { status: value.status, updatedBy: String(req.account.id) },
+        $inc: { version: 1 }
+      }, { new: true, session });
+      if(!updated) return;
+      if(value.status === "sent") {
+        const lead = await Customer.findOne({ _id: req.params.id, pipelineStage: { $nin: ["won", "lost"] } }).session(session);
+        if(!lead) throw new Error("Không tìm thấy khách tiềm năng đang mở.");
+        const stageChanged = lead.pipelineStage !== "proposal";
+        if(stageChanged) {
+          const leadVersionFilter = Number(lead.version || 0) === 0
+            ? { $or: [{ version: 0 }, { version: { $exists: false } }] }
+            : { version: lead.version };
+          const leadUpdate = await Customer.updateOne({ _id: lead.id, ...leadVersionFilter }, {
+            $set: { pipelineStage: "proposal", lastContactAt: new Date() },
+            $inc: { version: 1 },
+            $push: { pipelineHistory: { stage: "proposal", actor: String(req.account.id), at: new Date() } }
+          }, { session });
+          if(!leadUpdate.modifiedCount) throw new Error("Hồ sơ khách vừa được cập nhật ở nơi khác.");
+        }
+      }
+      await operations.auditChange({
+        action: "sales.quote." + value.status,
+        actor: req.account.id,
+        entityType: "sales-quote",
+        entityId: updated.id,
+        before: { status: quote.status, version: value.version },
+        after: { status: updated.status, version: updated.version },
+        session
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
+  if(!updated) return fail(res, "Báo giá vừa được cập nhật ở nơi khác. Vui lòng tải lại.", 409);
+  reply(res, { quote: salesQuoteDto(updated) });
+});
+
+module.exports.postConvertSalesQuote = defineHandler(async (req, res) => {
+  if(!validId(req.params.id) || !validId(req.params.quoteId)) return fail(res, "Hồ sơ hoặc báo giá không hợp lệ.");
+  const { error, value } = Joi.object({
+    paymentMethod: Joi.string().valid("money").required(),
+    note: Joi.string().max(2000).allow("").default("")
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin chuyển báo giá thành đơn không hợp lệ.");
+  const quote = await SalesQuote.findOne({ _id: req.params.quoteId, leadId: req.params.id });
+  if(!quote) return fail(res, "Không tìm thấy báo giá.", 404);
+  const requestKey = "sales-quote:" + String(quote.id);
+  const existing = await Order.findOne({ bookingRequestKey: requestKey }).select("_id code total status");
+  if(existing) {
+    await SalesQuote.updateOne({ _id: quote.id }, { $set: { status: "converted", resultOrderId: String(existing.id) } });
+    const currentLead = await Customer.findById(req.params.id).select("pipelineStage convertedOrderId conversionQuoteId");
+    if(currentLead?.pipelineStage !== "won") {
+      await Customer.updateOne({ _id: req.params.id, conversionQuoteId: String(quote.id) }, {
+        $set: { pipelineStage: "won", convertedOrderId: String(existing.id), followUpAt: null, followUpStatus: "done" },
+        $unset: { conversionQuoteId: "", conversionLockAt: "" },
+        $inc: { version: 1 },
+        $push: { pipelineHistory: { stage: "won", actor: String(req.account.id), at: new Date() } }
+      });
+    }
+    return reply(res, { order: { id: String(existing.id), code: existing.code, total: existing.total, status: existing.status }, idempotent: true });
+  }
+  if(!["accepted", "converting"].includes(quote.status)) return fail(res, "Chỉ chuyển được báo giá đã được khách chấp nhận thành đơn.", 409);
+  if(quote.status !== "converting" && quote.validUntil <= new Date()) {
+    await SalesQuote.updateOne({ _id: quote.id, version: quote.version }, { $set: { status: "expired" }, $inc: { version: 1 } });
+    return fail(res, "Báo giá đã hết hạn.", 409);
+  }
+  const lead = await Customer.findOne({ _id: req.params.id, isDemo: { $ne: true } });
+  if(!lead) return fail(res, "Không tìm thấy khách tiềm năng.", 404);
+  if(lead.pipelineStage === "won" || lead.pipelineStage === "lost") return fail(res, "Khách tiềm năng đã kết thúc; không thể tạo thêm đơn từ báo giá.", 409);
+  let conversionVersion = quote.version;
+  if(quote.status === "accepted") {
+    const locked = await SalesQuote.findOneAndUpdate({ _id: quote.id, status: "accepted", version: quote.version }, {
+      $set: { status: "converting", updatedBy: String(req.account.id) },
+      $inc: { version: 1 }
+    }, { new: true });
+    if(!locked) return fail(res, "Báo giá đang được chuyển thành đơn ở yêu cầu khác. Vui lòng tải lại.", 409);
+    conversionVersion = locked.version;
+  }
+  const claimed = await Customer.findOneAndUpdate({
+    _id: lead.id,
+    pipelineStage: { $nin: ["won", "lost"] },
+    $or: [
+      { conversionQuoteId: "" },
+      { conversionQuoteId: { $exists: false } },
+      { conversionQuoteId: String(quote.id) }
+    ]
+  }, {
+    $set: { conversionQuoteId: String(quote.id), conversionLockAt: new Date() }
+  }, { new: true });
+  if(!claimed) {
+    if(quote.status === "accepted") await SalesQuote.updateOne({ _id: quote.id, status: "converting" }, { $set: { status: "accepted" }, $inc: { version: 1 } });
+    return fail(res, "Một báo giá khác của khách đang được chuyển thành đơn.", 409);
+  }
+  let order;
+  try {
+    const booking = require("../../helpers/booking.helper");
+    order = await booking.create({
+      fullName: lead.name || quote.customerName,
+      phone: lead.phone,
+      note: value.note || quote.note,
+      paymentMethod: value.paymentMethod,
+      items: [{
+        tourId: quote.tourId,
+        ...(quote.departureId ? { departureId: quote.departureId } : {}),
+        locationFrom: quote.locationFrom,
+        quantityAdult: quote.guests,
+        quantityChildren: 0,
+        quantityBaby: 0
+      }]
+    }, {
+      source: "phone",
+      createdBy: req.account.id,
+      bookingRequestKey: requestKey,
+      expectedPriceAdult: quote.unitPrice
+    });
+  } catch(error) {
+    await SalesQuote.updateOne({ _id: quote.id, status: "converting" }, {
+      $set: { status: "accepted", updatedBy: String(req.account.id) },
+      $inc: { version: 1 }
+    });
+    await Customer.updateOne({ _id: lead.id, conversionQuoteId: String(quote.id) }, {
+      $unset: { conversionQuoteId: "", conversionLockAt: "" }
+    });
+    return fail(res, (error as Error).message || "Không thể tạo đơn từ báo giá.", 409);
+  }
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      updated = await SalesQuote.findOneAndUpdate({ _id: quote.id, status: "converting", version: conversionVersion }, {
+        $set: { status: "converted", resultOrderId: String(order.id), updatedBy: String(req.account.id) },
+        $inc: { version: 1 }
+      }, { new: true, session });
+      if(!updated) return;
+      const leadUpdate = await Customer.findOneAndUpdate({ _id: lead.id, conversionQuoteId: String(quote.id) }, {
+        $set: { pipelineStage: "won", convertedOrderId: String(order.id), followUpAt: null, followUpStatus: "done" },
+        $unset: { conversionQuoteId: "", conversionLockAt: "" },
+        $inc: { version: 1 },
+        $push: { pipelineHistory: { stage: "won", actor: String(req.account.id), at: new Date() } }
+      }, { new: true, session });
+      if(!leadUpdate) throw new Error("Khách tiềm năng vừa được chuyển thành đơn ở thao tác khác.");
+      await operations.auditChange({
+        action: "sales.quote.converted",
+        actor: req.account.id,
+        entityType: "sales-quote",
+        entityId: updated.id,
+        before: { status: quote.status, version: quote.version },
+        after: { status: updated.status, orderId: order.id, version: updated.version },
+        session
+      });
+    });
+  } catch(error) {
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+  if(!updated) return fail(res, "Báo giá vừa được xử lý ở nơi khác. Vui lòng tải lại.", 409);
+  reply(res, { order: { id: String(order.id), code: order.code, total: order.total, status: order.status }, quote: salesQuoteDto(updated) });
 });
 
 module.exports.getManifestById = defineHandler(async (req, res) => {

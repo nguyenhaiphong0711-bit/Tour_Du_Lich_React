@@ -157,7 +157,7 @@ module.exports.getMe = defineHandler(async (req, res) => {
     loyalty.getPolicy(),
     TourWaitlist.find({ customerId: customer.id, isDemo: { $ne: true } })
       .sort({ createdAt: -1, _id: -1 }).limit(100)
-      .select("tourNameSnapshot departureDateSnapshot partySize status contactedAt bookedAt version createdAt")
+      .select("tourNameSnapshot departureDateSnapshot partySize status contactedAt bookedAt offeredAt offerExpiresAt offerUnitPrice resultOrderId version createdAt")
   ]);
   res.json({
     code: "success",
@@ -179,6 +179,10 @@ module.exports.getMe = defineHandler(async (req, res) => {
         status: item.status,
         contactedAt: item.contactedAt || null,
         bookedAt: item.bookedAt || null,
+        offeredAt: item.offeredAt || null,
+        offerExpiresAt: item.offerExpiresAt || null,
+        offerUnitPrice: item.offerUnitPrice || 0,
+        resultOrderId: item.resultOrderId || "",
         version: item.version || 0,
         createdAt: item.createdAt
       })),

@@ -589,6 +589,15 @@ try {
   assert.equal(await page.getByLabel("Người lớn", { exact: true }).inputValue(), "3");
   await page.goto("http://127.0.0.1:3000/admin/dashboard");
   await page.getByRole("img", { name: /Biểu đồ doanh thu/ }).waitFor();
+  await page.getByRole("heading", { name: "Điều hành doanh nghiệp", exact: true }).waitFor();
+  const dashboardDownload = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Xuất Excel", exact: true }).click()
+  ]).then(([download]) => download);
+  assert.equal(dashboardDownload.suggestedFilename(), "dashboard-quan-tri.xlsx");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await page.setViewportSize({ width: 1280, height: 720 });
   console.log("PASS: Tất cả màn quản trị, tạo tài khoản chờ kích hoạt, bộ lọc khách, ảnh tour, logo preview và trang 404.");
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await page.waitForURL(/\/admin\/account\/login/);
@@ -832,6 +841,34 @@ try {
   await phonePage.getByRole("tab", { name: "Đơn đặt tour", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Chưa có đơn đặt tour" }).waitFor();
   console.log("PASS: CRM tra lịch sử theo điện thoại, nối đơn qua customerId, phân trang và hiển thị rỗng.");
+  await phonePage.goto("http://127.0.0.1:3000/admin/operations/pipeline");
+  await phonePage.getByRole("heading", { name: "Sales Pipeline", level: 1, exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Thêm khách tiềm năng", exact: true }).click();
+  await phonePage.locator(".sales-lead-create").getByLabel("Họ tên").fill("Khách pipeline giao diện");
+  await phonePage.locator(".sales-lead-create").getByLabel("Số điện thoại").fill("0907654399");
+  await phonePage.locator(".sales-lead-create").getByLabel("Điểm đến quan tâm").fill("Hà Giang");
+  await phonePage.locator(".sales-lead-create").getByLabel("Số khách").fill("1");
+  await phonePage.locator(".sales-lead-create").getByLabel("Ngân sách dự kiến").fill("1000000");
+  await phonePage.locator(".sales-lead-create").getByRole("button", { name: "Lưu khách" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã thêm khách tiềm năng" }).waitFor();
+  await phonePage.getByRole("button", { name: /Khách pipeline giao diện/ }).click();
+  await phonePage.getByRole("button", { name: "Lập báo giá", exact: true }).click();
+  const salesQuoteForm = phonePage.locator(".sales-quote-form");
+  await salesQuoteForm.getByLabel("Tour").selectOption(operationsTour.id);
+  const managedDeparture = await require("../models/departure.model").findOne({ tourId: operationsTour.id }).lean();
+  assert.ok(managedDeparture, "Tour kiểm thử phải có lịch khởi hành đang quản lý");
+  await salesQuoteForm.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
+  await salesQuoteForm.getByLabel("Điểm khởi hành").selectOption(city.id);
+  await salesQuoteForm.getByRole("button", { name: "Tạo báo giá nháp" }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã lập báo giá nháp" }).waitFor();
+  await phonePage.getByRole("button", { name: "Đánh dấu đã gửi", exact: true }).click();
+  await phonePage.getByRole("button", { name: "Khách đồng ý", exact: true }).click();
+  await phonePage.getByRole("button", { name: "Tạo đơn đặt tour", exact: true }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã tạo đơn" }).waitFor();
+  await phonePage.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  console.log("PASS: Sales Pipeline tạo lead, gửi báo giá, chuyển thành đơn và không tràn trên mobile.");
+  await phonePage.setViewportSize({ width: 1440, height: 900 });
   await phonePage.goto("http://127.0.0.1:3000/tour/" + operationsTour.slug);
   await phonePage.getByLabel("Lịch khởi hành").waitFor();
   await phonePage.getByRole("button", { name: "♡ Yêu thích" }).click();
@@ -874,6 +911,35 @@ try {
   await phonePage.getByText(/lên hạng Silver/).waitFor();
   const complaintCustomer = await CustomerAccount.findOne({ email: "customer-browser@example.com" });
   assert.ok(complaintCustomer);
+  const Waitlist = require("../models/tour-waitlist.model");
+  const customerWaitlist = await Waitlist.create({
+    customerId: complaintCustomer.id,
+    tourId: tour.id,
+    locationFrom: city.id,
+    tourNameSnapshot: tour.name,
+    departureDateSnapshot: tour.departureDate,
+    customerNameSnapshot: complaintCustomer.fullName,
+    customerEmailSnapshot: complaintCustomer.email,
+    customerPhoneSnapshot: complaintCustomer.phone,
+    activeKey: complaintCustomer.id + ":" + tour.id + ":",
+    partySize: 2,
+    status: "waiting",
+    history: [{ status: "waiting", actor: "test", at: new Date() }]
+  });
+  await phonePage.setViewportSize({ width: 390, height: 844 });
+  await phonePage.goto("http://127.0.0.1:3000/admin/business/waitlist");
+  await phonePage.getByRole("heading", { name: "Danh sách chờ chỗ", level: 1, exact: true }).waitFor();
+  const adminWaitlistCard = phonePage.locator(".tour-waitlist-card").filter({ hasText: "Khách kiểm thử" });
+  await adminWaitlistCard.getByRole("button", { name: "Đã liên hệ", exact: true }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã ghi nhận liên hệ" }).waitFor();
+  assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await phonePage.goto("http://127.0.0.1:3000/account/waitlist");
+  await phonePage.getByText("Trạng thái: Đã liên hệ", { exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Hủy yêu cầu", exact: true }).click();
+  await phonePage.getByText("Trạng thái: Đã hủy", { exact: true }).waitFor();
+  assert.equal((await Waitlist.findById(customerWaitlist.id)).status, "cancelled");
+  console.log("PASS: Quản trị cập nhật hàng chờ; khách xem và hủy đúng hồ sơ trên mobile.");
+  await phonePage.setViewportSize({ width: 1440, height: 900 });
   const complaintOrder = await Order.create({
     customerId: complaintCustomer.id,
     code: "CMP-BROWSER-001",
