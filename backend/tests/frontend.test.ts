@@ -1021,7 +1021,7 @@ try {
   await paymentRequestResponse;
   await phonePage.getByRole("status").filter({ hasText: "Đã gửi đề nghị duyệt khoản chi." }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/payable-approval/list");
-  await phonePage.getByRole("heading", { name: "Duyệt khoản chi nhà cung cấp" }).waitFor();
+  await phonePage.getByRole("heading", { name: "Duyệt khoản chi nhà cung cấp", level: 2 }).waitFor();
   await phonePage.getByText("PAY-UI-REQUEST-001", { exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Duyệt và ghi sổ", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã duyệt và ghi nhận khoản chi vào sổ." }).waitFor();
