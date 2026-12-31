@@ -97,6 +97,16 @@
 - Tìm kiếm/lọc phải áp dụng thống nhất cho danh sách và CSV; chỉ nhân viên có quyền quản lý tài chính được xem, tạo và ghi khoản chi.
 - Đây là sổ đối soát nội bộ, không thực hiện lệnh chuyển tiền ngân hàng.
 
+## Danh mục dịch vụ và hợp đồng nhà cung cấp
+
+- Bảng giá gắn với một đối tác đang hoạt động, có mã riêng trong phạm vi đối tác, loại dịch vụ, đơn vị tính, đơn giá VND, sức chứa tùy chọn và thời hạn áp dụng.
+- Ngày bắt đầu phải trước hoặc bằng ngày kết thúc. Đơn giá và sức chứa là số nguyên không âm.
+- Đối tác loại khách sạn, xe hoặc hướng dẫn viên chỉ nhận bảng giá cùng loại. Đối tác loại nhà cung cấp tổng hợp được nhận mọi loại dịch vụ.
+- Nhân viên có quyền `business-manage` hoặc `setting-manage` mới được đọc và sửa bảng giá, hợp đồng.
+- Bản ghi bị lưu trữ bằng xóa mềm. Hợp đồng vẫn giữ ngày ký, thời hạn, điều khoản thanh toán và hủy để đối chiếu.
+- Hợp đồng đang hiệu lực phải có ngày ký. Số hợp đồng không trùng giữa các nhà cung cấp. Hợp đồng hết hạn được nhận diện từ ngày kết thúc và không được hiển thị là đang hiệu lực.
+- Dữ liệu seed chỉ được chạy trên database có tên `demo`, `development`, `dev` hoặc `test` qua biến `SUPPLIER_DEMO_DB_URI`.
+
 ## Khiếu nại khách hàng
 
 - Khách phải đăng nhập; chỉ được tạo và xem khiếu nại gắn với đơn thuộc tài khoản của mình. API không nhận quyền từ orderId do client gửi ngoài bước kiểm tra chủ đơn.

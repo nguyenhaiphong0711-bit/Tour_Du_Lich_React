@@ -27,6 +27,20 @@ chính quản lý nhà cung cấp, khách sạn, xe và hướng dẫn viên. Ph
 tour, lịch, đối tác, dịch vụ, ngày và trạng thái. Hủy phân công trước khi
 xóa đối tác còn được sử dụng. Xóa dữ liệu là xóa mềm.
 
+Bảng giá nhà cung cấp ghi mã riêng theo đối tác, loại dịch vụ, đơn vị tính,
+đơn giá, giới hạn số lượng, ngày bắt đầu/kết thúc áp dụng và điều kiện hủy.
+Mã dịch vụ không được trùng trong cùng đối tác. Đối tác phải đang hoạt động
+và loại dịch vụ phải phù hợp với loại đối tác. Hợp đồng ghi số hợp đồng, ngày
+ký, thời hạn, điều khoản thanh toán, điều khoản hủy và trạng thái. Hợp đồng
+đang hiệu lực phải có ngày ký. Danh sách quản trị hiển thị hợp đồng sắp hết
+hạn trong 30 ngày và hợp đồng đã hết hạn dựa trên thời hạn lưu.
+
+Dữ liệu minh họa gồm 12 nhà cung cấp, 24 bảng giá và 8 hợp đồng. Có thể nạp
+vào database cô lập bằng `yarn workspace @tour/backend seed:supplier-demo`
+sau khi đặt `SUPPLIER_DEMO_DB_URI`. Script chỉ chấp nhận tên database có
+`demo`, `development`, `dev` hoặc `test`, và không thêm dữ liệu minh họa vào
+production.
+
 ## Chi phí và báo cáo
 
 Mỗi khoản chi gắn tour, tùy chọn lịch và đối tác, gồm dự toán, thực chi và

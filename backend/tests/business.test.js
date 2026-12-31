@@ -159,6 +159,8 @@ beforeEach(async () => {
 const Customer = require("../models/customer-account.model");
 const Voucher = require("../models/customer-voucher.model");
 const Partner = require("../models/partner.model");
+const PartnerService = require("../models/partner-service.model");
+const PartnerContract = require("../models/partner-contract.model");
 const Expense = require("../models/tour-expense.model");
 const mail = require("../helpers/mail.helper");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/business/" + path).set("Cookie", cookie);
@@ -633,6 +635,74 @@ test("Đối tác, phân công và chi phí được kiểm tra theo tour", asyn
   await admin("post", "expenses").send(expense).expect(200);
   await admin("post", "expenses").send({ ...expense, actual: -1 }).expect(400);
   assert.equal(await Expense.countDocuments(), 1);
+});
+test("Bảng giá và hợp đồng nhà cung cấp kiểm tra quyền, hạn và trùng mã", async () => {
+  await admin("get", "list").expect(200);
+  const partner = (await admin("post", "partners").send({
+    type: "hotel", name: "Khách sạn mẫu", status: "active"
+  }).expect(200)).body.data;
+  const serviceBody = {
+    partnerId: partner.id,
+    code: "KS-DN-DBL-2027",
+    name: "Phòng đôi ngày thường",
+    category: "hotel",
+    unit: "room-night",
+    unitPrice: 1250000,
+    capacity: 24,
+    validFrom: "2027-01-01",
+    validUntil: "2027-05-31",
+    cancellationPolicy: "Hủy trước 7 ngày, hoàn 80%.",
+    notes: "Giá chưa gồm phụ thu lễ.",
+    status: "active"
+  };
+  const createdService = (await admin("post", "partner-services").send(serviceBody).expect(200)).body.data;
+  assert.equal(createdService.unitPrice, 1250000);
+  await admin("post", "partner-services").send(serviceBody).expect(409);
+  await admin("post", "partner-services").send({
+    ...serviceBody, code: "KS-DN-INVALID", validFrom: "2027-06-01", validUntil: "2027-05-31"
+  }).expect(400);
+  await admin("post", "partner-services").send({ ...serviceBody, code: "KS-DN-VE", category: "vehicle" }).expect(400);
+
+  const contractBody = {
+    partnerId: partner.id,
+    contractNo: "HD-KS-2027-001",
+    title: "Hợp đồng lưu trú tour Đà Nẵng",
+    signedAt: "2026-12-20",
+    validFrom: "2027-01-01",
+    validUntil: "2027-12-31",
+    paymentTerms: "Đặt cọc 30%, thanh toán phần còn lại sau nghiệm thu.",
+    cancellationTerms: "Báo hủy trước 7 ngày.",
+    notes: "Lưu ý giờ nhận phòng.",
+    status: "active"
+  };
+  const createdContract = (await admin("post", "partner-contracts").send(contractBody).expect(200)).body.data;
+  await admin("post", "partner-contracts").send(contractBody).expect(409);
+  await admin("post", "partner-contracts").send({ ...contractBody, contractNo: "HD-KS-2027-002", signedAt: "" }).expect(400);
+  await admin("patch", "partner-services/" + createdService.id).send({ ...serviceBody, status: "inactive" }).expect(200);
+  await admin("delete", "partner-services/" + createdService.id).expect(200);
+  await admin("delete", "partner-contracts/" + createdContract.id).expect(200);
+  assert.equal(await PartnerService.countDocuments({ deleted: false }), 0);
+  assert.equal(await PartnerContract.countDocuments({ deleted: false }), 0);
+});
+test("Fixture demo có 12 nhà cung cấp, 24 bảng giá và 8 hợp đồng chỉ trong test", async () => {
+  const { buildSupplierDemo } = require("../fixtures/supplier-demo");
+  const demo = buildSupplierDemo();
+  const partners = await Partner.insertMany(demo.partners);
+  await PartnerService.insertMany(demo.services.map(({ partnerIndex, ...item }) => ({
+    ...item,
+    partnerId: partners[partnerIndex].id
+  })));
+  await PartnerContract.insertMany(demo.contracts.map(({ partnerIndex, ...item }) => ({
+    ...item,
+    partnerId: partners[partnerIndex].id,
+    createdBy: "test-fixture"
+  })));
+  assert.equal(await Partner.countDocuments({ isDemo: true }), 12);
+  assert.equal(await PartnerService.countDocuments({ isDemo: true }), 24);
+  assert.equal(await PartnerContract.countDocuments({ isDemo: true }), 8);
+  const response = (await admin("get", "list").expect(200)).body.data;
+  assert.equal(response.services.length, 24);
+  assert.equal(response.contracts.length, 8);
 });
 test("Báo cáo tính doanh thu sau giảm và trừ chi phí", async () => {
   const reportCustomer = await login("report-customer@example.com");

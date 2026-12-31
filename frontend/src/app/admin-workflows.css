@@ -1341,3 +1341,48 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.original-admin .supplier-management-panel .receivables-heading {
+  margin-bottom: 18px;
+}
+
+.original-admin .supplier-management-panel .supplier-filter-form {
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  padding: 14px;
+  border: 1px solid #e7eaf0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.original-admin .supplier-management-panel .supplier-record-list {
+  margin-top: 20px;
+}
+
+.original-admin .supplier-management-panel .supplier-record {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.original-admin .supplier-management-panel .supplier-record small {
+  color: #667085;
+}
+
+.original-admin .supplier-management-panel .supplier-record-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+
+@media (max-width: 767px) {
+  .original-admin .supplier-management-panel .supplier-record {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .original-admin .supplier-management-panel .supplier-record-actions {
+    flex-wrap: wrap;
+  }
+}

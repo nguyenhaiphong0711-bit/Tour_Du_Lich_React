@@ -2,6 +2,7 @@
 import Receivables from "./receivables";
 import OperationCalendar from "./operation-calendar";
 import PartnerPayables from "./partner-payables";
+import SupplierManagement from "./supplier-management";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 import { money } from "./tours";
@@ -41,6 +42,34 @@ type Expense = {
 };
 type Data = {
   partners: Partner[];
+  services: {
+    id: string;
+    partnerId: string;
+    code: string;
+    name: string;
+    category: string;
+    unit: string;
+    unitPrice: number;
+    capacity: number;
+    validFrom: string;
+    validUntil: string;
+    cancellationPolicy: string;
+    notes: string;
+    status: string;
+  }[];
+  contracts: {
+    id: string;
+    partnerId: string;
+    contractNo: string;
+    title: string;
+    signedAt: string | null;
+    validFrom: string;
+    validUntil: string;
+    paymentTerms: string;
+    cancellationTerms: string;
+    notes: string;
+    status: string;
+  }[];
   assignments: Assignment[];
   expenses: Expense[];
   tours: { id: string; name: string }[];
@@ -372,6 +401,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
       >
         {[
           ["partners", "Đối tác"],
+          ["supplier-management", "Dịch vụ và hợp đồng NCC"],
           ["assignments", "Phân công dịch vụ"],
           ["calendar", "Lịch điều hành"],
           ["expenses", "Chi phí tour"],
@@ -497,6 +527,13 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
           assignments={data.assignments}
           tours={data.tours}
           partners={data.partners}
+        />
+      )}
+      {tab === "supplier-management" && (
+        <SupplierManagement
+          partners={data.partners}
+          services={data.services || []}
+          contracts={data.contracts || []}
         />
       )}
       {tab === "assignments" && (

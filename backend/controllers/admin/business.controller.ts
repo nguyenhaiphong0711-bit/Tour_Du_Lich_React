@@ -4,6 +4,8 @@ const { defineHandler, fail, ok } = require("../../helpers/controller.helper");
 const Joi = require("joi");
 const mongoose = require("mongoose");
 const Partner = require("../../models/partner.model");
+const PartnerService = require("../../models/partner-service.model");
+const PartnerContract = require("../../models/partner-contract.model");
 const Expense = require("../../models/tour-expense.model");
 const Assignment = require("../../models/partner-assignment.model");
 const Tour = require("../../models/tour.model");
@@ -33,6 +35,32 @@ const partnerSchema = Joi.object({
   address: text(300),
   notes: text(2000),
   status: Joi.string().valid("active", "inactive").required()
+});
+const partnerServiceSchema = Joi.object({
+  partnerId: Joi.string().hex().length(24).required(),
+  code: Joi.string().trim().uppercase().pattern(/^[A-Z0-9][A-Z0-9._-]{1,39}$/).required(),
+  name: text(150, true),
+  category: Joi.string().valid("hotel", "vehicle", "restaurant", "guide", "ticket", "insurance", "other").required(),
+  unit: Joi.string().valid("person", "room-night", "vehicle-day", "meal", "ticket", "package").required(),
+  unitPrice: Joi.number().integer().min(0).max(1000000000000).required(),
+  capacity: Joi.number().integer().min(0).max(1000000).default(0),
+  validFrom: Joi.date().iso().required(),
+  validUntil: Joi.date().iso().required(),
+  cancellationPolicy: text(2000),
+  notes: text(2000),
+  status: Joi.string().valid("active", "inactive").required()
+});
+const partnerContractSchema = Joi.object({
+  partnerId: Joi.string().hex().length(24).required(),
+  contractNo: Joi.string().trim().uppercase().min(3).max(50).pattern(/^[A-Z0-9][A-Z0-9._/-]*$/).required(),
+  title: text(160, true),
+  signedAt: Joi.date().iso().allow("", null).default(null),
+  validFrom: Joi.date().iso().required(),
+  validUntil: Joi.date().iso().required(),
+  paymentTerms: text(2000),
+  cancellationTerms: text(2000),
+  notes: text(2000),
+  status: Joi.string().valid("draft", "active", "terminated").required()
 });
 const expenseSchema = Joi.object({
   tourId: Joi.string().hex().length(24).required(),
@@ -281,14 +309,16 @@ module.exports.patchLoyalty = defineHandler(async (req, res) => {
 });
 
 module.exports.getList = defineHandler(async (req, res) => {
-  const [partners, expenses, tours, departures, assignments] = await Promise.all([
+  const [partners, services, contracts, expenses, tours, departures, assignments] = await Promise.all([
     Partner.find({ deleted: false }).sort({ name: 1 }),
+    PartnerService.find({ deleted: false }).sort({ partnerId: 1, name: 1, validFrom: -1 }).limit(1000),
+    PartnerContract.find({ deleted: false }).sort({ validUntil: 1, contractNo: 1 }).limit(1000),
     Expense.find({ deleted: false }).sort({ incurredAt: -1 }).limit(1000),
     Tour.find({ deleted: false }).select("name").sort({ name: 1 }),
     Departure.find({}).select("tourId departureDate").sort({ departureDate: -1 }),
     Assignment.find({ deleted: false }).sort({ serviceDate: -1 })
   ]);
-  ok(res, { ...contextDto(res.locals), partners, expenses, tours, departures, assignments });
+  ok(res, { ...contextDto(res.locals), partners, services, contracts, expenses, tours, departures, assignments });
 });
 
 module.exports.postPartners = defineHandler(async (req, res) => {
@@ -330,6 +360,131 @@ module.exports.deletePartnersById = defineHandler(async (req, res) => {
     return fail(res, "Không tìm thấy đối tác.", 404);
   }
   await operations.audit("partner.deleted", req.account.id, partner.id);
+  ok(res);
+});
+
+const validateDateRange = value => {
+  if(new Date(value.validFrom) > new Date(value.validUntil)) {
+    throw new Error("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+  }
+};
+const conflictError = message => Object.assign(new Error(message), { status: 409 });
+
+const validatePartnerService = async (body, id = "") => {
+  const { error, value } = partnerServiceSchema.validate(body);
+  if(error) throw new Error("Thông tin dịch vụ hoặc bảng giá không hợp lệ.");
+  validateDateRange(value);
+  const partner = await Partner.findOne({ _id: value.partnerId, deleted: false, status: "active" }).select("type");
+  if(!partner) throw new Error("Nhà cung cấp không tồn tại hoặc đang tạm dừng.");
+  const compatibleType = partner.type === "supplier" || partner.type === value.category;
+  if(!compatibleType) throw new Error("Loại dịch vụ không phù hợp với loại đối tác.");
+  const duplicate = await PartnerService.exists({
+    partnerId: value.partnerId,
+    code: value.code,
+    deleted: false,
+    ...(id ? { _id: { $ne: id } } : {})
+  });
+  if(duplicate) throw conflictError("Mã dịch vụ đã được dùng cho nhà cung cấp này.");
+  return value;
+};
+
+const validatePartnerContract = async (body, id = "") => {
+  const { error, value } = partnerContractSchema.validate(body);
+  if(error) throw new Error("Thông tin hợp đồng nhà cung cấp không hợp lệ.");
+  if(value.signedAt === "") value.signedAt = null;
+  validateDateRange(value);
+  if(!await Partner.exists({ _id: value.partnerId, deleted: false })) {
+    throw new Error("Không tìm thấy nhà cung cấp.");
+  }
+  if(value.status === "active" && !value.signedAt) {
+    throw new Error("Hợp đồng đang hiệu lực cần có ngày ký.");
+  }
+  const duplicate = await PartnerContract.exists({
+    contractNo: value.contractNo,
+    deleted: false,
+    ...(id ? { _id: { $ne: id } } : {})
+  });
+  if(duplicate) throw conflictError("Số hợp đồng đã tồn tại.");
+  return value;
+};
+
+module.exports.postPartnerServices = defineHandler(async (req, res) => {
+  try {
+    const value = await validatePartnerService(req.body);
+    const service = await PartnerService.create({ ...value, createdBy: req.account.id });
+    await operations.audit("partner-service.created", req.account.id, service.id);
+    ok(res, service);
+  } catch(error) {
+    return fail(res, error.message, error.status || (error.code === 11000 ? 409 : 400));
+  }
+});
+
+module.exports.patchPartnerServicesById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID dịch vụ không hợp lệ.");
+  try {
+    const value = await validatePartnerService(req.body, req.params.id);
+    const service = await PartnerService.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
+      { ...value, updatedBy: req.account.id },
+      { new: true, runValidators: true }
+    );
+    if(!service) return fail(res, "Không tìm thấy dịch vụ.", 404);
+    await operations.audit("partner-service.updated", req.account.id, service.id);
+    ok(res, service);
+  } catch(error) {
+    return fail(res, error.message, error.status || (error.code === 11000 ? 409 : 400));
+  }
+});
+
+module.exports.deletePartnerServicesById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID dịch vụ không hợp lệ.");
+  const service = await PartnerService.findOneAndUpdate(
+    { _id: req.params.id, deleted: false },
+    { deleted: true, status: "inactive", updatedBy: req.account.id },
+    { new: true }
+  );
+  if(!service) return fail(res, "Không tìm thấy dịch vụ.", 404);
+  await operations.audit("partner-service.deleted", req.account.id, service.id);
+  ok(res);
+});
+
+module.exports.postPartnerContracts = defineHandler(async (req, res) => {
+  try {
+    const value = await validatePartnerContract(req.body);
+    const contract = await PartnerContract.create({ ...value, createdBy: req.account.id });
+    await operations.audit("partner-contract.created", req.account.id, contract.id);
+    ok(res, contract);
+  } catch(error) {
+    return fail(res, error.message, error.status || (error.code === 11000 ? 409 : 400));
+  }
+});
+
+module.exports.patchPartnerContractsById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID hợp đồng không hợp lệ.");
+  try {
+    const value = await validatePartnerContract(req.body, req.params.id);
+    const contract = await PartnerContract.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
+      { ...value, updatedBy: req.account.id },
+      { new: true, runValidators: true }
+    );
+    if(!contract) return fail(res, "Không tìm thấy hợp đồng.", 404);
+    await operations.audit("partner-contract.updated", req.account.id, contract.id);
+    ok(res, contract);
+  } catch(error) {
+    return fail(res, error.message, error.status || (error.code === 11000 ? 409 : 400));
+  }
+});
+
+module.exports.deletePartnerContractsById = defineHandler(async (req, res) => {
+  if(!validId(req.params.id)) return fail(res, "ID hợp đồng không hợp lệ.");
+  const contract = await PartnerContract.findOneAndUpdate(
+    { _id: req.params.id, deleted: false },
+    { deleted: true, status: "terminated", updatedBy: req.account.id },
+    { new: true }
+  );
+  if(!contract) return fail(res, "Không tìm thấy hợp đồng.", 404);
+  await operations.audit("partner-contract.deleted", req.account.id, contract.id);
   ok(res);
 });
 
