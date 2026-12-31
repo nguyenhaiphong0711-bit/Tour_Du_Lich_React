@@ -164,7 +164,10 @@ function ReviewCareCard({
             onChange={(event) => setStatus(event.target.value as CareStatus)}
           >
             {statusOptions[item.status].map((option) => (
-              <option value={option} key={option}>
+              <option
+                value={option}
+                key={option}
+              >
                 {statusLabels[option]}
               </option>
             ))}
@@ -179,7 +182,10 @@ function ReviewCareCard({
             }
           >
             {(Object.keys(priorityLabels) as CarePriority[]).map((option) => (
-              <option value={option} key={option}>
+              <option
+                value={option}
+                key={option}
+              >
                 {priorityLabels[option]}
               </option>
             ))}
@@ -193,7 +199,10 @@ function ReviewCareCard({
           >
             <option value="">Chưa phân công</option>
             {accounts.map((account) => (
-              <option value={account.id} key={account.id}>
+              <option
+                value={account.id}
+                key={account.id}
+              >
                 {account.fullName}
               </option>
             ))}
@@ -211,7 +220,10 @@ function ReviewCareCard({
         </label>
       </div>
       {error && (
-        <p className="review-care-error" role="alert">
+        <p
+          className="review-care-error"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -320,12 +332,19 @@ export default function ReviewCareAdmin({ initial }: { initial: CarePage }) {
             <option value="closed">Đã đóng</option>
           </select>
         </label>
-        <button className="btn btn-outline" type="submit" disabled={loading}>
+        <button
+          className="btn btn-outline"
+          type="submit"
+          disabled={loading}
+        >
           {loading ? "Đang tải…" : "Tìm kiếm"}
         </button>
       </form>
       {error && (
-        <p className="review-care-error" role="alert">
+        <p
+          className="review-care-error"
+          role="alert"
+        >
           {error}
         </p>
       )}

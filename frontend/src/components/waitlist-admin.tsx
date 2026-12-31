@@ -79,7 +79,11 @@ export default function WaitlistAdmin() {
     setError("");
     void load()
       .catch((reason) =>
-        setError(reason instanceof Error ? reason.message : "Không tải được danh sách chờ.")
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Không tải được danh sách chờ."
+        )
       )
       .finally(() => setLoading(false));
   }, [load]);
@@ -100,7 +104,9 @@ export default function WaitlistAdmin() {
       );
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không cập nhật được hồ sơ.");
+      setError(
+        reason instanceof Error ? reason.message : "Không cập nhật được hồ sơ."
+      );
     } finally {
       setBusy(false);
     }
@@ -112,7 +118,9 @@ export default function WaitlistAdmin() {
       <header>
         <span className="receivables-eyebrow">ĐIỀU HÀNH BÁN TOUR</span>
         <h2>Danh sách chờ chỗ</h2>
-        <p>Liên hệ lần lượt khách đang chờ lịch có đủ chỗ và theo dõi kết quả.</p>
+        <p>
+          Liên hệ lần lượt khách đang chờ lịch có đủ chỗ và theo dõi kết quả.
+        </p>
       </header>
 
       <div className="tour-waitlist-metrics">
@@ -145,7 +153,12 @@ export default function WaitlistAdmin() {
           >
             <option value="all">Tất cả trạng thái</option>
             {Object.entries(labels).map(([key, label]) => (
-              <option key={key} value={key}>{label}</option>
+              <option
+                key={key}
+                value={key}
+              >
+                {label}
+              </option>
             ))}
           </select>
         </label>
@@ -161,8 +174,22 @@ export default function WaitlistAdmin() {
         </button>
       </div>
 
-      {error && <p className="complaint-error" role="alert">{error}</p>}
-      {notice && <p className="complaint-success" role="status">{notice}</p>}
+      {error && (
+        <p
+          className="complaint-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p
+          className="complaint-success"
+          role="status"
+        >
+          {notice}
+        </p>
+      )}
       {loading ? (
         <p role="status">Đang tải danh sách chờ...</p>
       ) : data.items.length === 0 ? (
@@ -170,12 +197,16 @@ export default function WaitlistAdmin() {
       ) : (
         <div className="tour-waitlist-list">
           {data.items.map((item) => (
-            <article key={item.id} className="tour-waitlist-card">
+            <article
+              key={item.id}
+              className="tour-waitlist-card"
+            >
               <div className="tour-waitlist-card-heading">
                 <div>
                   <span className="receivables-eyebrow">
                     {item.isDemo ? "DỮ LIỆU MẪU · " : ""}
-                    {item.partySize} khách · Đăng ký {formatDate(item.createdAt)}
+                    {item.partySize} khách · Đăng ký{" "}
+                    {formatDate(item.createdAt)}
                   </span>
                   <h3>{item.tourName}</h3>
                   <p>Khởi hành: {formatDate(item.departureDate)}</p>
@@ -192,29 +223,50 @@ export default function WaitlistAdmin() {
               <div className="tour-waitlist-actions">
                 {item.status === "waiting" && (
                   <>
-                    <button disabled={busy} onClick={() => void update(item, "contacted")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "contacted")}
+                    >
                       Đã liên hệ
                     </button>
-                    <button disabled={busy} onClick={() => void update(item, "expired")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "expired")}
+                    >
                       Hết hạn
                     </button>
-                    <button disabled={busy} onClick={() => void update(item, "cancelled")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "cancelled")}
+                    >
                       Hủy hồ sơ
                     </button>
                   </>
                 )}
                 {item.status === "contacted" && (
                   <>
-                    <button disabled={busy} onClick={() => void update(item, "booked")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "booked")}
+                    >
                       Đã đặt tour
                     </button>
-                    <button disabled={busy} onClick={() => void update(item, "waiting")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "waiting")}
+                    >
                       Đưa lại vào hàng chờ
                     </button>
-                    <button disabled={busy} onClick={() => void update(item, "expired")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "expired")}
+                    >
                       Hết hạn
                     </button>
-                    <button disabled={busy} onClick={() => void update(item, "cancelled")}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void update(item, "cancelled")}
+                    >
                       Đóng hồ sơ
                     </button>
                   </>
@@ -226,12 +278,20 @@ export default function WaitlistAdmin() {
       )}
 
       <footer className="complaint-pagination">
-        <span>{data.total} hồ sơ · Trang {page} / {pageCount}</span>
+        <span>
+          {data.total} hồ sơ · Trang {page} / {pageCount}
+        </span>
         <div>
-          <button disabled={page <= 1 || loading} onClick={() => setPage((current) => current - 1)}>
+          <button
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((current) => current - 1)}
+          >
             Trang trước
           </button>
-          <button disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)}>
+          <button
+            disabled={page >= pageCount || loading}
+            onClick={() => setPage((current) => current + 1)}
+          >
             Trang sau
           </button>
         </div>

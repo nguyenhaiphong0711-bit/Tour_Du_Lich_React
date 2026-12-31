@@ -165,7 +165,8 @@ const accountSections: {
   {
     id: "waitlist",
     label: "Danh sách chờ",
-    description: "Theo dõi lịch tour đang chờ chỗ và hủy yêu cầu khi không còn cần."
+    description:
+      "Theo dõi lịch tour đang chờ chỗ và hủy yêu cầu khi không còn cần."
   },
   {
     id: "guide-reviews",
@@ -1120,7 +1121,10 @@ export default function CustomerAccount({
                 <div className="customer-account-card-heading">
                   <div>
                     <h3>Lịch tour đang theo dõi</h3>
-                    <p>Bộ phận điều hành sẽ gửi thông báo vào tài khoản khi cập nhật trạng thái.</p>
+                    <p>
+                      Bộ phận điều hành sẽ gửi thông báo vào tài khoản khi cập
+                      nhật trạng thái.
+                    </p>
                   </div>
                 </div>
                 {account.waitlists.length === 0 ? (
@@ -1128,15 +1132,34 @@ export default function CustomerAccount({
                 ) : (
                   <div>
                     {account.waitlists.map((item) => (
-                      <article className="customer-waitlist-card" key={item.id}>
+                      <article
+                        className="customer-waitlist-card"
+                        key={item.id}
+                      >
                         <div>
                           <strong>{item.tourName}</strong>
                           <span>
-                            Khởi hành: {item.departureDate
-                              ? new Date(item.departureDate).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
-                              : "Chưa chọn lịch"} · {item.partySize} khách
+                            Khởi hành:{" "}
+                            {item.departureDate
+                              ? new Date(item.departureDate).toLocaleDateString(
+                                  "vi-VN",
+                                  { timeZone: "Asia/Ho_Chi_Minh" }
+                                )
+                              : "Chưa chọn lịch"}{" "}
+                            · {item.partySize} khách
                           </span>
-                          <span>Trạng thái: {item.status === "waiting" ? "Đang chờ" : item.status === "contacted" ? "Đã liên hệ" : item.status === "booked" ? "Đã đặt tour" : item.status === "cancelled" ? "Đã hủy" : "Đã hết hạn"}</span>
+                          <span>
+                            Trạng thái:{" "}
+                            {item.status === "waiting"
+                              ? "Đang chờ"
+                              : item.status === "contacted"
+                                ? "Đã liên hệ"
+                                : item.status === "booked"
+                                  ? "Đã đặt tour"
+                                  : item.status === "cancelled"
+                                    ? "Đã hủy"
+                                    : "Đã hết hạn"}
+                          </span>
                         </div>
                         {["waiting", "contacted"].includes(item.status) && (
                           <button
@@ -1144,10 +1167,15 @@ export default function CustomerAccount({
                             disabled={busy}
                             onClick={() =>
                               void run(async () => {
-                                await api("/customer/waitlist/" + item.id + "/cancel", {
-                                  method: "PATCH",
-                                  body: JSON.stringify({ version: item.version })
-                                });
+                                await api(
+                                  "/customer/waitlist/" + item.id + "/cancel",
+                                  {
+                                    method: "PATCH",
+                                    body: JSON.stringify({
+                                      version: item.version
+                                    })
+                                  }
+                                );
                                 await load();
                                 setNotice("Đã hủy yêu cầu chờ chỗ.");
                               })

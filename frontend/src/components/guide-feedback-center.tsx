@@ -58,7 +58,10 @@ function RatingField({
         onChange={(event) => onChange(Number(event.target.value))}
       >
         {[5, 4, 3, 2, 1].map((score) => (
-          <option key={score} value={score}>
+          <option
+            key={score}
+            value={score}
+          >
             {score} sao
           </option>
         ))}
@@ -122,9 +125,13 @@ function FeedbackCard({
         });
       }
       await onSave();
-      setNotice(item.feedback ? "Đã cập nhật phản hồi." : "Cảm ơn bạn đã gửi đánh giá.");
+      setNotice(
+        item.feedback ? "Đã cập nhật phản hồi." : "Cảm ơn bạn đã gửi đánh giá."
+      );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Chưa gửi được đánh giá.");
+      setError(
+        reason instanceof Error ? reason.message : "Chưa gửi được đánh giá."
+      );
     } finally {
       setBusy(false);
     }
@@ -135,14 +142,17 @@ function FeedbackCard({
       <header>
         <div>
           <span className="customer-account-eyebrow">
-            {item.orderCode} · {item.departureDate
+            {item.orderCode} ·{" "}
+            {item.departureDate
               ? new Date(item.departureDate).toLocaleDateString("vi-VN", {
                   timeZone: "Asia/Ho_Chi_Minh"
                 })
               : "Ngày khởi hành"}
           </span>
           <h3>{item.tourName}</h3>
-          <p>Hướng dẫn viên: <strong>{item.guideName}</strong></p>
+          <p>
+            Hướng dẫn viên: <strong>{item.guideName}</strong>
+          </p>
         </div>
         {item.feedback && (
           <span className="guide-feedback-status">
@@ -151,14 +161,20 @@ function FeedbackCard({
         )}
       </header>
       <form onSubmit={(event) => void submit(event)}>
-        <RatingField label="Đánh giá chung" value={rating} onChange={setRating} />
+        <RatingField
+          label="Đánh giá chung"
+          value={rating}
+          onChange={setRating}
+        />
         <div className="guide-feedback-rating-grid">
           {labels.map(([key, label]) => (
             <RatingField
               key={key}
               label={label}
               value={scores[key]}
-              onChange={(next) => setScores((current) => ({ ...current, [key]: next }))}
+              onChange={(next) =>
+                setScores((current) => ({ ...current, [key]: next }))
+              }
             />
           ))}
         </div>
@@ -181,10 +197,31 @@ function FeedbackCard({
             <p>{item.feedback.adminResponse}</p>
           </div>
         )}
-        {error && <p className="guide-feedback-error" role="alert">{error}</p>}
-        {notice && <p className="guide-feedback-success" role="status">{notice}</p>}
-        <button type="submit" disabled={busy}>
-          {busy ? "Đang lưu..." : item.feedback ? "Cập nhật đánh giá" : "Gửi đánh giá"}
+        {error && (
+          <p
+            className="guide-feedback-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p
+            className="guide-feedback-success"
+            role="status"
+          >
+            {notice}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+        >
+          {busy
+            ? "Đang lưu..."
+            : item.feedback
+              ? "Cập nhật đánh giá"
+              : "Gửi đánh giá"}
         </button>
       </form>
     </article>
@@ -202,7 +239,11 @@ export default function GuideFeedbackCenter() {
 
   useEffect(() => {
     void load()
-      .catch((reason) => setError(reason instanceof Error ? reason.message : "Không tải được đánh giá."))
+      .catch((reason) =>
+        setError(
+          reason instanceof Error ? reason.message : "Không tải được đánh giá."
+        )
+      )
       .finally(() => setLoading(false));
   }, [load]);
 
@@ -211,14 +252,26 @@ export default function GuideFeedbackCenter() {
       <div className="customer-account-card-heading">
         <div>
           <h3>Đánh giá hướng dẫn viên</h3>
-          <p>Chỉ các chuyến đã hoàn thành, thanh toán đủ và có phân công hướng dẫn viên mới xuất hiện tại đây.</p>
+          <p>
+            Chỉ các chuyến đã hoàn thành, thanh toán đủ và có phân công hướng
+            dẫn viên mới xuất hiện tại đây.
+          </p>
         </div>
       </div>
-      {error && <p className="guide-feedback-error" role="alert">{error}</p>}
+      {error && (
+        <p
+          className="guide-feedback-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
       {loading ? (
         <p role="status">Đang tải chuyến đi đủ điều kiện...</p>
       ) : items.length === 0 ? (
-        <p className="customer-account-empty">Chưa có chuyến đi nào đủ điều kiện đánh giá hướng dẫn viên.</p>
+        <p className="customer-account-empty">
+          Chưa có chuyến đi nào đủ điều kiện đánh giá hướng dẫn viên.
+        </p>
       ) : (
         <div className="guide-feedback-customer-list">
           {items.map((item) => (

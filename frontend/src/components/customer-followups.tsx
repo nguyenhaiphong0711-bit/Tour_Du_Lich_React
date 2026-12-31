@@ -46,7 +46,7 @@ const stageNames: Record<string, string> = {
 };
 
 const dateInputValue = (value: string | null) => {
-  if(!value) {
+  if (!value) {
     return "";
   }
   return new Date(value).toLocaleDateString("sv-SE", {
@@ -55,7 +55,7 @@ const dateInputValue = (value: string | null) => {
 };
 
 const dateLabel = (value: string | null) => {
-  if(!value) {
+  if (!value) {
     return "Chưa đặt lịch";
   }
   return new Date(value).toLocaleString("vi-VN", {
@@ -64,20 +64,20 @@ const dateLabel = (value: string | null) => {
 };
 
 const statusLabel = (item: Followup, status: string) => {
-  if(item.isDemo) {
+  if (item.isDemo) {
     return "Dữ liệu mẫu";
   }
-  if(item.followUpStatus === "done") {
+  if (item.followUpStatus === "done") {
     return "Đã liên hệ";
   }
-  if(item.overdue) {
+  if (item.overdue) {
     return "Quá hạn";
   }
   return status === "due" ? "Đến hạn" : "Sắp tới";
 };
 
 const statusClass = (item: Followup) => {
-  if(item.isDemo) {
+  if (item.isDemo) {
     return "is-demo";
   }
   return item.overdue ? "is-overdue" : "";
@@ -105,13 +105,13 @@ export default function CustomerFollowups() {
         page: String(page),
         includeDemo: showDemo ? "1" : "0"
       });
-      if(appliedKeyword) query.set("keyword", appliedKeyword);
+      if (appliedKeyword) query.set("keyword", appliedKeyword);
       const result = await api<FollowupData>(
         "/admin/operations/followups?" + query.toString()
       );
       const next = result.data || blankData;
       const pageCount = Math.max(1, next.pagination.pageCount);
-      if(page > pageCount) {
+      if (page > pageCount) {
         setPage(pageCount);
         return;
       }
@@ -139,7 +139,7 @@ export default function CustomerFollowups() {
 
   const update = async (item: Followup, action: "complete" | "reschedule") => {
     const followUpAt = dates[item.phone] || dateInputValue(item.followUpAt);
-    if(action === "reschedule" && !followUpAt) {
+    if (action === "reschedule" && !followUpAt) {
       setError("Chọn ngày hẹn mới trước khi dời lịch.");
       return;
     }
@@ -147,17 +147,22 @@ export default function CustomerFollowups() {
     setError("");
     setNotice("");
     try {
-      await api("/admin/operations/followups/" + encodeURIComponent(item.phone), {
-        method: "PATCH",
-        body: JSON.stringify({
-          action,
-          version: item.version,
-          ...(action === "reschedule"
-            ? { followUpAt: `${followUpAt}T23:59:00+07:00` }
-            : {})
-        })
-      });
-      setNotice(action === "complete" ? "Đã ghi nhận cuộc gọi." : "Đã dời lịch gọi.");
+      await api(
+        "/admin/operations/followups/" + encodeURIComponent(item.phone),
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            action,
+            version: item.version,
+            ...(action === "reschedule"
+              ? { followUpAt: `${followUpAt}T23:59:00+07:00` }
+              : {})
+          })
+        }
+      );
+      setNotice(
+        action === "complete" ? "Đã ghi nhận cuộc gọi." : "Đã dời lịch gọi."
+      );
       await load();
     } catch (updateError) {
       setError(
@@ -219,7 +224,10 @@ export default function CustomerFollowups() {
         </button>
       </div>
 
-      <form className="customer-followup-search" onSubmit={search}>
+      <form
+        className="customer-followup-search"
+        onSubmit={search}
+      >
         <label>
           Tìm theo tên hoặc số điện thoại
           <input
@@ -256,16 +264,23 @@ export default function CustomerFollowups() {
         </label>
       </form>
       <p className="customer-followup-note">
-        Số đếm chỉ tính lịch của khách thật. Hồ sơ mẫu chỉ dùng để xem giao diện và không thể cập nhật.
+        Số đếm chỉ tính lịch của khách thật. Hồ sơ mẫu chỉ dùng để xem giao diện
+        và không thể cập nhật.
       </p>
 
       {error && (
-        <p className="error" role="alert">
+        <p
+          className="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {notice}
         </p>
       )}
@@ -274,15 +289,16 @@ export default function CustomerFollowups() {
       ) : data.items.length ? (
         <div className="customer-followup-list">
           {data.items.map((item) => (
-            <article className="customer-followup-card" key={item.phone}>
+            <article
+              className="customer-followup-card"
+              key={item.phone}
+            >
               <div className="customer-followup-card-info">
                 <div>
                   <h3>{item.name || "Khách hàng"}</h3>
                   <a href={`tel:${item.phone}`}>{item.phone}</a>
                 </div>
-                <span
-                  className={statusClass(item)}
-                >
+                <span className={statusClass(item)}>
                   {statusLabel(item, status)}
                 </span>
               </div>
@@ -291,12 +307,12 @@ export default function CustomerFollowups() {
                 <span> · {stageNames[item.pipelineStage] || "Tiềm năng"}</span>
               </p>
               {item.lastContactAt && (
-                <small>
-                  Liên hệ gần nhất: {dateLabel(item.lastContactAt)}
-                </small>
+                <small>Liên hệ gần nhất: {dateLabel(item.lastContactAt)}</small>
               )}
               {item.isDemo ? (
-                <p className="customer-followup-demo-note">Hồ sơ mẫu ở chế độ chỉ xem.</p>
+                <p className="customer-followup-demo-note">
+                  Hồ sơ mẫu ở chế độ chỉ xem.
+                </p>
               ) : (
                 <div className="customer-followup-actions">
                   <label>
@@ -304,7 +320,9 @@ export default function CustomerFollowups() {
                     <input
                       type="date"
                       min={dateInputValue(new Date().toISOString())}
-                      value={dates[item.phone] ?? dateInputValue(item.followUpAt)}
+                      value={
+                        dates[item.phone] ?? dateInputValue(item.followUpAt)
+                      }
                       onChange={(event) =>
                         setDates({ ...dates, [item.phone]: event.target.value })
                       }
@@ -333,7 +351,9 @@ export default function CustomerFollowups() {
           ))}
         </div>
       ) : (
-        <p className="customer-followup-empty">Không có lịch gọi trong bộ lọc này.</p>
+        <p className="customer-followup-empty">
+          Không có lịch gọi trong bộ lọc này.
+        </p>
       )}
 
       {data.pagination.pageCount > 1 && (
@@ -345,7 +365,9 @@ export default function CustomerFollowups() {
           >
             Trước
           </button>
-          <span>Trang {page} / {data.pagination.pageCount}</span>
+          <span>
+            Trang {page} / {data.pagination.pageCount}
+          </span>
           <button
             type="button"
             disabled={page >= data.pagination.pageCount || loading}

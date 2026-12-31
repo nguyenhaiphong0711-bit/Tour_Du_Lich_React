@@ -44,9 +44,14 @@ const dimensions = [
   ["professionalism", "Chuyên nghiệp"],
   ["safety", "An toàn"]
 ] as const;
-const dateLabel = (value: string | null) => value
-  ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "medium", timeStyle: "short" })
-  : "Chưa có ngày";
+const dateLabel = (value: string | null) =>
+  value
+    ? new Date(value).toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        dateStyle: "medium",
+        timeStyle: "short"
+      })
+    : "Chưa có ngày";
 
 function ReviewCard({
   item,
@@ -75,7 +80,9 @@ function ReviewCard({
       await onSave(status, response);
       setNotice("Đã lưu trạng thái và phản hồi.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không lưu được phản hồi.");
+      setError(
+        reason instanceof Error ? reason.message : "Không lưu được phản hồi."
+      );
     } finally {
       setBusy(false);
     }
@@ -90,7 +97,10 @@ function ReviewCard({
             {item.orderId} · Gửi {dateLabel(item.createdAt)}
           </span>
           <h3>{item.tourName}</h3>
-          <p>Hướng dẫn viên <strong>{item.guideName}</strong> · Khởi hành {dateLabel(item.departureDate)}</p>
+          <p>
+            Hướng dẫn viên <strong>{item.guideName}</strong> · Khởi hành{" "}
+            {dateLabel(item.departureDate)}
+          </p>
           <p>Khách hàng: {item.customerName}</p>
         </div>
         <span className={"guide-feedback-status is-" + item.status}>
@@ -100,7 +110,8 @@ function ReviewCard({
       <div className="guide-feedback-score-line">
         <strong>{item.rating.toFixed(1)} / 5</strong>
         <span aria-label={item.rating + " trên 5 sao"}>
-          {"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}
+          {"★".repeat(item.rating)}
+          {"☆".repeat(5 - item.rating)}
         </span>
       </div>
       <div className="guide-feedback-dimensions">
@@ -115,9 +126,17 @@ function ReviewCard({
       <form onSubmit={(event) => void submit(event)}>
         <label>
           Trạng thái hiển thị
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
             {Object.entries(statusLabels).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+              <option
+                key={value}
+                value={value}
+              >
+                {label}
+              </option>
             ))}
           </select>
         </label>
@@ -131,9 +150,26 @@ function ReviewCard({
             placeholder="Có thể để trống nếu chỉ cập nhật trạng thái"
           />
         </label>
-        {error && <p className="guide-feedback-error" role="alert">{error}</p>}
-        {notice && <p className="guide-feedback-success" role="status">{notice}</p>}
-        <button type="submit" disabled={busy}>
+        {error && (
+          <p
+            className="guide-feedback-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p
+            className="guide-feedback-success"
+            role="status"
+          >
+            {notice}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+        >
           {busy ? "Đang lưu..." : "Lưu xử lý"}
         </button>
       </form>
@@ -143,8 +179,12 @@ function ReviewCard({
 
 export default function GuideFeedbackAdmin() {
   const [data, setData] = useState<FeedbackResult>({
-    items: [], counts: {}, summary: { total: 0, averageRating: 0, lowRating: 0 },
-    total: 0, page: 1, pageSize: 30
+    items: [],
+    counts: {},
+    summary: { total: 0, averageRating: 0, lowRating: 0 },
+    total: 0,
+    page: 1,
+    pageSize: 30
   });
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("all");
@@ -157,30 +197,59 @@ export default function GuideFeedbackAdmin() {
 
   const load = useCallback(async () => {
     const params = new URLSearchParams({ page: String(page), status, rating });
-    if(appliedKeyword) params.set("keyword", appliedKeyword);
-    const result = await api<FeedbackResult>("/admin/guide-feedback?" + params.toString());
-    setData(result.data || {
-      items: [], counts: {}, summary: { total: 0, averageRating: 0, lowRating: 0 },
-      total: 0, page, pageSize: 30
-    });
+    if (appliedKeyword) params.set("keyword", appliedKeyword);
+    const result = await api<FeedbackResult>(
+      "/admin/guide-feedback?" + params.toString()
+    );
+    setData(
+      result.data || {
+        items: [],
+        counts: {},
+        summary: { total: 0, averageRating: 0, lowRating: 0 },
+        total: 0,
+        page,
+        pageSize: 30
+      }
+    );
   }, [page, status, rating, appliedKeyword]);
 
   useEffect(() => {
     setLoading(true);
     setError("");
     void load()
-      .catch((reason) => setError(reason instanceof Error ? reason.message : "Không tải được đánh giá."))
+      .catch((reason) =>
+        setError(
+          reason instanceof Error ? reason.message : "Không tải được đánh giá."
+        )
+      )
       .finally(() => setLoading(false));
   }, [load]);
 
-  const update = async (item: FeedbackItem, nextStatus: string, adminResponse: string) => {
+  const update = async (
+    item: FeedbackItem,
+    nextStatus: string,
+    adminResponse: string
+  ) => {
     setNotice("");
-    const result = await api<{ status: string }>("/admin/guide-feedback/" + item.id, {
-      method: "PATCH",
-      body: JSON.stringify({ status: nextStatus, adminResponse, version: item.version })
-    });
+    const result = await api<{ status: string }>(
+      "/admin/guide-feedback/" + item.id,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: nextStatus,
+          adminResponse,
+          version: item.version
+        })
+      }
+    );
     await load();
-    setNotice("Đã cập nhật " + item.guideName + " · " + (result.data?.status || nextStatus) + ".");
+    setNotice(
+      "Đã cập nhật " +
+        item.guideName +
+        " · " +
+        (result.data?.status || nextStatus) +
+        "."
+    );
   };
 
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -189,12 +258,24 @@ export default function GuideFeedbackAdmin() {
       <header>
         <span className="receivables-eyebrow">CHẤT LƯỢNG DỊCH VỤ</span>
         <h2>Đánh giá hướng dẫn viên</h2>
-        <p>Phản hồi chỉ được gửi từ đơn đã hoàn thành, thanh toán đủ và có phân công hướng dẫn viên hợp lệ.</p>
+        <p>
+          Phản hồi chỉ được gửi từ đơn đã hoàn thành, thanh toán đủ và có phân
+          công hướng dẫn viên hợp lệ.
+        </p>
       </header>
       <div className="guide-feedback-admin-summary">
-        <div><strong>{data.summary.total || 0}</strong><span>Đánh giá phù hợp</span></div>
-        <div><strong>{Number(data.summary.averageRating || 0).toFixed(2)}</strong><span>Điểm trung bình / 5</span></div>
-        <div><strong>{data.summary.lowRating || 0}</strong><span>Đánh giá 1–2 sao</span></div>
+        <div>
+          <strong>{data.summary.total || 0}</strong>
+          <span>Đánh giá phù hợp</span>
+        </div>
+        <div>
+          <strong>{Number(data.summary.averageRating || 0).toFixed(2)}</strong>
+          <span>Điểm trung bình / 5</span>
+        </div>
+        <div>
+          <strong>{data.summary.lowRating || 0}</strong>
+          <span>Đánh giá 1–2 sao</span>
+        </div>
       </div>
       <div className="guide-feedback-admin-filters">
         <label>
@@ -208,45 +289,108 @@ export default function GuideFeedbackAdmin() {
         </label>
         <label>
           Điểm
-          <select value={rating} onChange={(event) => { setRating(event.target.value); setPage(1); }}>
+          <select
+            value={rating}
+            onChange={(event) => {
+              setRating(event.target.value);
+              setPage(1);
+            }}
+          >
             <option value="all">Tất cả</option>
             <option value="low">1–2 sao</option>
-            {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} sao</option>)}
+            {[5, 4, 3, 2, 1].map((value) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {value} sao
+              </option>
+            ))}
           </select>
         </label>
         <label>
           Trạng thái
-          <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
             <option value="all">Tất cả</option>
-            {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {label}
+              </option>
+            ))}
           </select>
         </label>
-        <button type="button" className="btn btn-outline" onClick={() => { setAppliedKeyword(keyword.trim()); setPage(1); }}>
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() => {
+            setAppliedKeyword(keyword.trim());
+            setPage(1);
+          }}
+        >
           Tìm kiếm
         </button>
       </div>
-      {error && <p className="guide-feedback-error" role="alert">{error}</p>}
-      {notice && <p className="guide-feedback-success" role="status">{notice}</p>}
+      {error && (
+        <p
+          className="guide-feedback-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p
+          className="guide-feedback-success"
+          role="status"
+        >
+          {notice}
+        </p>
+      )}
       {loading ? (
         <p role="status">Đang tải đánh giá...</p>
       ) : data.items.length === 0 ? (
-        <p className="customer-account-empty">Chưa có đánh giá phù hợp với bộ lọc.</p>
+        <p className="customer-account-empty">
+          Chưa có đánh giá phù hợp với bộ lọc.
+        </p>
       ) : (
         <div className="guide-feedback-admin-list">
           {data.items.map((item) => (
             <ReviewCard
               key={item.id}
               item={item}
-              onSave={(nextStatus, response) => update(item, nextStatus, response)}
+              onSave={(nextStatus, response) =>
+                update(item, nextStatus, response)
+              }
             />
           ))}
         </div>
       )}
       <footer className="complaint-pagination">
-        <span>{data.total} đánh giá · Trang {page} / {pages}</span>
+        <span>
+          {data.total} đánh giá · Trang {page} / {pages}
+        </span>
         <div>
-          <button disabled={page <= 1 || loading} onClick={() => setPage((current) => current - 1)}>Trang trước</button>
-          <button disabled={page >= pages || loading} onClick={() => setPage((current) => current + 1)}>Trang sau</button>
+          <button
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((current) => current - 1)}
+          >
+            Trang trước
+          </button>
+          <button
+            disabled={page >= pages || loading}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Trang sau
+          </button>
         </div>
       </footer>
     </section>

@@ -82,9 +82,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         method: "POST",
         body: JSON.stringify({
           tourId: tour.id,
-          ...(tour.managedDepartures && departureId
-            ? { departureId }
-            : {}),
+          ...(tour.managedDepartures && departureId ? { departureId } : {}),
           partySize: waitlistPartySize
         })
       });
@@ -130,7 +128,10 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         {waitlistBusy ? "Đang đăng ký..." : "Đăng ký danh sách chờ"}
       </button>
       {waitlistMessage && (
-        <p className="tour-waitlist-message" role="status">
+        <p
+          className="tour-waitlist-message"
+          role="status"
+        >
           {waitlistMessage}
         </p>
       )}
@@ -200,11 +201,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
               const next = tour.departures?.find(
                 (item) => item.id === event.target.value
               );
-              setQuantities([
-                next?.stockAdult ? 1 : 0,
-                0,
-                0
-              ]);
+              setQuantities([next?.stockAdult ? 1 : 0, 0, 0]);
               setWaitlistPartySize(
                 Math.max(
                   1,

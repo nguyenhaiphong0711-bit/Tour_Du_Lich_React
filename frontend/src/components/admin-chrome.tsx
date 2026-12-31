@@ -41,7 +41,12 @@ const groups = [
       ["operations/list", "Vận hành và CRM", "operations-manage", "orders"],
       ["travel/list", "Yêu cầu và báo giá", "operations-manage", "orders"],
       ["guide/list", "Đoàn hướng dẫn viên", "guide-serve", "ticket"],
-      ["guide-feedback", "Đánh giá hướng dẫn viên", "operations-manage", "mail"],
+      [
+        "guide-feedback",
+        "Đánh giá hướng dẫn viên",
+        "operations-manage",
+        "mail"
+      ],
       ["departure/list", "Lịch khởi hành", "tour-edit", "map"],
       [
         "departure-operations/list",

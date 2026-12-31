@@ -35,7 +35,12 @@ type Complaint = {
 type ComplaintResult = {
   items: Complaint[];
   accounts?: { id: string; fullName: string }[];
-  counts?: { pending: number; processing: number; resolved: number; rejected: number };
+  counts?: {
+    pending: number;
+    processing: number;
+    resolved: number;
+    rejected: number;
+  };
   total: number;
   page: number;
   pageSize: number;
@@ -273,9 +278,12 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                   {labelFor(item.status)}
                 </span>
               </header>
-              {item.dueAt && !["resolved", "rejected"].includes(item.status) && (
-                <p className="complaint-created">Dự kiến phản hồi trước {formatDate(item.dueAt)}</p>
-              )}
+              {item.dueAt &&
+                !["resolved", "rejected"].includes(item.status) && (
+                  <p className="complaint-created">
+                    Dự kiến phản hồi trước {formatDate(item.dueAt)}
+                  </p>
+                )}
               <p className="complaint-content">{item.content}</p>
               <div
                 className="complaint-timeline"
@@ -465,7 +473,10 @@ export function AdminComplaints() {
           >
             <option value="">Tất cả trạng thái</option>
             {Object.entries(labels).map(([key, label]) => (
-              <option key={key} value={key}>
+              <option
+                key={key}
+                value={key}
+              >
                 {label}
               </option>
             ))}
@@ -538,7 +549,7 @@ export function AdminComplaints() {
                     {" · "}
                     {item.customerName || "Khách hàng"}
                     {item.customerPhone ? " · " + item.customerPhone : ""}
-                  {item.isDemo && " · Dữ liệu mẫu"}
+                    {item.isDemo && " · Dữ liệu mẫu"}
                   </span>
                   <h3>{item.subject}</h3>
                 </div>
@@ -596,7 +607,10 @@ export function AdminComplaints() {
                   >
                     <option value="">Chưa phân công</option>
                     {(data.accounts || []).map((account) => (
-                      <option key={account.id} value={account.id}>
+                      <option
+                        key={account.id}
+                        value={account.id}
+                      >
                         {account.fullName}
                       </option>
                     ))}
@@ -606,9 +620,7 @@ export function AdminComplaints() {
                   Hạn xử lý
                   <input
                     type="datetime-local"
-                    value={
-                      dueDates[item.id] || dateTimeLocalValue(item.dueAt)
-                    }
+                    value={dueDates[item.id] || dateTimeLocalValue(item.dueAt)}
                     onChange={(event) =>
                       setDueDates((current) => ({
                         ...current,
@@ -618,7 +630,8 @@ export function AdminComplaints() {
                   />
                 </label>
                 <span>
-                  Đang phụ trách: {item.assigneeName || "Chưa phân công"} · Ưu tiên {item.priorityName || "Bình thường"}
+                  Đang phụ trách: {item.assigneeName || "Chưa phân công"} · Ưu
+                  tiên {item.priorityName || "Bình thường"}
                 </span>
                 <button
                   type="button"
@@ -653,7 +666,9 @@ export function AdminComplaints() {
                 </div>
               </details>
 
-              {["pending", "processing", "resolved", "rejected"].includes(item.status) && (
+              {["pending", "processing", "resolved", "rejected"].includes(
+                item.status
+              ) && (
                 <div className="complaint-admin-actions">
                   <label>
                     Nội dung phản hồi

@@ -130,7 +130,10 @@ export default function AdminPage({ path }: { path: string }) {
       "Xử lý đổi lịch, hủy và tour theo yêu cầu."
     ],
     "guide/list": ["Đoàn hướng dẫn viên", "Danh sách khách và check-in vé."],
-    "guide-feedback": ["Đánh giá hướng dẫn viên", "Theo dõi chất lượng phục vụ theo từng đoàn và phản hồi khách hàng."],
+    "guide-feedback": [
+      "Đánh giá hướng dẫn viên",
+      "Theo dõi chất lượng phục vụ theo từng đoàn và phản hồi khách hàng."
+    ],
     "business/loyalty": [
       "Điểm thưởng và voucher",
       "Điều chỉnh chính sách tích điểm, đổi voucher và xem lịch sử phát hành."
@@ -506,7 +509,13 @@ export default function AdminPage({ path }: { path: string }) {
               />
             )}
             {path === "review/care" && (
-              <ReviewCareAdmin initial={data as unknown as React.ComponentProps<typeof ReviewCareAdmin>["initial"]} />
+              <ReviewCareAdmin
+                initial={
+                  data as unknown as React.ComponentProps<
+                    typeof ReviewCareAdmin
+                  >["initial"]
+                }
+              />
             )}
             {path === "blog/list" && (
               <ArticleAdminList

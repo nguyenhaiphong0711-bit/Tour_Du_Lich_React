@@ -12,7 +12,11 @@ export default function AdminDashboard({ data }: { data: PageData }) {
     reviewCare?: { open?: number; overdue?: number };
     crm?: { followUpsDue?: number; pipeline?: Record<string, number> };
     waitlist?: { waiting?: number; contacted?: number };
-    guideFeedback?: { total?: number; averageRating?: number; lowRating?: number };
+    guideFeedback?: {
+      total?: number;
+      averageRating?: number;
+      lowRating?: number;
+    };
   };
   const permissions = data.permissions || [];
   const canOpen = (permission: string) =>
@@ -56,7 +60,9 @@ export default function AdminDashboard({ data }: { data: PageData }) {
       permission: "operations-manage"
     }
   ];
-  const visibleWorkflowCards = workflowCards.filter((item) => canOpen(item.permission));
+  const visibleWorkflowCards = workflowCards.filter((item) =>
+    canOpen(item.permission)
+  );
   const statuses = [
     { key: "doneOrders", label: "Hoàn thành", color: "green" },
     { key: "pendingOrders", label: "Chờ xử lý", color: "amber" },
