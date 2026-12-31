@@ -43,6 +43,7 @@ Phạm vi lần này là danh mục nhà cung cấp, bảng giá và hồ sơ h�
 | Production build | PASS |
 | Định dạng TSX | PASS — `format:tsx:check` |
 | Playwright tại workspace | BLOCKED — Chromium launcher trong môi trường này trỏ tới executable `/usr/lib/chromium/chromium` không tồn tại |
-| Playwright trên CI | Chờ workflow của commit triển khai hoàn tất |
+| Playwright trên CI | PASS — Node 22, 24, 26 trên Linux và Node 26 trên Windows |
+| Vercel production | PASS — commit 78e5d92 READY; trang chủ và trang quản lý kinh doanh trả HTTP 200 |
 
 Không dùng database production để nạp fixture. Seed thủ công yêu cầu `SUPPLIER_DEMO_DB_URI` và tên database demo/dev/test.
