@@ -11,6 +11,7 @@ const schema = new mongoose.Schema({
   address: { type: String, default: "" },
   notes: { type: String, default: "" },
   status: { type: String, enum: ["active", "inactive"], default: "active" },
+  isDemo: { type: Boolean, default: false, index: true },
   deleted: { type: Boolean, default: false },
   isDemo: { type: Boolean, default: false }
 }, { timestamps: true });
