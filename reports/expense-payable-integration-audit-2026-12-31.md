@@ -43,4 +43,9 @@ Phạm vi đề xuất là tạo một khoản phải trả từ chi phí thực
 | `git diff --check` cho các file trong phạm vi | PASS |
 | Playwright local | BLOCKED — Chromium wrapper trỏ tới `/usr/lib/chromium/chromium`, executable không có |
 
-Playwright desktop/mobile sẽ được xác minh trên GitHub Actions trước khi merge. Không dùng dữ liệu production để tạo fixture hoặc chạy seed.
+### GitHub Actions và production
+
+- PR #34: GitHub Actions run `52947363042` đạt 4/4 job; Node 22/24/26 trên Ubuntu chạy Playwright desktop/mobile thành công, Windows Node 26 hoàn tất các bước typecheck/build.
+- `main` tại merge commit `61a12313759c74e83f4c336a8fccd25fe5c30c3e`: run `52948184035` đạt 4/4 job, gồm Playwright desktop/mobile trên Node 22/24/26.
+- Production deployment `dpl_5f4xVNoES2uaNhhTFxpFUyNj3a9f` ở trạng thái READY; alias `tourdulichreact-zeta.vercel.app` trỏ tới deployment này. `/admin/business/list` và `/` đều trả HTTP 200.
+- Không dùng dữ liệu production để tạo fixture hoặc chạy seed.
