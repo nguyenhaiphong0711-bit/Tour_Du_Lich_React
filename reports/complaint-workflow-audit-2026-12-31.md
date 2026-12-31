@@ -41,4 +41,5 @@
 
 - Đã bổ sung cấp mã tuần tự, phân loại/mức độ/SLA, ghi chú nội bộ, chuyển cấp, mở lại từ tài khoản khách và dashboard thời gian xử lý/quá hạn.
 - Đã thêm kiểm thử API cho quyền, version cũ, quyền riêng tư, chuyển cấp, mở lại, mã cấp đồng thời và loại trừ dữ liệu demo khỏi KPI.
-- TypeScript/TSX đã qua kiểm tra cú pháp; toàn bộ TSX qua kiểm tra Prettier. Bộ test đầy đủ sẽ được xác nhận bằng GitHub Actions trước khi hợp nhất.
+- TypeScript/TSX đã qua kiểm tra cú pháp; toàn bộ TSX qua kiểm tra Prettier.
+- GitHub Actions run `296`: bốn job (Ubuntu Node 22/24/26, Windows Node 26) đều đạt format, typecheck, backend/API tests, build và frontend tests.
