@@ -140,15 +140,29 @@ const workflowSummary = async (permissions: string[] = []) => {
     followUpsDue += item.followUpsDue || 0;
   }
   const waitlistCounts = Object.fromEntries(waitlist.map(item => [item._id, item.count]));
+  const complaintSummary = complaints[0] || {};
+  const reviewCareSummary = reviewCare[0] || {};
+  const guideFeedbackSummary = guideFeedback[0] || {};
   return {
-    complaints: complaints[0] || { open: 0, overdue: 0, urgent: 0 },
-    reviewCare: reviewCare[0] || { open: 0, overdue: 0 },
+    complaints: {
+      open: complaintSummary.open || 0,
+      overdue: complaintSummary.overdue || 0,
+      urgent: complaintSummary.urgent || 0
+    },
+    reviewCare: {
+      open: reviewCareSummary.open || 0,
+      overdue: reviewCareSummary.overdue || 0
+    },
     crm: { followUpsDue, pipeline },
     waitlist: {
       waiting: waitlistCounts.waiting || 0,
       contacted: waitlistCounts.contacted || 0
     },
-    guideFeedback: guideFeedback[0] || { total: 0, averageRating: 0, lowRating: 0 }
+    guideFeedback: {
+      total: guideFeedbackSummary.total || 0,
+      averageRating: guideFeedbackSummary.averageRating || 0,
+      lowRating: guideFeedbackSummary.lowRating || 0
+    }
   };
 };
 
