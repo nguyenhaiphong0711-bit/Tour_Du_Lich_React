@@ -257,11 +257,13 @@ module.exports.convertToComplaint = async (req: TourRequest, res: TourResponse) 
   const order = await Order.findById(current.orderId).select("code phone").lean();
   const session = await mongoose.startSession();
   let complaint;
+  let reused = false;
   try {
     await session.withTransaction(async () => {
       const duplicate = await Complaint.findOne({ sourceReviewCareId: String(current.id) }).session(session);
       if(duplicate) {
         complaint = duplicate;
+        reused = true;
         return;
       }
       const fresh = await ReviewCareCase.findOne({
@@ -335,5 +337,5 @@ module.exports.convertToComplaint = async (req: TourRequest, res: TourResponse) 
   } finally {
     await session.endSession();
   }
-  return res.status(201).json({ code: "success", data: { complaintId: String(complaint.id), reused: false } });
+  return res.status(reused ? 200 : 201).json({ code: "success", data: { complaintId: String(complaint.id), reused } });
 };
