@@ -39,10 +39,9 @@ Các thành phần nền đã có: hồ sơ CRM theo số điện thoại, giai 
 | SP01–SP05 | PASS | API test kiểm tra quyền, trùng số điện thoại, cập nhật stale version và yêu cầu lý do mất khách |
 | SP07–SP10 | PASS | API test chạy vòng đời báo giá, tạo đơn, cập nhật giai đoạn và gửi lại cùng request |
 | SP11 | PASS | API test đổi giá sau báo giá; API từ chối và tồn chỗ không đổi |
-| SP12 | PASS | API test chặn báo giá thứ hai sau khi hồ sơ đã chuyển thành đơn |
 | SP06 | PASS | Test từ chối tour, lịch khởi hành và điểm đi không tồn tại, cùng yêu cầu vượt số ghế |
 | SP12 | PASS | Hai yêu cầu chuyển hai báo giá chạy bằng `Promise.all`; kết quả đúng một HTTP 200 và một HTTP 409, chỉ một đơn và một ghế bị trừ |
 | SP13 | PASS | Test lọc theo nhân viên, nguồn và từ khóa; kiểm tra phân trang khi có 101 hồ sơ |
-| SP14 | PENDING CI | Playwright local không khởi động được do Chromium launcher trỏ tới executable không có trong workspace; kiểm tra desktop/mobile sẽ được xác nhận trên CI |
+| SP14 | PASS | Playwright CI tạo lead, gửi/chấp nhận báo giá, chuyển thành đơn và xác nhận viewport mobile không tràn ngang |
 
-Kiểm thử mục tiêu Sales Pipeline đạt 3/3. Backend full suite 153/153, API suite 25/25, typecheck backend/frontend, production build và `format:tsx:check` đều PASS tại workspace. Playwright UI vẫn chờ CI vì Chromium local không khởi động được; không đánh dấu SP14 PASS trước khi workflow CI hoàn tất.
+Kiểm thử mục tiêu Sales Pipeline đạt 3/3. Backend full suite 153/153, API suite 25/25, typecheck backend/frontend, production build và `format:tsx:check` đều PASS. CI run `52919861817` đạt 4/4 job, gồm Playwright. PR #31 merge tại `e1183c7`; route production `/admin/operations/pipeline` trả HTTP 200.

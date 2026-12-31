@@ -8,11 +8,11 @@
 | Quản lý khiếu nại | Đã hợp nhất và deploy production | Commit `73af27b`; bốn job CI của PR đều đạt, `/health` và trang chủ production trả HTTP 200 |
 | CRM khách hàng 360° | Đã hợp nhất và xác minh production | Commit `93fa7bf`; bốn job CI đạt, `/health` và trang chủ production trả HTTP 200 |
 | Phân hạng khách hàng thân thiết | Đã merge và xác minh production | Commit `58b6221`; CI trên main đạt; `/api/v1/customer/reward-policy` trả HTTP 200 với chính sách mặc định |
-| Sales Pipeline | Hoàn tất tại workspace; chờ CI và production | Ma trận tại `reports/sales-pipeline-audit-2026-12-31.md`; kiểm thử Sales mục tiêu đạt 3/3 |
-| Danh sách chờ chỗ tour | Hoàn tất tại workspace; chờ CI và production | Giữ chỗ 24 giờ, FIFO, giải phóng và chuyển lượt tự động; kiểm thử backend mục tiêu đạt |
-| Hiệu quả hướng dẫn viên | Hoàn tất tại workspace; chờ CI và production | Điểm riêng, KPI theo phân công/chuyến và tiếp tục nhận review sau khi hoàn thành chuyến |
-| Dashboard quản trị tổng hợp | Hoàn tất tại workspace; chờ CI và production | KPI nghiệp vụ, việc cần xử lý, lịch sắp tới và xuất Excel; quyền tài chính được lọc |
-| Kiểm thử tích hợp toàn hệ thống | Backend 153/153, API 25/25; chờ CI Playwright | Typecheck, production build và `format:tsx:check` PASS; Playwright local bị chặn bởi Chromium thiếu executable |
+| Sales Pipeline | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; CI 4/4 job PASS; route production HTTP 200 |
+| Danh sách chờ chỗ tour | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; FIFO, giữ chỗ 24 giờ, giải phóng và chuyển lượt; Playwright CI PASS |
+| Hiệu quả hướng dẫn viên | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; điểm riêng, KPI theo chuyến/phân công và review sau chuyến |
+| Dashboard quản trị tổng hợp | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; KPI, việc cần xử lý, lịch sắp tới, Excel và giới hạn quyền tài chính |
+| Kiểm thử tích hợp toàn hệ thống | PASS — backend 153/153, API 25/25, CI 4/4 | GitHub Actions run `52919861817` có Playwright desktop/mobile; live production checks HTTP 200 |
 
 Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái phía trên là mốc cập nhật mới nhất.
 

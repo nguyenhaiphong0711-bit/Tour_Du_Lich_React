@@ -41,10 +41,17 @@ Không dùng dữ liệu khách hoặc thanh toán production. Các ca tích h�
 | Production build backend và Next.js | PASS |
 | Định dạng TSX | PASS — `format:tsx:check` |
 | Playwright desktop/mobile tại workspace | BLOCKED trước khi mở trình duyệt: Chromium wrapper yêu cầu `/usr/lib/chromium/chromium`, executable không tồn tại |
-| CI giao diện và build | Chờ PR; không đánh dấu PASS trước khi workflow hoàn tất |
+| CI giao diện và build | PASS — 4/4 job | GitHub Actions run `52919861817`; Ubuntu Node 22/24/26 và Windows Node 26; Playwright desktop/mobile PASS |
+
+## Xác minh production
+
+- PR #31 đã merge vào `main` ở commit `e1183c7077fb7e1d3fa309fbb76a83640b3d394c`.
+- Vercel deployment `dpl_6HmUEaT1ZRaavWA3X1R5nx3vjgBB` ở trạng thái `READY`, gắn alias `https://tourdulichreact-zeta.vercel.app`.
+- `/health`, `/`, `/api/v1/customer/reward-policy` và `/admin/operations/pipeline` đều trả HTTP 200.
+- Playwright trên CI tạo lead, lập/gửi/chấp nhận báo giá, chuyển thành đơn; kiểm tra hàng chờ và hủy yêu cầu trên mobile; dashboard tải Excel và không tràn ngang.
 
 ### Giới hạn số liệu dashboard
 
 Model lịch tour chưa lưu sức chứa gốc tách riêng. Tỷ lệ lấp đầy hiện suy ra sức chứa bằng tồn còn lại cộng hành khách đã bán/đang giữ; nếu tồn được chỉnh thủ công sau đó, mẫu số lịch sử có thể khác sức chứa ban đầu. Tài liệu nghiệp vụ đã ghi rõ giới hạn này.
 
-Không có dữ liệu production nào được sử dụng để giả lập. Chưa đánh dấu triển khai production hoàn tất cho các phần P1/P2 cho đến khi merge CI và xác minh deployment.
+Không có dữ liệu production nào được sử dụng để giả lập. Các nghiệp vụ P1/P2 trong phạm vi audit này đã merge và xác minh trên production.
