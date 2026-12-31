@@ -1025,6 +1025,7 @@ try {
   await phonePage.getByText("PAY-UI-REQUEST-001", { exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Duyệt và ghi sổ", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã duyệt và ghi nhận khoản chi vào sổ." }).waitFor();
+  await phonePage.getByLabel("Lọc đề nghị chi").selectOption("approved");
   await phonePage.getByText("Đã duyệt", { exact: true }).waitFor();
   await phonePage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
