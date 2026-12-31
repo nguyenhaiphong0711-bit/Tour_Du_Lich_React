@@ -26,6 +26,7 @@ router.get("/orders", controller.getOrders);
 router.get("/waitlist", waitlistController.get);
 router.post("/waitlist", waitlistController.post);
 router.patch("/waitlist/:id/cancel", waitlistController.cancel);
+router.post("/waitlist/:id/confirm", waitlistController.confirm);
 router.get("/guide-reviews", guideFeedbackController.get);
 router.post("/guide-reviews", reviewWriteLimit, guideFeedbackController.create);
 router.patch("/guide-reviews/:id", reviewWriteLimit, guideFeedbackController.patchById);

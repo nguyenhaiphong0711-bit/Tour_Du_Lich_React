@@ -26,6 +26,7 @@ export const start = async () => {
     running = true;
     try {
       await booking.releaseExpired();
+      await require("../helpers/waitlist.helper").processExpiredOffers();
       await operations.processMail();
     } catch(error) {
       console.error("Chưa giải phóng được đơn hết hạn:", error);

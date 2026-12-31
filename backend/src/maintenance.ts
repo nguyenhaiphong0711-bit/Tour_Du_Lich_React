@@ -4,6 +4,7 @@ let nextCheck = 0;
 
 export async function runMaintenance() {
   await require("../helpers/booking.helper").releaseExpired();
+  await require("../helpers/waitlist.helper").processExpiredOffers();
   await require("../helpers/operations.helper").processMail();
 }
 

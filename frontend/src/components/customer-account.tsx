@@ -119,6 +119,10 @@ type WaitlistItem = {
   status: string;
   contactedAt: string | null;
   bookedAt: string | null;
+  offeredAt: string | null;
+  offerExpiresAt: string | null;
+  offerUnitPrice: number;
+  resultOrderId: string;
   version: number;
   createdAt: string;
 };
@@ -1314,14 +1318,38 @@ export default function CustomerAccount({
                             Trạng thái:{" "}
                             {item.status === "waiting"
                               ? "Đang chờ"
-                              : item.status === "contacted"
-                                ? "Đã liên hệ"
-                                : item.status === "booked"
-                                  ? "Đã đặt tour"
-                                  : item.status === "cancelled"
-                                    ? "Đã hủy"
-                                    : "Đã hết hạn"}
+                              : item.status === "offered"
+                                ? "Đang giữ chỗ"
+                                : item.status === "confirming"
+                                  ? "Đang xác nhận"
+                                  : item.status === "contacted"
+                                    ? "Đã liên hệ"
+                                    : item.status === "booked"
+                                      ? "Đã đặt tour"
+                                      : item.status === "cancelled"
+                                        ? "Đã hủy"
+                                        : "Đã hết hạn"}
                           </span>
+                          {item.status === "offered" && item.offerExpiresAt && (
+                            <span>
+                              Xác nhận trước{" "}
+                              {new Date(item.offerExpiresAt).toLocaleString(
+                                "vi-VN",
+                                {
+                                  timeZone: "Asia/Ho_Chi_Minh",
+                                  dateStyle: "medium",
+                                  timeStyle: "short"
+                                }
+                              )}
+                              {item.offerUnitPrice
+                                ? " · " +
+                                  new Intl.NumberFormat("vi-VN").format(
+                                    item.offerUnitPrice * item.partySize
+                                  ) +
+                                  " đ"
+                                : ""}
+                            </span>
+                          )}
                         </div>
                         {["waiting", "contacted"].includes(item.status) && (
                           <button
@@ -1345,6 +1373,62 @@ export default function CustomerAccount({
                           >
                             Hủy yêu cầu
                           </button>
+                        )}
+                        {item.status === "offered" && (
+                          <div className="customer-waitlist-actions">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(async () => {
+                                  const result = await api<{
+                                    order: { code: string };
+                                  }>(
+                                    "/customer/waitlist/" +
+                                      item.id +
+                                      "/confirm",
+                                    {
+                                      method: "POST",
+                                      body: JSON.stringify({
+                                        version: item.version
+                                      })
+                                    }
+                                  );
+                                  await load();
+                                  setNotice(
+                                    "Đã xác nhận chỗ. Mã đơn " +
+                                      (result.data?.order.code || "") +
+                                      "."
+                                  );
+                                })
+                              }
+                            >
+                              Xác nhận giữ chỗ
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(async () => {
+                                  await api(
+                                    "/customer/waitlist/" + item.id + "/cancel",
+                                    {
+                                      method: "PATCH",
+                                      body: JSON.stringify({
+                                        version: item.version
+                                      })
+                                    }
+                                  );
+                                  await load();
+                                  setNotice(
+                                    "Đã hủy giữ chỗ và chuyển lượt cho khách kế tiếp."
+                                  );
+                                })
+                              }
+                            >
+                              Hủy giữ chỗ
+                            </button>
+                          </div>
                         )}
                       </article>
                     ))}
