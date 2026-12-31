@@ -925,7 +925,9 @@ try {
   await phonePage.getByRole("button", { name: "Chi phí tour" }).click();
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
   await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
-  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp");
+  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp", {
+    exact: true
+  });
   const supplierRateId = await supplierRateSelect
     .locator("option")
     .filter({ hasText: "Phòng đôi kiểm thử" })
@@ -933,7 +935,10 @@ try {
   assert.ok(supplierRateId);
   await supplierRateSelect.selectOption(supplierRateId);
   await phonePage.getByLabel(/Số lượng/).fill("2");
-  assert.equal(await phonePage.getByLabel("Dự toán").inputValue(), "2500000");
+  assert.equal(
+    await phonePage.getByRole("spinbutton", { name: "Dự toán" }).inputValue(),
+    "2500000"
+  );
   await phonePage.getByLabel("Khoản chi").fill("Dự toán phòng đôi");
   await phonePage.getByLabel("Chi phí thực tế").fill("250000");
   await phonePage.getByRole("button", { name: "Lưu chi phí" }).click();
