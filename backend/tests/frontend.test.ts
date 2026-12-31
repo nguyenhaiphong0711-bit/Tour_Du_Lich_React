@@ -925,9 +925,13 @@ try {
   await phonePage.getByRole("button", { name: "Chi phí tour" }).click();
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
   await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
-  await phonePage.getByLabel("Bảng giá nhà cung cấp").selectOption({
-    label: /Khách sạn cập nhật.*Phòng đôi kiểm thử/
-  });
+  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp");
+  const supplierRateId = await supplierRateSelect
+    .locator("option")
+    .filter({ hasText: "Phòng đôi kiểm thử" })
+    .getAttribute("value");
+  assert.ok(supplierRateId);
+  await supplierRateSelect.selectOption(supplierRateId);
   await phonePage.getByLabel(/Số lượng/).fill("2");
   assert.equal(await phonePage.getByLabel("Dự toán").inputValue(), "2500000");
   await phonePage.getByLabel("Khoản chi").fill("Dự toán phòng đôi");
