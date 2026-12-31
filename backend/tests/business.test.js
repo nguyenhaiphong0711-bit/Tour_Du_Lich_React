@@ -833,7 +833,8 @@ test("Khiếu nại khách giới hạn theo chủ đơn, phân trang và đồn
     .send({ version: resolvedForCustomer.version, reason: "Tôi chưa hài lòng vì khách sạn chưa đổi phòng như cam kết." })
     .expect(200);
   assert.equal(customerReopen.body.data.status, "processing");
-  assert.equal(customerReopen.body.data.history.at(-1).action, "customer_reopened");
+  const customerReopenedRecord = await Complaint.findById(complaintId);
+  assert.equal(customerReopenedRecord.history.at(-1).action, "customer_reopened");
   await request(app).post("/api/v1/complaints/" + complaintId + "/reopen")
     .set("Cookie", ownerCookie)
     .send({ version: customerReopen.body.data.version, reason: "Yêu cầu mở lại khiếu nại đang xử lý." })
