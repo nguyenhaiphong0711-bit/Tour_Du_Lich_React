@@ -884,7 +884,64 @@ test("Đoàn khách không vượt số lượng đã đặt", async () => {
   const passenger = { name: "Nguyễn An", type: "adult", pickup: "" };
   assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger, passenger] })).status, 400);
   assert.equal((await admin("put", "operations/manifest/" + order.id).send({ passengers: [passenger] })).status, 200);
-  assert.equal((await Passenger.findOne()).passengers.length, 1);
+  const saved = await Passenger.findOne();
+  assert.equal(saved.passengers.length, 1);
+  assert.equal(saved.passengers[0].tourId, tour.id);
+  assert.equal(saved.passengers[0].departureId, "");
+  await Passenger.updateOne({ orderId: order.id }, {
+    $unset: { "passengers.0.tourId": 1, "passengers.0.departureId": 1 }
+  });
+  const legacy = await admin("get", "operations/manifest/" + order.id);
+  assert.equal(legacy.status, 200);
+  assert.equal(legacy.body.data.passengers[0].tourId, tour.id);
+  assert.equal(legacy.body.data.passengers[0].departureId, "");
+});
+test("Danh sách đoàn phân đúng từng tour và lịch khởi hành, giới hạn theo từng lịch", async () => {
+  const demo = require("../fixtures/departure-manifest-demo").buildDepartureManifestDemo();
+  const order = await Order.create({ ...demo.order, code: "TEST-MANIFEST-DEPARTURES" });
+  const manifestPath = "operations/manifest/" + order.id;
+  const correctPassengers = demo.passengers;
+
+  const missingSchedule = await admin("put", manifestPath).send({
+    passengers: [{ name: "Nguyễn Minh Anh", type: "adult", pickup: "Nhà hát Lớn" }]
+  });
+  assert.equal(missingSchedule.status, 400);
+  assert.equal(await Passenger.countDocuments({ orderId: order.id }), 0);
+
+  const wrongTour = await admin("put", manifestPath).send({
+    passengers: [{
+      ...correctPassengers[0],
+      tourId: "tour-khong-co-trong-don"
+    }]
+  });
+  assert.equal(wrongTour.status, 400);
+  assert.equal(await Passenger.countDocuments({ orderId: order.id }), 0);
+
+  const tooManyOnDeparture = await admin("put", manifestPath).send({
+    passengers: [
+      ...correctPassengers,
+      { ...correctPassengers[3], name: "Phạm Quốc Việt" }
+    ]
+  });
+  assert.equal(tooManyOnDeparture.status, 400);
+  assert.equal(await Passenger.countDocuments({ orderId: order.id }), 0);
+
+  const saved = await admin("put", manifestPath).send({ passengers: correctPassengers });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.assignments.length, 2);
+  assert.equal(saved.body.data.passengers.length, 4);
+
+  const loaded = await admin("get", manifestPath);
+  assert.equal(loaded.status, 200);
+  assert.equal(loaded.body.data.assignments.length, 2);
+  assert.deepEqual(
+    loaded.body.data.passengers.map(person => [person.tourId, person.departureId]),
+    correctPassengers.map(person => [person.tourId, person.departureId])
+  );
+  const haLong = loaded.body.data.assignments.find(item => item.tourId === "demo-tour-ha-long");
+  const saPa = loaded.body.data.assignments.find(item => item.tourId === "demo-tour-sa-pa");
+  assert.deepEqual([haLong.adult, haLong.children, haLong.baby], [2, 1, 0]);
+  assert.deepEqual([saPa.adult, saPa.children, saPa.baby], [1, 0, 0]);
 });
 test("Hoàn tiền dựa trên số thực thu của đơn đã hủy và cần mã đối soát", async () => {
   await placeOrder(payload());

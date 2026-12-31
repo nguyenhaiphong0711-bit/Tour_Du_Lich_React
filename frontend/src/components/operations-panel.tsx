@@ -31,13 +31,31 @@ type Order = {
   paymentStatus: string;
   items: {
     name: string;
+    tourId?: string;
+    departureId?: string;
     departureDate?: string;
     quantityAdult: number;
     quantityChildren: number;
     quantityBaby: number;
   }[];
 };
-type Passenger = { name: string; type: string; pickup: string };
+type Passenger = {
+  name: string;
+  type: string;
+  pickup: string;
+  tourId?: string;
+  departureId?: string;
+};
+type ManifestAssignment = {
+  key: string;
+  tourId: string;
+  departureId: string;
+  tourName: string;
+  departureDate?: string | null;
+  adult: number;
+  children: number;
+  baby: number;
+};
 type Refund = {
   id: string;
   orderId: string;
@@ -90,6 +108,17 @@ type Metrics = {
   chat: { answered: number; averageSeconds: number | null };
 };
 const cash = (n: number) => n.toLocaleString("vi-VN") + " ₫";
+const manifestAssignmentKey = (tourId?: string, departureId?: string) =>
+  JSON.stringify([tourId || "", departureId || ""]);
+const dateLabel = (value?: string | null) => {
+  if (!value) return "Chưa có ngày";
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf())
+    ? "Chưa có ngày"
+    : date.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+};
+const assignmentLabel = (assignment: ManifestAssignment) =>
+  `${assignment.tourName || "Tour"} · ${dateLabel(assignment.departureDate)}`;
 const pipelineLabels: Record<string, string> = {
   lead: "Tiềm năng",
   contacted: "Đã liên hệ",
@@ -146,6 +175,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
   const [customer, setCustomer] = useState<Customer>(blankCustomer);
   const [orderId, setOrderId] = useState("");
   const [passengers, setPassengers] = useState<Passenger[]>([]);
+  const [assignments, setAssignments] = useState<ManifestAssignment[]>([]);
   const [refundAmount, setRefundAmount] = useState(0);
   const [reason, setReason] = useState("");
   const [reference, setReference] = useState("");
@@ -242,12 +272,15 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
   const selectOrder = async (id: string) => {
     setOrderId(id);
     setPassengers([]);
+    setAssignments([]);
     if (!id || tab !== "manifest") return;
     try {
-      const result = await api<{ passengers: Passenger[] }>(
-        "/admin/operations/manifest/" + id
-      );
+      const result = await api<{
+        passengers: Passenger[];
+        assignments: ManifestAssignment[];
+      }>("/admin/operations/manifest/" + id);
       setPassengers(result.data?.passengers || []);
+      setAssignments(result.data?.assignments || []);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Không tải được đoàn khách."
@@ -579,6 +612,36 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
           {order && (
             <>
               <p>{order.items.map((item) => item.name).join(" · ")}</p>
+              <div aria-label="Số khách theo tour và lịch khởi hành">
+                {assignments.map((assignment) => {
+                  const assigned = passengers.filter(
+                    (person) =>
+                      manifestAssignmentKey(
+                        person.tourId,
+                        person.departureId
+                      ) === assignment.key
+                  );
+                  const counts = {
+                    adult: assigned.filter((person) => person.type === "adult")
+                      .length,
+                    children: assigned.filter(
+                      (person) => person.type === "children"
+                    ).length,
+                    baby: assigned.filter((person) => person.type === "baby")
+                      .length
+                  };
+                  return (
+                    <p key={assignment.key}>
+                      <strong>{assignmentLabel(assignment)}</strong>:{" "}
+                      {assigned.length}/
+                      {assignment.adult + assignment.children + assignment.baby}{" "}
+                      khách ({counts.adult}/{assignment.adult} người lớn,{" "}
+                      {counts.children}/{assignment.children} trẻ em,{" "}
+                      {counts.baby}/{assignment.baby} em bé)
+                    </p>
+                  );
+                })}
+              </div>
               {passengers.map((person, index) => (
                 <div
                   className="phone-order-grid"
@@ -614,6 +677,59 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                       <option value="baby">Em bé</option>
                     </select>
                   </label>
+                  {assignments.length > 1 ? (
+                    <label>
+                      Tour và lịch khởi hành
+                      <select
+                        value={
+                          assignments.some(
+                            (assignment) =>
+                              assignment.key ===
+                              manifestAssignmentKey(
+                                person.tourId,
+                                person.departureId
+                              )
+                          )
+                            ? manifestAssignmentKey(
+                                person.tourId,
+                                person.departureId
+                              )
+                            : ""
+                        }
+                        onChange={(event) => {
+                          const assignment = assignments.find(
+                            (item) => item.key === event.target.value
+                          );
+                          if (!assignment) return;
+                          setPassengers((prev) =>
+                            prev.map((p, i) =>
+                              i === index
+                                ? {
+                                    ...p,
+                                    tourId: assignment.tourId,
+                                    departureId: assignment.departureId
+                                  }
+                                : p
+                            )
+                          );
+                        }}
+                      >
+                        <option value="">Chọn tour và lịch</option>
+                        {assignments.map((assignment) => (
+                          <option
+                            key={assignment.key}
+                            value={assignment.key}
+                          >
+                            {assignmentLabel(assignment)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : assignments[0] ? (
+                    <p>
+                      Tour và lịch khởi hành: {assignmentLabel(assignments[0])}
+                    </p>
+                  ) : null}
                   <label>
                     Điểm đón
                     <input
@@ -644,7 +760,17 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 onClick={() =>
                   setPassengers((prev) => [
                     ...prev,
-                    { name: "", type: "adult", pickup: "" }
+                    {
+                      name: "",
+                      type: "adult",
+                      pickup: "",
+                      tourId:
+                        assignments.length === 1 ? assignments[0].tourId : "",
+                      departureId:
+                        assignments.length === 1
+                          ? assignments[0].departureId
+                          : ""
+                    }
                   ])
                 }
               >
@@ -664,8 +790,24 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 onClick={() =>
                   csv(
                     [
-                      ["Họ tên", "Loại", "Điểm đón"],
-                      ...passengers.map((p) => [p.name, p.type, p.pickup])
+                      ["Họ tên", "Loại", "Tour", "Ngày đi", "Điểm đón"],
+                      ...passengers.map((person) => {
+                        const assignment = assignments.find(
+                          (item) =>
+                            item.key ===
+                            manifestAssignmentKey(
+                              person.tourId,
+                              person.departureId
+                            )
+                        );
+                        return [
+                          person.name,
+                          person.type,
+                          assignment?.tourName || "",
+                          assignment ? dateLabel(assignment.departureDate) : "",
+                          person.pickup
+                        ];
+                      })
                     ],
                     order.code
                   )
@@ -683,7 +825,21 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
                 <h2>Đoàn {order.code}</h2>
                 {passengers.map((p, i) => (
                   <p key={i}>
-                    {p.name} · {p.type} · {p.pickup}
+                    {p.name} · {p.type} ·{" "}
+                    {assignments.find(
+                      (item) =>
+                        item.key ===
+                        manifestAssignmentKey(p.tourId, p.departureId)
+                    )?.tourName || "Chưa phân lịch"}{" "}
+                    ·{" "}
+                    {dateLabel(
+                      assignments.find(
+                        (item) =>
+                          item.key ===
+                          manifestAssignmentKey(p.tourId, p.departureId)
+                      )?.departureDate
+                    )}{" "}
+                    · {p.pickup}
                   </p>
                 ))}
               </div>

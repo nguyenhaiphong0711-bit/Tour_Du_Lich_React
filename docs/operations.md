@@ -20,6 +20,25 @@ nhật ký, hàng đợi thư và điểm tham quan. Danh sách đoàn có thể
 in thành PDF bằng trình duyệt. Danh sách xuất trong màn hình lấy dữ liệu đơn
 gần đây đang được tải.
 
+### Phân khách theo tour và lịch khởi hành
+
+Trong tab **Danh sách đoàn**, mỗi hành khách được gắn với tour và lịch khởi
+hành cụ thể từ các dòng tour trong đơn. Màn hình hiển thị số người lớn, trẻ em
+và em bé đã khai báo so với số đã đặt ở từng lịch. Khi một đơn có nhiều tour
+hoặc nhiều lịch, chọn lịch riêng cho từng khách; API xác thực tổ hợp tour/lịch
+và giới hạn từng loại hành khách theo đúng dòng đặt tour trước khi lưu.
+
+Đơn chỉ có một tour/lịch tiếp tục sử dụng được với dữ liệu cũ: máy chủ tự gắn
+lịch duy nhất khi đọc và lưu danh sách. Đơn có nhiều lịch yêu cầu chọn đủ lịch
+cho từng hành khách. Lượt lưu không ghi một phần nếu có lịch không thuộc đơn
+hoặc vượt số đã đặt. CSV và bản in gồm tour, ngày khởi hành và điểm đón.
+
+Có thể dựng bốn hành khách hư cấu trên hai lịch trong database demo riêng bằng
+lệnh `yarn workspace @tour/backend seed:departure-manifest-demo`. Script yêu
+cầu `PASSENGER_MANIFEST_DEMO_DB_URI`, `ALLOW_ISOLATED_DEMO_SEED=1` và database
+có tên chứa `demo`, `development`, `dev` hoặc `test`; từ chối `NODE_ENV=production`
+và URI có dấu hiệu production. Không chạy script với URI production.
+
 Hoàn tiền được lập cho đơn đã hủy và đã thanh toán. Nhân viên duyệt rồi ghi mã
 đối soát khi xác nhận đã hoàn. Chức năng này lưu hồ sơ đối soát và không tự
 chuyển tiền qua ngân hàng hoặc cổng thanh toán.
