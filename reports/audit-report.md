@@ -14,6 +14,7 @@
 | Dashboard quản trị tổng hợp | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; KPI, việc cần xử lý, lịch sắp tới, Excel và giới hạn quyền tài chính |
 | Kiểm thử tích hợp toàn hệ thống | PASS — backend 153/153, API 25/25, CI 4/4 | GitHub Actions run `52919861817` có Playwright desktop/mobile; live production checks HTTP 200 |
 | Đề nghị và duyệt chi công nợ nhà cung cấp | Đã merge và xác minh production | PR #35, commit `6310a9d`; CI 4/4 (run `52966508488`), alias production và `/health` HTTP 200 |
+| Đánh giá chất lượng nhà cung cấp | Đã merge và xác minh production | PR #36, commit `fd866cc`; backend 167/167, API 25/25, CI 4/4, Playwright desktop/mobile PASS, production `/health` HTTP 200 |
 
 Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái phía trên là mốc cập nhật mới nhất.
 
