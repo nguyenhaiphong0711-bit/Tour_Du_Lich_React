@@ -4,6 +4,7 @@ const controller = require("../../controllers/admin/business.controller");
 router.use(controller.middleware1);
 router.use("/payables", require("./payable.route"));
 router.use("/waitlist", require("./waitlist.route"));
+router.use("/partner-evaluations", require("./partner-evaluation.route"));
 router.get("/loyalty", controller.getLoyalty);
 router.patch("/loyalty", controller.patchLoyalty);
 router.get("/list", controller.getList);

@@ -12,7 +12,7 @@ const schema = new mongoose.Schema({
   notes: { type: String, default: "" },
   status: { type: String, enum: ["active", "inactive"], default: "active" },
   deleted: { type: Boolean, default: false },
-  isDemo: { type: Boolean, default: false }
+  isDemo: { type: Boolean, default: false, index: true }
 }, { timestamps: true });
 
 module.exports = mongoose.model("Partner", schema);
