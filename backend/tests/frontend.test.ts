@@ -853,9 +853,13 @@ try {
   await phonePage.getByRole("status").filter({ hasText: "Đã thêm khách tiềm năng" }).waitFor();
   await phonePage.getByRole("button", { name: /Khách pipeline giao diện/ }).click();
   await phonePage.getByRole("button", { name: "Lập báo giá", exact: true }).click();
-  await phonePage.locator(".sales-quote-form").getByLabel("Tour").selectOption(operationsTour.id);
-  await phonePage.locator(".sales-quote-form").getByLabel("Điểm khởi hành").selectOption(city.id);
-  await phonePage.locator(".sales-quote-form").getByRole("button", { name: "Tạo báo giá nháp" }).click();
+  const quoteForm = phonePage.locator(".sales-quote-form");
+  await quoteForm.getByLabel("Tour").selectOption(operationsTour.id);
+  const managedDeparture = await require("../models/departure.model").findOne({ tourId: operationsTour.id }).lean();
+  assert.ok(managedDeparture, "Tour kiểm thử phải có lịch khởi hành đang quản lý");
+  await quoteForm.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
+  await quoteForm.getByLabel("Điểm khởi hành").selectOption(city.id);
+  await quoteForm.getByRole("button", { name: "Tạo báo giá nháp" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lập báo giá nháp" }).waitFor();
   await phonePage.getByRole("button", { name: "Đánh dấu đã gửi", exact: true }).click();
   await phonePage.getByRole("button", { name: "Khách đồng ý", exact: true }).click();
