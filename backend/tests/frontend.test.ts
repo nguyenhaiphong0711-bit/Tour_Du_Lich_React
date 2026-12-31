@@ -928,7 +928,7 @@ try {
   });
   await phonePage.setViewportSize({ width: 390, height: 844 });
   await phonePage.goto("http://127.0.0.1:3000/admin/business/waitlist");
-  await phonePage.getByRole("heading", { name: "Danh sách chờ chỗ", exact: true }).waitFor();
+  await phonePage.getByRole("heading", { name: "Danh sách chờ chỗ", level: 1, exact: true }).waitFor();
   const adminWaitlistCard = phonePage.locator(".tour-waitlist-card").filter({ hasText: "Khách kiểm thử" });
   await adminWaitlistCard.getByRole("button", { name: "Đã liên hệ", exact: true }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã ghi nhận liên hệ" }).waitFor();
