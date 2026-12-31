@@ -6,6 +6,7 @@ const Complaint = require("../../models/complaint.model");
 const Order = require("../../models/order.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const operations = require("../../helpers/operations.helper");
+const complaintController = require("../client/complaint.controller");
 const { contextDto } = require("../../src/helpers/dto");
 
 const statusNames = {
@@ -255,6 +256,7 @@ module.exports.convertToComplaint = async (req: TourRequest, res: TourResponse) 
   }
 
   const order = await Order.findById(current.orderId).select("code phone").lean();
+  const complaintCode = await complaintController.nextComplaintCode();
   const session = await mongoose.startSession();
   let complaint;
   let reused = false;
@@ -278,6 +280,8 @@ module.exports.convertToComplaint = async (req: TourRequest, res: TourResponse) 
       const created = await Complaint.create([{
         customerId: fresh.customerId,
         orderId: fresh.orderId,
+        code: complaintCode,
+        category: "other",
         orderCodeSnapshot: order?.code || "",
         customerNameSnapshot: fresh.customerName,
         customerPhoneSnapshot: order?.phone || "",

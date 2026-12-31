@@ -6,26 +6,41 @@ import { api } from "@/lib/api-client";
 type HistoryEvent = {
   status: string;
   response: string;
+  action?: string;
   at?: string | null;
 };
 
 type Complaint = {
   id: string;
+  code?: string;
   orderId: string;
   orderCode: string;
+  category?: string;
+  categoryName?: string;
   customerName?: string;
   customerPhone?: string;
   subject: string;
   content: string;
   response: string;
   status: string;
-  priority?: "low" | "normal" | "high" | "urgent";
+  priority?: "low" | "normal" | "medium" | "high" | "urgent";
   priorityName?: string;
   assignedTo?: string;
   assigneeName?: string;
   dueAt?: string | null;
   overdue?: boolean;
   isDemo?: boolean;
+  internalNotes?: {
+    actor: string;
+    actorName: string;
+    note: string;
+    at?: string | null;
+  }[];
+  escalatedTo?: string;
+  escalatedToName?: string;
+  escalatedBy?: string;
+  escalationReason?: string;
+  escalatedAt?: string | null;
   version: number;
   createdAt: string;
   updatedAt?: string;
@@ -35,11 +50,18 @@ type Complaint = {
 type ComplaintResult = {
   items: Complaint[];
   accounts?: { id: string; fullName: string }[];
+  escalationAccounts?: { id: string; fullName: string }[];
   counts?: {
     pending: number;
     processing: number;
     resolved: number;
     rejected: number;
+  };
+  metrics?: {
+    openCount: number;
+    overdueCount: number;
+    overdueRate: number;
+    averageHours: number;
   };
   total: number;
   page: number;
@@ -54,6 +76,20 @@ const labels: Record<string, string> = {
   resolved: "Đã giải quyết",
   rejected: "Đã từ chối"
 };
+const categoryLabels: Record<string, string> = {
+  hotel: "Khách sạn",
+  transport: "Xe và phương tiện",
+  service: "Dịch vụ",
+  guide: "Hướng dẫn viên",
+  itinerary: "Lịch trình",
+  other: "Khác"
+};
+const priorityOptions = [
+  { value: "urgent", label: "Khẩn cấp" },
+  { value: "high", label: "Cao" },
+  { value: "medium", label: "Trung bình" },
+  { value: "low", label: "Thấp" }
+];
 
 const formatDate = (value?: string | null) =>
   value
@@ -85,6 +121,10 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
   const [orderId, setOrderId] = useState("");
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
+  const [category, setCategory] = useState("other");
+  const [reopenReasons, setReopenReasons] = useState<Record<string, string>>(
+    {}
+  );
   const [page, setPage] = useState(1);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -129,12 +169,13 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
     try {
       await api("/complaints", {
         method: "POST",
-        body: JSON.stringify({ orderId, subject, content })
+        body: JSON.stringify({ orderId, subject, content, category })
       });
       setSubject("");
       setContent("");
+      setCategory("other");
       setPage(1);
-      setSuccess("Đã gửi khiếu nại. Chị có thể theo dõi tiến độ bên dưới.");
+      setSuccess("Đã gửi khiếu nại. Bạn có thể theo dõi tiến độ bên dưới.");
       if (page === 1) {
         try {
           await load();
@@ -147,6 +188,34 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
         submitError instanceof Error
           ? submitError.message
           : "Không gửi được khiếu nại."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reopen = async (item: Complaint) => {
+    const reason = String(reopenReasons[item.id] || "").trim();
+    if (reason.length < 10) {
+      setError("Vui lòng mô tả ít nhất 10 ký tự về kết quả bạn chưa hài lòng.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(`/complaints/${item.id}/reopen`, {
+        method: "POST",
+        body: JSON.stringify({ version: item.version, reason })
+      });
+      setReopenReasons((current) => ({ ...current, [item.id]: "" }));
+      setSuccess("Đã gửi yêu cầu mở lại khiếu nại.");
+      await load();
+    } catch (reopenError) {
+      setError(
+        reopenError instanceof Error
+          ? reopenError.message
+          : "Không mở lại được khiếu nại. Bạn tải lại trang giúp mình."
       );
     } finally {
       setBusy(false);
@@ -203,6 +272,22 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
           <small>{subject.length}/120 ký tự</small>
         </label>
         <label>
+          Nhóm vấn đề
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {Object.entries(categoryLabels).map(([key, label]) => (
+              <option
+                key={key}
+                value={key}
+              >
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Nội dung khiếu nại
           <textarea
             required
@@ -211,7 +296,7 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
             rows={5}
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            placeholder="Mô tả rõ vấn đề và điều chị mong muốn được hỗ trợ."
+            placeholder="Mô tả rõ vấn đề và điều bạn mong muốn được hỗ trợ."
           />
           <small>{content.length}/3000 ký tự</small>
         </label>
@@ -266,7 +351,8 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
               <header className="complaint-card-heading">
                 <div>
                   <span className="complaint-order">
-                    Đơn {item.orderCode || "đã lưu"}
+                    {item.code ? item.code + " · " : ""}Đơn{" "}
+                    {item.orderCode || "đã lưu"}
                   </span>
                   <h4>{item.subject}</h4>
                 </div>
@@ -278,6 +364,9 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                   {labelFor(item.status)}
                 </span>
               </header>
+              <p className="complaint-category">
+                {categoryLabels[item.category || "other"] || "Khác"}
+              </p>
               {item.dueAt &&
                 !["resolved", "rejected"].includes(item.status) && (
                   <p className="complaint-created">
@@ -308,6 +397,34 @@ export function CustomerComplaints({ orders }: { orders: Order[] }) {
                   </div>
                 ))}
               </div>
+              {["resolved", "rejected"].includes(item.status) && (
+                <div className="complaint-reopen">
+                  <label>
+                    Bạn chưa hài lòng với kết quả? Nêu lý do để đề nghị mở lại.
+                    <textarea
+                      minLength={10}
+                      maxLength={1000}
+                      value={reopenReasons[item.id] || ""}
+                      onChange={(event) =>
+                        setReopenReasons((current) => ({
+                          ...current,
+                          [item.id]: event.target.value
+                        }))
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={
+                      busy ||
+                      String(reopenReasons[item.id] || "").trim().length < 10
+                    }
+                    onClick={() => void reopen(item)}
+                  >
+                    Mở lại khiếu nại
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </div>
@@ -348,12 +465,23 @@ export function AdminComplaints() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Filter>("");
   const [priority, setPriority] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [keyword, setKeyword] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [internalNotes, setInternalNotes] = useState<Record<string, string>>(
+    {}
+  );
   const [priorities, setPriorities] = useState<Record<string, string>>({});
+  const [categories, setCategories] = useState<Record<string, string>>({});
   const [assignees, setAssignees] = useState<Record<string, string>>({});
   const [dueDates, setDueDates] = useState<Record<string, string>>({});
+  const [escalationTargets, setEscalationTargets] = useState<
+    Record<string, string>
+  >({});
+  const [escalationReasons, setEscalationReasons] = useState<
+    Record<string, string>
+  >({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -363,6 +491,7 @@ export function AdminComplaints() {
     const params = new URLSearchParams({ page: String(page) });
     if (status) params.set("status", status);
     if (priority) params.set("priority", priority);
+    if (categoryFilter) params.set("category", categoryFilter);
     if (searchTerm.trim()) params.set("keyword", searchTerm.trim());
     const result = await api<ComplaintResult>(
       "/admin/operations/complaints?" + params.toString()
@@ -375,7 +504,7 @@ export function AdminComplaints() {
         pageSize: 30
       }
     );
-  }, [page, status, priority, searchTerm]);
+  }, [page, status, priority, categoryFilter, searchTerm]);
 
   useEffect(() => {
     setLoading(true);
@@ -401,8 +530,12 @@ export function AdminComplaints() {
         body: JSON.stringify({
           status: next,
           response: responses[item.id] || item.response || "",
-          priority: priorities[item.id] || item.priority || "normal",
+          priority: priorities[item.id] || item.priority || "medium",
+          category: categories[item.id] || item.category || "other",
           assignedTo: assignees[item.id] ?? item.assignedTo ?? "",
+          ...(internalNotes[item.id]?.trim()
+            ? { internalNote: internalNotes[item.id].trim() }
+            : {}),
           ...(dueDates[item.id]
             ? { dueAt: new Date(dueDates[item.id]).toISOString() }
             : {}),
@@ -411,12 +544,42 @@ export function AdminComplaints() {
       });
       setMessage("Đã cập nhật khiếu nại.");
       setResponses((current) => ({ ...current, [item.id]: "" }));
+      setInternalNotes((current) => ({ ...current, [item.id]: "" }));
       await load();
     } catch (updateError) {
       setError(
         updateError instanceof Error
           ? updateError.message
           : "Không cập nhật được. Hãy tải lại trạng thái mới nhất."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const escalate = async (item: Complaint) => {
+    const toAccountId = escalationTargets[item.id] || "";
+    const reason = String(escalationReasons[item.id] || "").trim();
+    if (!toAccountId || reason.length < 10) {
+      setError("Chọn quản lý và ghi rõ lý do chuyển cấp ít nhất 10 ký tự.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await api(`/admin/operations/complaints/${item.id}/escalate`, {
+        method: "POST",
+        body: JSON.stringify({ toAccountId, reason, version: item.version })
+      });
+      setMessage("Đã chuyển khiếu nại cho quản lý.");
+      setEscalationReasons((current) => ({ ...current, [item.id]: "" }));
+      await load();
+    } catch (escalationError) {
+      setError(
+        escalationError instanceof Error
+          ? escalationError.message
+          : "Không chuyển cấp được khiếu nại. Hãy tải lại trạng thái mới nhất."
       );
     } finally {
       setBusy(false);
@@ -449,6 +612,18 @@ export function AdminComplaints() {
         <div>
           <strong>{data.counts?.rejected || 0}</strong>
           <span>Đã từ chối</span>
+        </div>
+        <div>
+          <strong>{data.metrics?.openCount || 0}</strong>
+          <span>Đang mở</span>
+        </div>
+        <div>
+          <strong>{data.metrics?.overdueCount || 0}</strong>
+          <span>Quá hạn ({data.metrics?.overdueRate || 0}%)</span>
+        </div>
+        <div>
+          <strong>{data.metrics?.averageHours || 0} giờ</strong>
+          <span>Thời gian xử lý TB</span>
         </div>
       </div>
 
@@ -494,8 +669,28 @@ export function AdminComplaints() {
             <option value="">Tất cả mức ưu tiên</option>
             <option value="urgent">Khẩn cấp</option>
             <option value="high">Cao</option>
-            <option value="normal">Bình thường</option>
+            <option value="medium">Trung bình</option>
             <option value="low">Thấp</option>
+          </select>
+        </label>
+        <label className="complaint-filter">
+          Nhóm vấn đề
+          <select
+            value={categoryFilter}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả nhóm</option>
+            {Object.entries(categoryLabels).map(([key, label]) => (
+              <option
+                key={key}
+                value={key}
+              >
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <button
@@ -545,6 +740,7 @@ export function AdminComplaints() {
               <header className="complaint-card-heading">
                 <div>
                   <span className="complaint-order">
+                    {item.code ? item.code + " · " : ""}
                     {item.orderCode ? "Đơn " + item.orderCode : "Không còn đơn"}
                     {" · "}
                     {item.customerName || "Khách hàng"}
@@ -560,6 +756,12 @@ export function AdminComplaints() {
                   {labelFor(item.status)}
                 </span>
               </header>
+              <p className="complaint-category">
+                {categoryLabels[item.category || "other"] || "Khác"}
+                {item.escalatedToName
+                  ? " · Đã chuyển cấp cho " + item.escalatedToName
+                  : ""}
+              </p>
               <p className="complaint-created">
                 Gửi lúc {formatDate(item.createdAt)}
                 {item.dueAt && (
@@ -578,9 +780,30 @@ export function AdminComplaints() {
 
               <div className="complaint-assignment">
                 <label>
+                  Nhóm vấn đề
+                  <select
+                    value={categories[item.id] || item.category || "other"}
+                    onChange={(event) =>
+                      setCategories((current) => ({
+                        ...current,
+                        [item.id]: event.target.value
+                      }))
+                    }
+                  >
+                    {Object.entries(categoryLabels).map(([key, label]) => (
+                      <option
+                        key={key}
+                        value={key}
+                      >
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
                   Mức ưu tiên
                   <select
-                    value={priorities[item.id] || item.priority || "normal"}
+                    value={priorities[item.id] || item.priority || "medium"}
                     onChange={(event) =>
                       setPriorities((current) => ({
                         ...current,
@@ -590,7 +813,7 @@ export function AdminComplaints() {
                   >
                     <option value="urgent">Khẩn cấp</option>
                     <option value="high">Cao</option>
-                    <option value="normal">Bình thường</option>
+                    <option value="medium">Trung bình</option>
                     <option value="low">Thấp</option>
                   </select>
                 </label>
@@ -666,6 +889,25 @@ export function AdminComplaints() {
                 </div>
               </details>
 
+              {!!item.internalNotes?.length && (
+                <details className="complaint-admin-history">
+                  <summary>
+                    Ghi chú nội bộ ({item.internalNotes.length})
+                  </summary>
+                  <div className="complaint-internal-notes">
+                    {item.internalNotes.map((note, index) => (
+                      <article key={item.id + "-note-" + index}>
+                        <strong>{note.actorName}</strong>
+                        <time dateTime={note.at || undefined}>
+                          {formatDate(note.at)}
+                        </time>
+                        <p>{note.note}</p>
+                      </article>
+                    ))}
+                  </div>
+                </details>
+              )}
+
               {["pending", "processing", "resolved", "rejected"].includes(
                 item.status
               ) && (
@@ -678,6 +920,20 @@ export function AdminComplaints() {
                       value={responses[item.id] || ""}
                       onChange={(event) =>
                         setResponses((current) => ({
+                          ...current,
+                          [item.id]: event.target.value
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Ghi chú nội bộ
+                    <textarea
+                      placeholder="Chỉ nhân viên quản lý xem được"
+                      maxLength={1000}
+                      value={internalNotes[item.id] || ""}
+                      onChange={(event) =>
+                        setInternalNotes((current) => ({
                           ...current,
                           [item.id]: event.target.value
                         }))
@@ -722,6 +978,54 @@ export function AdminComplaints() {
                       </button>
                     )}
                   </div>
+                </div>
+              )}
+              {["pending", "processing"].includes(item.status) && (
+                <div className="complaint-escalation">
+                  <strong>Chuyển cấp cho quản lý</strong>
+                  <label>
+                    Người nhận
+                    <select
+                      value={escalationTargets[item.id] || ""}
+                      onChange={(event) =>
+                        setEscalationTargets((current) => ({
+                          ...current,
+                          [item.id]: event.target.value
+                        }))
+                      }
+                    >
+                      <option value="">Chọn quản lý</option>
+                      {(data.escalationAccounts || []).map((account) => (
+                        <option
+                          key={account.id}
+                          value={account.id}
+                        >
+                          {account.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Lý do chuyển cấp
+                    <textarea
+                      maxLength={1000}
+                      value={escalationReasons[item.id] || ""}
+                      onChange={(event) =>
+                        setEscalationReasons((current) => ({
+                          ...current,
+                          [item.id]: event.target.value
+                        }))
+                      }
+                      placeholder="Nêu vấn đề vượt thẩm quyền xử lý"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy || !(data.escalationAccounts || []).length}
+                    onClick={() => void escalate(item)}
+                  >
+                    Chuyển cấp
+                  </button>
                 </div>
               )}
             </article>

@@ -5,17 +5,19 @@ import Link from "next/link";
 import { io } from "socket.io-client";
 
 type Notice = {
-  kind: "created" | "paid" | "review_care";
+  kind: "created" | "paid" | "review_care" | "complaint_escalated";
   id: string;
   code: string;
 };
 type HistoryItem = {
   id: string;
-  kind: "created" | "paid" | "review_care";
+  kind: "created" | "paid" | "review_care" | "complaint_escalated";
   orderId: string;
   orderCode: string;
   reviewCareId: string;
   reviewTarget: string;
+  complaintId: string;
+  complaintCode: string;
   readAt: string | null;
   createdAt: string;
 };
@@ -30,11 +32,16 @@ type HistoryResult = {
 const titleFor = (kind: Notice["kind"]) => {
   if (kind === "paid") return "Đã thanh toán";
   if (kind === "review_care") return "Đánh giá thấp cần chăm sóc";
+  if (kind === "complaint_escalated") return "Khiếu nại được chuyển cấp";
   return "Đơn mới";
 };
 
-const hrefFor = (kind: Notice["kind"], id: string) =>
-  kind === "review_care" ? "/admin/review/care" : `/admin/order/edit/${id}`;
+const hrefFor = (kind: Notice["kind"], id: string) => {
+  if (kind === "review_care") return "/admin/review/care";
+  if (kind === "complaint_escalated")
+    return "/admin/operations/list?tab=complaints";
+  return `/admin/order/edit/${id}`;
+};
 
 export default function OperationsNotifications({
   enabled
@@ -214,7 +221,9 @@ export default function OperationsNotifications({
                   {titleFor(item.kind)} ·{" "}
                   {item.kind === "review_care"
                     ? item.reviewTarget
-                    : item.orderCode}
+                    : item.kind === "complaint_escalated"
+                      ? item.complaintCode
+                      : item.orderCode}
                 </strong>
                 <time dateTime={item.createdAt}>
                   {new Date(item.createdAt).toLocaleString("vi-VN")}

@@ -1970,6 +1970,16 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
 .complaint-created {
   margin: 8px 0;
 }
+.complaint-category {
+  display: inline-flex;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #475467;
+  background: #f2f4f7;
+  font-size: 11px;
+  font-weight: 650;
+}
 .complaint-status {
   flex: 0 0 auto;
   padding: 5px 9px;
@@ -2223,6 +2233,90 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   color: #344054;
   background: #f2fdf6;
   line-height: 1.5;
+}
+.complaint-reopen,
+.complaint-escalation {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e5e7ef;
+  border-radius: 9px;
+  background: #fbfbfe;
+}
+.complaint-reopen label,
+.complaint-escalation label {
+  display: grid;
+  gap: 6px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 600;
+}
+.complaint-reopen textarea,
+.complaint-escalation textarea,
+.complaint-escalation select,
+.complaint-assignment select {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font: inherit;
+}
+.complaint-reopen textarea,
+.complaint-escalation textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.complaint-reopen button,
+.complaint-escalation button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #dedfeb;
+  border-radius: 7px;
+  color: #5045bf;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.complaint-reopen button:disabled,
+.complaint-escalation button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.complaint-escalation > strong {
+  color: #344054;
+  font-size: 13px;
+}
+.complaint-internal-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.complaint-internal-notes article {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  border-left: 3px solid #9b8afb;
+  background: #fff;
+}
+.complaint-internal-notes strong {
+  color: #344054;
+  font-size: 12px;
+}
+.complaint-internal-notes time {
+  color: #818899;
+  font-size: 11px;
+}
+.complaint-internal-notes p {
+  margin: 3px 0 0;
+  color: #525b6c;
+  font-size: 12px;
+  white-space: pre-wrap;
 }
 .customer-pipeline-metrics {
   display: grid;

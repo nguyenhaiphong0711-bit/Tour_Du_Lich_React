@@ -105,6 +105,12 @@
 - Cập nhật admin kiểm tra version nguyên tử; yêu cầu cũ không được ghi đè thay đổi mới. Lịch sử nội bộ ghi actor ID; API khách chỉ trả nội dung lịch sử cần thiết, không trả mã nhân viên.
 - Khi CRM cập nhật, khách nhận thông báo trong tài khoản.
 - Nhân viên có quyền vận hành/cài đặt có thể chuyển một hồ sơ chăm sóc đánh giá thành khiếu nại. Mỗi hồ sơ chăm sóc chỉ liên kết tối đa một khiếu nại; gửi lại thao tác trả về khiếu nại đã liên kết.
+- Mỗi khiếu nại mới có mã `KN-YYYY-00001` theo năm Việt Nam; bộ đếm tăng nguyên tử để tránh trùng khi nhiều khách gửi cùng lúc.
+- Nhóm khiếu nại gồm khách sạn, xe, dịch vụ, hướng dẫn viên, lịch trình và khác. Mức ưu tiên gồm thấp, trung bình, cao, khẩn cấp; hạn mặc định lần lượt là 72, 48, 24 và 4 giờ.
+- Nội dung phản hồi khách và ghi chú nội bộ là hai trường riêng. API khách không trả nội dung ghi chú, tài khoản phụ trách hay thông tin chuyển cấp.
+- Chuyển cấp chỉ dành cho hồ sơ đang mở và tài khoản có quyền `setting-manage`; lý do, người chuyển, người nhận và version được lưu trong hồ sơ/audit.
+- Khách có thể yêu cầu mở lại khiếu nại đã giải quyết hoặc từ chối của chính mình. API kiểm tra chủ sở hữu, trạng thái kết thúc và version hiện tại.
+- Dashboard khiếu nại tính số hồ sơ đang mở, số/tỷ lệ quá hạn trong hồ sơ mở và thời gian xử lý trung bình; loại trừ dữ liệu demo.
 
 ## Lịch sử khách trong CRM theo số điện thoại
 
