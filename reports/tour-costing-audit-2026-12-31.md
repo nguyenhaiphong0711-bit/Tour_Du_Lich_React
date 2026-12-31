@@ -34,8 +34,11 @@ Kiểm thử local:
 - Typecheck: pass.
 - Kiểm tra định dạng TSX: pass.
 - Production build: pass.
-- Playwright local chưa chạy do Chromium launcher của môi trường thiếu binary; Playwright CI sẽ xác minh thao tác giao diện trên CI.
+- Playwright local chưa chạy do workspace thiếu Chromium binary. GitHub Actions run 325 đã chạy Playwright frontend trên Node 22/24/26 Linux và PASS; toàn bộ CI matrix 4/4 job PASS.
 
 ## CI và production
 
-CI và xác minh production sẽ được cập nhật sau khi PR được kiểm tra, merge và deployment hoàn tất.
+- PR #33 được squash-merge vào `main`, commit `490ee340a1f33723f15f98aa022f81c6fee7c2ca`.
+- Vercel production deployment `dpl_CN8qkqUj6g4mxgwSxe5Q7fPpp4dk` ở trạng thái READY, gắn với đúng merge commit.
+- Alias `tourdulichreact-zeta.vercel.app` trỏ về deployment mới.
+- Smoke check qua Vercel: `/admin/business/list` và trang chủ đều trả HTTP 200.
