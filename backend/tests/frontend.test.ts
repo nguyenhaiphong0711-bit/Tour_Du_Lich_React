@@ -950,9 +950,7 @@ try {
   assert.equal(refreshedPartner?.status, "active");
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
   await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
-  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp", {
-    exact: true
-  });
+  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp");
   assert.equal(
     await phonePage.getByLabel("Lịch khởi hành").inputValue(),
     String(managedDeparture._id)
