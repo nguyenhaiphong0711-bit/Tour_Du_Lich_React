@@ -72,6 +72,36 @@ type RewardActivity = {
   createdAt: string;
 };
 
+type TierBenefit = {
+  key: string;
+  label: string;
+  financial: boolean;
+  active: boolean;
+};
+
+type LoyaltyTier = {
+  key: "member" | "silver" | "gold" | "platinum" | "diamond";
+  name: string;
+  minSpend: number;
+  multiplier: number;
+  benefits: TierBenefit[];
+};
+
+type LoyaltyTierSnapshot = {
+  spend: number;
+  current: LoyaltyTier;
+  next: LoyaltyTier | null;
+  remaining: number;
+  progressPercent: number;
+  history: {
+    fromKey: string;
+    toKey: string;
+    spend: number;
+    source: string;
+    changedAt: string;
+  }[];
+};
+
 type RewardPolicy = {
   active: boolean;
   pointsPerVnd: number;
@@ -79,6 +109,7 @@ type RewardPolicy = {
   voucherPercent: number;
   voucherMaxDiscount: number;
   voucherValidityDays: number;
+  tiers: LoyaltyTier[];
 };
 type WaitlistItem = {
   id: string;
@@ -98,7 +129,38 @@ const defaultRewardPolicy: RewardPolicy = {
   redemptionPoints: 100,
   voucherPercent: 5,
   voucherMaxDiscount: 500000,
-  voucherValidityDays: 30
+  voucherValidityDays: 30,
+  tiers: [
+    { key: "member", name: "Member", minSpend: 0, multiplier: 1, benefits: [] },
+    {
+      key: "silver",
+      name: "Silver",
+      minSpend: 10000000,
+      multiplier: 1.2,
+      benefits: []
+    },
+    {
+      key: "gold",
+      name: "Gold",
+      minSpend: 30000000,
+      multiplier: 1.5,
+      benefits: []
+    },
+    {
+      key: "platinum",
+      name: "Platinum",
+      minSpend: 70000000,
+      multiplier: 2,
+      benefits: []
+    },
+    {
+      key: "diamond",
+      name: "Diamond",
+      minSpend: 150000000,
+      multiplier: 2.5,
+      benefits: []
+    }
+  ]
 };
 
 type Account = {
@@ -111,6 +173,7 @@ type Account = {
   campaignCouponHistory: CampaignCouponEvent[];
   rewardHistory: RewardActivity[];
   waitlists: WaitlistItem[];
+  loyaltyTier?: LoyaltyTierSnapshot;
   rewardPolicy?: RewardPolicy;
 };
 
@@ -195,6 +258,16 @@ const sectionTitle = (section: AccountSection) =>
 
 const accountInitial = (name: string) =>
   name.trim().charAt(0).toLocaleUpperCase("vi-VN") || "K";
+
+const tierChangeSourceText = (source: string) => {
+  const labels: Record<string, string> = {
+    order_completed: "Đơn tour hoàn tất",
+    order_cancelled: "Đơn tour bị hủy",
+    refund_completed: "Khoản hoàn tiền hoàn tất",
+    customer_profile: "Cập nhật hồ sơ khách hàng"
+  };
+  return labels[source] || "Hệ thống xét lại hạng";
+};
 
 function AccountOverview({ account }: { account: Account }) {
   const availableVouchers = account.vouchers.filter(
@@ -818,6 +891,95 @@ export default function CustomerAccount({
 
             {section === "rewards" && (
               <div className="customer-account-rewards">
+                {account.loyaltyTier && (
+                  <section className="customer-account-tier-card">
+                    <div className="customer-account-tier-heading">
+                      <div>
+                        <span>HẠNG KHÁCH HÀNG THÂN THIẾT</span>
+                        <h3>{account.loyaltyTier.current.name}</h3>
+                        <p>
+                          Chi tiêu hợp lệ: {money(account.loyaltyTier.spend)}
+                        </p>
+                      </div>
+                      <strong>
+                        Hệ số tích điểm x
+                        {account.loyaltyTier.current.multiplier}
+                      </strong>
+                    </div>
+                    {account.loyaltyTier.next ? (
+                      <>
+                        <div
+                          className="customer-account-tier-progress"
+                          role="progressbar"
+                          aria-label="Tiến độ lên hạng"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={account.loyaltyTier.progressPercent}
+                        >
+                          <span
+                            style={{
+                              width: `${account.loyaltyTier.progressPercent}%`
+                            }}
+                          />
+                        </div>
+                        <p className="customer-account-tier-next">
+                          Còn {money(account.loyaltyTier.remaining)} để lên hạng{" "}
+                          {account.loyaltyTier.next.name}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="customer-account-tier-next">
+                        Bạn đang ở hạng cao nhất.
+                      </p>
+                    )}
+                    <div className="customer-account-tier-benefits">
+                      <strong>Quyền lợi hạng hiện tại</strong>
+                      {!account.loyaltyTier.current.benefits.length ? (
+                        <p>Chưa có quyền lợi bổ sung được cấu hình.</p>
+                      ) : (
+                        account.loyaltyTier.current.benefits.map((benefit) => (
+                          <div
+                            className="customer-account-tier-benefit"
+                            key={benefit.key}
+                          >
+                            <span>{benefit.label}</span>
+                            <small>
+                              {benefit.active
+                                ? "Đã công bố"
+                                : benefit.financial
+                                  ? "Chưa kích hoạt"
+                                  : "Chưa công bố"}
+                            </small>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {!!account.loyaltyTier.history.length && (
+                      <div className="customer-account-tier-history">
+                        <strong>Lịch sử thay đổi hạng</strong>
+                        {account.loyaltyTier.history.map((change, index) => {
+                          const fromName =
+                            rewardPolicy.tiers.find(
+                              (tier) => tier.key === change.fromKey
+                            )?.name || change.fromKey;
+                          const toName =
+                            rewardPolicy.tiers.find(
+                              (tier) => tier.key === change.toKey
+                            )?.name || change.toKey;
+                          return (
+                            <p key={change.changedAt + index}>
+                              {fromName} → {toName} · {money(change.spend)} ·{" "}
+                              {tierChangeSourceText(change.source)} ·{" "}
+                              {new Date(change.changedAt).toLocaleDateString(
+                                "vi-VN"
+                              )}
+                            </p>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                )}
                 <div className="customer-account-stats">
                   <article className="customer-account-stat">
                     <span>Điểm hiện có</span>

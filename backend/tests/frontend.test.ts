@@ -868,6 +868,10 @@ try {
   await phonePage.getByLabel("Mã xác minh").fill(latestOtp);
   await phonePage.getByRole("button", { name: "Xác nhận và tạo tài khoản", exact: true }).click();
   await phonePage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/account/rewards");
+  await phonePage.getByRole("heading", { name: "Member", exact: true }).waitFor();
+  await phonePage.getByRole("progressbar", { name: "Tiến độ lên hạng" }).waitFor();
+  await phonePage.getByText(/lên hạng Silver/).waitFor();
   const complaintCustomer = await CustomerAccount.findOne({ email: "customer-browser@example.com" });
   assert.ok(complaintCustomer);
   const complaintOrder = await Order.create({

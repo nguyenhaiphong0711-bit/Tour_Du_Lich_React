@@ -94,6 +94,7 @@ const schema = new mongoose.Schema({
   paymentPlan: { type: String, enum: ["full", "deposit"], default: "full" },
   paidAmount: { type: Number, min: 0, default: 0 },
   rewardPointsPerVnd: { type: Number, min: 0 },
+  rewardMultiplier: { type: Number, min: 1, max: 10 },
   balanceDueAt: Date,
   paymentMethod: {
     type: String,

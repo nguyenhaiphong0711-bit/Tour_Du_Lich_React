@@ -126,7 +126,8 @@ module.exports.getRewardPolicy = defineHandler(async (req, res) => {
       redemptionPoints: policy.redemptionPoints,
       voucherPercent: policy.voucherPercent,
       voucherMaxDiscount: policy.voucherMaxDiscount,
-      voucherValidityDays: policy.voucherValidityDays
+      voucherValidityDays: policy.voucherValidityDays,
+      tiers: policy.tiers
     }
   });
 });
@@ -142,6 +143,7 @@ module.exports.middleware1 = defineHandler(async (req, res, next) => {
 
 module.exports.getMe = defineHandler(async (req, res) => {
   const customer = res.locals.customer;
+  const loyaltyTier = await loyalty.syncTier(customer.id, undefined, "customer_profile");
   const filter = { customerId: customer.id, deleted: false };
   const [balance, orders, orderCount, vouchers, campaignCoupons, campaignCouponHistory, rewardHistory, rewardPolicy, waitlists] = await Promise.all([
     loyalty.balance(customer),
@@ -162,6 +164,7 @@ module.exports.getMe = defineHandler(async (req, res) => {
     data: {
       profile: profile(customer),
       balance,
+      loyaltyTier,
       orders,
       orderCount,
       vouchers,
@@ -185,7 +188,8 @@ module.exports.getMe = defineHandler(async (req, res) => {
         redemptionPoints: rewardPolicy.redemptionPoints,
         voucherPercent: rewardPolicy.voucherPercent,
         voucherMaxDiscount: rewardPolicy.voucherMaxDiscount,
-        voucherValidityDays: rewardPolicy.voucherValidityDays
+        voucherValidityDays: rewardPolicy.voucherValidityDays,
+        tiers: rewardPolicy.tiers
       }
     }
   });

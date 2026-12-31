@@ -161,3 +161,12 @@
 - Chỉ chi phí chưa xóa, gắn trực tiếp với departure được tính. Chi phí chỉ gắn tour không được tự chia cho các chuyến. Snapshot giữ riêng chi phí dự toán, chi phí thực tế và chênh lệch doanh thu ròng trừ chi phí thực tế.
 - Kế toán xem trước trước khi xác nhận. Mỗi chuyến chỉ có một snapshot xác nhận, lưu số liệu, chi tiết đơn/hoàn tiền, chi phí, người xác nhận, thời điểm và ghi chú. Xuất Excel đọc từ snapshot đã xác nhận, không tính lại bằng dữ liệu mới.
 - Xác nhận và cập nhật phiên bản chi phí chạy trong transaction. Sau khi xác nhận, API không cho tạo/sửa/xóa chi phí gắn chuyến; chi phí chung của tour không bị khóa bởi một quyết toán chuyến.
+
+## Hạng khách hàng thân thiết
+
+- Hạng được xét theo tổng số tiền thực tế đã thu của đơn đã thanh toán đủ và hoàn thành, trừ các khoản hoàn tiền có trạng thái `completed`. Đơn hủy không được tính vào chi tiêu hợp lệ.
+- Ngưỡng mặc định: Member từ 0 đồng, Silver từ 10 triệu, Gold từ 30 triệu, Platinum từ 70 triệu và Diamond từ 150 triệu. Admin tổng có thể cấu hình ngưỡng và hệ số; ngưỡng phải tăng dần và hạng Member bắt đầu từ 0.
+- Hệ số mặc định lần lượt là x1, x1,2, x1,5, x2 và x2,5. Hệ số được chốt trên đơn khi đơn vừa thanh toán đủ và hoàn thành; cập nhật chính sách không tính lại đơn cũ.
+- Điểm vẫn được tính từ số tiền sau hoàn. Mỗi đơn chỉ có một snapshot điểm, nên thao tác hoàn tất hoặc webhook lặp không cộng điểm lần hai. Hoàn tiền hoàn tất làm giảm cả điểm khả dụng và chi tiêu xét hạng theo số tiền tương ứng.
+- Hạng hiện tại, chi tiêu hợp lệ, tiến độ lên hạng và các lần chuyển hạng được lưu trên hồ sơ khách hàng. Việc đồng bộ dùng phiên bản tài khoản để tránh ghi đè khi có nhiều cập nhật đồng thời.
+- Quyền lợi cấu hình theo hạng không tự thay đổi giá đơn. Quyền lợi tài chính mới mặc định tắt; chỉ chính sách được admin kích hoạt mới được công bố cho khách.

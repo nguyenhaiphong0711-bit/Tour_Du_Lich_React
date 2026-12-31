@@ -202,13 +202,38 @@ module.exports.getLoyalty = defineHandler(async (req, res) => {
 });
 
 module.exports.patchLoyalty = defineHandler(async (req, res) => {
+  const tierKeys = ["member", "silver", "gold", "platinum", "diamond"];
+  const benefitSchema = Joi.object({
+    key: Joi.string().trim().pattern(/^[a-zA-Z0-9-]{1,40}$/).required(),
+    label: Joi.string().trim().min(1).max(120).required(),
+    financial: Joi.boolean().required(),
+    active: Joi.boolean().required()
+  });
+  const tierSchema = Joi.object({
+    key: Joi.string().valid(...tierKeys).required(),
+    name: Joi.string().trim().min(1).max(40).required(),
+    minSpend: Joi.number().integer().min(0).max(1000000000000).required(),
+    multiplier: Joi.number().min(1).max(10).required(),
+    benefits: Joi.array().items(benefitSchema).max(10).unique("key").required()
+  });
   const schema = Joi.object({
     active: Joi.boolean().required(),
     pointsPerVnd: Joi.number().integer().min(1000).max(100000000).required(),
     redemptionPoints: Joi.number().integer().min(10).max(100000).required(),
     voucherPercent: Joi.number().integer().min(1).max(50).required(),
     voucherMaxDiscount: Joi.number().integer().min(10000).max(100000000).required(),
-    voucherValidityDays: Joi.number().integer().min(1).max(365).required()
+    voucherValidityDays: Joi.number().integer().min(1).max(365).required(),
+    tiers: Joi.array().items(tierSchema).length(5).unique("key").custom((tiers, helpers) => {
+      const tierList = tiers as Array<{ key: string; minSpend: number }>;
+      const byKey = new Map(tierList.map(tier => [tier.key, tier]));
+      if(tierKeys.some(key => !byKey.has(key))) return helpers.error("any.invalid");
+      const ordered = tierKeys.map(key => byKey.get(key));
+      if(ordered[0].minSpend !== 0) return helpers.error("any.invalid");
+      for(let index = 1; index < ordered.length; index++) {
+        if(ordered[index].minSpend <= ordered[index - 1].minSpend) return helpers.error("any.invalid");
+      }
+      return tiers;
+    }).optional()
   });
   const { error, value } = schema.validate(req.body, { abortEarly: false });
   if(error) return fail(res, "Cấu hình điểm thưởng hoặc voucher không hợp lệ.");
@@ -223,10 +248,12 @@ module.exports.patchLoyalty = defineHandler(async (req, res) => {
         status: "done",
         deleted: false,
         rewardPointsPerVnd: { $exists: false }
-      }, { $set: { rewardPointsPerVnd: rate } }, { session });
+      }, { $set: { rewardPointsPerVnd: rate, rewardMultiplier: 1 } }, { session });
+
+      const policyValue = { ...value, tiers: value.tiers || current.tiers };
 
       const next = {
-        ...value,
+        ...policyValue,
         history: [
           ...(current.history || []),
           { actor: req.account.id, changedAt: new Date(), from: {
@@ -235,8 +262,9 @@ module.exports.patchLoyalty = defineHandler(async (req, res) => {
             redemptionPoints: current.redemptionPoints,
             voucherPercent: current.voucherPercent,
             voucherMaxDiscount: current.voucherMaxDiscount,
-            voucherValidityDays: current.voucherValidityDays
-          }, to: value }
+            voucherValidityDays: current.voucherValidityDays,
+            tiers: current.tiers
+          }, to: policyValue }
         ].slice(-100)
       };
       return LoyaltyPolicy.findOneAndUpdate(

@@ -1854,12 +1854,130 @@ body{margin:0}.original-admin{min-height:100vh;--accent:#4f46e5}.original-client
   color: #087d58;
 }
 
+.customer-account-tier-card {
+  margin-bottom: 18px;
+  padding: 20px;
+  border: 1px solid #e5def8;
+  border-radius: 14px;
+  background: linear-gradient(130deg, #fbf9ff 0%, #fff 70%);
+}
+
+.customer-account-tier-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.customer-account-tier-heading > div > span {
+  color: #7563c5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.customer-account-tier-heading h3 {
+  margin: 5px 0;
+  color: #30205e;
+  font-size: 22px;
+}
+
+.customer-account-tier-heading p,
+.customer-account-tier-next {
+  margin: 0;
+  color: #697386;
+  font-size: 13px;
+}
+
+.customer-account-tier-heading > strong {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border-radius: 999px;
+  color: #493bbd;
+  background: #eeecff;
+  font-size: 12px;
+}
+
+.customer-account-tier-progress {
+  height: 9px;
+  margin: 18px 0 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eceaf3;
+}
+
+.customer-account-tier-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8070e8, #b59af2);
+  transition: width 180ms ease;
+}
+
+.customer-account-tier-benefits,
+.customer-account-tier-history {
+  display: grid;
+  gap: 8px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #eeeaf7;
+}
+
+.customer-account-tier-benefits > strong,
+.customer-account-tier-history > strong {
+  color: #4e5364;
+  font-size: 12px;
+}
+
+.customer-account-tier-benefits > p,
+.customer-account-tier-history > p {
+  margin: 0;
+  color: #71798a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.customer-account-tier-benefit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #515a6c;
+  font-size: 12px;
+}
+
+.customer-account-tier-benefit small {
+  flex: 0 0 auto;
+  color: #7766c3;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 @media (max-width: 640px) {
   .customer-account-reward-policy {
     flex-direction: column;
     gap: 10px;
     margin: 14px 0;
     padding: 15px;
+  }
+
+  .customer-account-tier-card {
+    padding: 15px;
+  }
+
+  .customer-account-tier-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .customer-account-tier-heading > strong {
+    align-self: flex-start;
+  }
+
+  .customer-account-tier-benefit {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 }
 
