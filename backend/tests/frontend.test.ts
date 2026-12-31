@@ -889,8 +889,11 @@ try {
   await phonePage.getByRole("button", { name: "Dịch vụ và hợp đồng NCC" }).click();
   const supplierPanel = phonePage.locator(".supplier-management-panel");
   await supplierPanel.getByRole("heading", { name: "Dịch vụ và hợp đồng nhà cung cấp" }).waitFor();
-  const supplierForm = supplierPanel.locator("form.business-form");
-  await supplierForm.getByLabel("Nhà cung cấp", { exact: true }).selectOption({ label: "Khách sạn cập nhật" });
+  await supplierPanel.getByRole("button", { name: /Bảng giá dịch vụ/ }).click();
+  const supplierForm = supplierPanel
+    .locator("form.business-form")
+    .filter({ hasText: "Mã dịch vụ" });
+  await supplierForm.getByLabel("Nhà cung cấp").selectOption({ label: "Khách sạn cập nhật" });
   await supplierForm.getByLabel("Mã dịch vụ").fill("KS-UI-2027");
   await supplierForm.getByLabel("Tên dịch vụ").fill("Phòng đôi kiểm thử");
   await supplierForm.getByLabel("Loại dịch vụ").selectOption("hotel");
@@ -903,7 +906,9 @@ try {
   await supplierPanel.getByRole("status").filter({ hasText: "Đã lưu thông tin nhà cung cấp" }).waitFor();
   await supplierPanel.getByText("Phòng đôi kiểm thử", { exact: true }).waitFor();
   await supplierPanel.getByRole("button", { name: /Hợp đồng \(/ }).click();
-  const contractForm = supplierPanel.locator("form.business-form");
+  const contractForm = supplierPanel
+    .locator("form.business-form")
+    .filter({ hasText: "Số hợp đồng" });
   await contractForm.getByLabel("Nhà cung cấp", { exact: true }).selectOption({ label: "Khách sạn cập nhật" });
   await contractForm.getByLabel("Số hợp đồng").fill("HD-UI-2027-001");
   await contractForm.getByLabel("Tên hợp đồng").fill("Hợp đồng lưu trú kiểm thử");
