@@ -924,10 +924,17 @@ try {
   await phonePage.setViewportSize({ width: 1440, height: 900 });
   await phonePage.getByRole("button", { name: "Chi phí tour" }).click();
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
-  await phonePage.getByLabel("Khoản chi").fill("Chi phí xe");
+  await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
+  await phonePage.getByLabel("Bảng giá nhà cung cấp").selectOption({
+    label: /Khách sạn cập nhật.*Phòng đôi kiểm thử/
+  });
+  await phonePage.getByLabel(/Số lượng/).fill("2");
+  assert.equal(await phonePage.getByLabel("Dự toán").inputValue(), "2500000");
+  await phonePage.getByLabel("Khoản chi").fill("Dự toán phòng đôi");
   await phonePage.getByLabel("Chi phí thực tế").fill("250000");
   await phonePage.getByRole("button", { name: "Lưu chi phí" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu dữ liệu" }).waitFor();
+  await phonePage.getByText(/2 × 1\.250\.000/).waitFor();
   await phonePage.getByRole("button", { name: "Báo cáo lợi nhuận" }).click();
   await phonePage.getByRole("heading", { name: "Báo cáo kinh doanh" }).waitFor();
   process.env.GMAIL_USER = "test@example.com";
