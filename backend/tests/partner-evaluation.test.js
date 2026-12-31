@@ -165,6 +165,10 @@ test("cập nhật đánh giá dùng version và bảng điểm phản ánh dữ
   const filtered = await request(app).get(adminPath + "?keyword=kh%C3%A1ch%20s%E1%BA%A1n")
     .set("Cookie", businessCookie).expect(200);
   assert.equal(filtered.body.data.total, 1);
+  await Evaluation.updateOne({ _id: id }, { $set: { tourNameSnapshot: "Đảo Cát Bà" } });
+  const tourFiltered = await request(app).get(adminPath + "?keyword=C%C3%A1t%20B%C3%A0")
+    .set("Cookie", businessCookie).expect(200);
+  assert.equal(tourFiltered.body.data.total, 1);
   const dateFiltered = await request(app).get(adminPath + "?from=2026-12-21&to=2026-12-31")
     .set("Cookie", businessCookie).expect(200);
   assert.equal(dateFiltered.body.data.total, 0);
