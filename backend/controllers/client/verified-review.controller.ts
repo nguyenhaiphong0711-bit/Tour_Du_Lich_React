@@ -38,33 +38,98 @@ const syncReviewCareCase = async ({ review, orderId, customerId, session }) => {
   const existingQuery = ReviewCareCase.findOne({ reviewId: review._id });
   if(session) existingQuery.session(session);
   const existing = await existingQuery;
-  if(review.rating > 2 && !existing) {
+  if(review.rating > 3 && !existing) {
     return null;
   }
 
-  const update = {
-    $set: {
-      reviewRating: review.rating,
-      reviewContent: review.content,
-      targetTitle: review.targetTitle,
-      customerName: review.authorName
+  const now = new Date();
+  const priorityForRating = rating => rating === 1 ? "urgent" : rating === 2 ? "high" : "low";
+  const dueAtForRating = rating => rating === 1
+    ? new Date(+now + 24 * 60 * 60 * 1000)
+    : rating === 2 ? new Date(+now + 48 * 60 * 60 * 1000) : null;
+  const snapshot = {
+    reviewRating: review.rating,
+    reviewContent: review.content,
+    targetTitle: review.targetTitle,
+    customerName: review.authorName
+  };
+
+  if(!existing) {
+    const isCare = review.rating <= 2;
+    const insertResult = await ReviewCareCase.updateOne({ reviewId: review._id }, {
+      $set: snapshot,
+      $setOnInsert: {
+        orderId: String(orderId),
+        customerId: String(customerId),
+        triggerRating: review.rating,
+        status: isCare ? "new" : "watch",
+        priority: priorityForRating(review.rating),
+        dueAt: dueAtForRating(review.rating),
+        version: 0,
+        history: [{
+          action: isCare ? "created_from_low_review" : "added_to_watchlist",
+          actor: "system",
+          note: isCare
+            ? "Tự động tạo từ đánh giá xác thực 1–2 sao."
+            : "Đưa đánh giá xác thực 3 sao vào danh sách theo dõi.",
+          at: now
+        }]
+      }
+    }, { upsert: true, session });
+    if(isCare && insertResult.upsertedCount) {
+      const createdQuery = ReviewCareCase.findOne({ reviewId: review._id });
+      if(session) createdQuery.session(session);
+      return createdQuery;
     }
-  } as Record<string, unknown>;
-  if(review.rating <= 2) {
-    update.$setOnInsert = {
-      orderId: String(orderId),
-      customerId: String(customerId),
-      triggerRating: review.rating,
-      status: "new",
-      priority: review.rating === 1 ? "urgent" : "high",
-      dueAt: new Date(Date.now() + (review.rating === 1 ? 24 : 48) * 60 * 60 * 1000),
-      version: 0,
-      history: [{ action: "created_from_low_review", actor: "system", note: "Tự động tạo từ đánh giá xác thực 1–2 sao.", at: new Date() }]
-    };
-    await ReviewCareCase.updateOne({ reviewId: review._id }, update, { upsert: true, session });
-    return;
+    return null;
   }
-  await ReviewCareCase.updateOne({ reviewId: review._id }, update, { session });
+
+  const set: Record<string, unknown> = { ...snapshot };
+  let action = "review_updated";
+  let note = `Khách cập nhật đánh giá lên ${review.rating} sao.`;
+  let notifyManagers = false;
+  const becomesCare = review.rating <= 2 && ["watch", "resolved", "closed"].includes(existing.status);
+  if(becomesCare) {
+    set.status = "new";
+    set.triggerRating = review.rating;
+    set.priority = priorityForRating(review.rating);
+    set.dueAt = dueAtForRating(review.rating);
+    set.resolution = "";
+    action = existing.status === "watch" ? "watch_escalated_to_care" : "care_reopened_from_review";
+    note = `Đánh giá được cập nhật xuống ${review.rating} sao; hồ sơ được đưa lại vào xử lý.`;
+    notifyManagers = true;
+  } else if(existing.status === "watch" && review.rating > 3) {
+    set.status = "closed";
+    set.dueAt = null;
+    set.resolution = "Khách cập nhật đánh giá lên 4–5 sao; kết thúc theo dõi tự động.";
+    action = "watch_closed_after_rating_change";
+    note = "Khách cập nhật đánh giá lên 4–5 sao; kết thúc theo dõi tự động.";
+  } else if(review.rating <= 2 && existing.status === "new") {
+    set.triggerRating = review.rating;
+    const priorityOrder = { low: 1, normal: 2, high: 3, urgent: 4 };
+    const nextPriority = priorityForRating(review.rating);
+    if(priorityOrder[nextPriority] > priorityOrder[existing.priority]) {
+      set.priority = nextPriority;
+    }
+    const nextDueAt = dueAtForRating(review.rating);
+    if(!existing.dueAt || +nextDueAt < +existing.dueAt) {
+      set.dueAt = nextDueAt;
+    }
+  }
+
+  const updatedQuery = ReviewCareCase.findOneAndUpdate({
+    reviewId: review._id,
+    version: existing.version || 0
+  }, {
+    $set: set,
+    $inc: { version: 1 },
+    $push: { history: { action, actor: "system", note, at: now } }
+  }, { new: true, session });
+  const updated = await updatedQuery;
+  if(!updated) {
+    throw new Error("Hồ sơ chăm sóc vừa được cập nhật. Vui lòng thử lại.");
+  }
+  return notifyManagers ? updated : null;
 };
 
 module.exports.getEligibility = defineHandler(async (req, res) => {
@@ -130,6 +195,7 @@ module.exports.create = defineHandler(async (req, res) => {
   const session = await mongoose.startSession();
   try {
     let review;
+    let careNotice;
     await session.withTransaction(async () => {
       const createdReviews = await Review.create([{
         targetType: "tour",
@@ -143,8 +209,11 @@ module.exports.create = defineHandler(async (req, res) => {
         verifiedCustomerId: res.locals.customer.id
       }], { session });
       review = createdReviews[0];
-      await syncReviewCareCase({ review, orderId: order._id, customerId: res.locals.customer.id, session });
+      careNotice = await syncReviewCareCase({ review, orderId: order._id, customerId: res.locals.customer.id, session });
     });
+    if(careNotice) {
+      await require("../../helpers/operations.helper").publishReviewCare(req.app, careNotice);
+    }
     return res.status(201).json({ code: "success", data: { review: publicReview(review) } });
   } catch(error) {
     if((error as { code?: number }).code === 11000) {
@@ -179,6 +248,7 @@ module.exports.change = defineHandler(async (req, res) => {
     return fail(res, "Vui lòng nhập nội dung và số sao từ 1 đến 5.");
   }
   const session = await mongoose.startSession();
+  let careNotice;
   try {
     await session.withTransaction(async () => {
       const updatedReview = await Review.findOneAndUpdate({
@@ -190,7 +260,7 @@ module.exports.change = defineHandler(async (req, res) => {
       if(!updatedReview) {
         throw new Error("Đánh giá đã bị xóa. Vui lòng tải lại trang.");
       }
-      await syncReviewCareCase({
+      careNotice = await syncReviewCareCase({
         review: updatedReview,
         orderId: updatedReview.verifiedOrderId,
         customerId: res.locals.customer.id,
@@ -199,6 +269,9 @@ module.exports.change = defineHandler(async (req, res) => {
     });
   } finally {
     await session.endSession();
+  }
+  if(careNotice) {
+    await require("../../helpers/operations.helper").publishReviewCare(req.app, careNotice);
   }
   return res.json({ code: "success" });
 });

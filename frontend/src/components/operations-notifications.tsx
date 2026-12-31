@@ -4,12 +4,18 @@ import { api } from "@/lib/api-client";
 import Link from "next/link";
 import { io } from "socket.io-client";
 
-type Notice = { kind: "created" | "paid"; id: string; code: string };
+type Notice = {
+  kind: "created" | "paid" | "review_care";
+  id: string;
+  code: string;
+};
 type HistoryItem = {
   id: string;
-  kind: "created" | "paid";
+  kind: "created" | "paid" | "review_care";
   orderId: string;
   orderCode: string;
+  reviewCareId: string;
+  reviewTarget: string;
   readAt: string | null;
   createdAt: string;
 };
@@ -21,8 +27,14 @@ type HistoryResult = {
   pageCount: number;
 };
 
-const titleFor = (kind: Notice["kind"]) =>
-  kind === "paid" ? "Đã thanh toán" : "Đơn mới";
+const titleFor = (kind: Notice["kind"]) => {
+  if (kind === "paid") return "Đã thanh toán";
+  if (kind === "review_care") return "Đánh giá thấp cần chăm sóc";
+  return "Đơn mới";
+};
+
+const hrefFor = (kind: Notice["kind"], id: string) =>
+  kind === "review_care" ? "/admin/review/care" : `/admin/order/edit/${id}`;
 
 export default function OperationsNotifications({
   enabled
@@ -134,7 +146,7 @@ export default function OperationsNotifications({
       >
         {notice && (
           <Link
-            href={`/admin/order/edit/${notice.id}`}
+            href={hrefFor(notice.kind, notice.id)}
             onClick={() => setNotice(null)}
           >
             {titleFor(notice.kind)} · {notice.code}
@@ -190,13 +202,19 @@ export default function OperationsNotifications({
               className="operations-history-item"
             >
               <Link
-                href={`/admin/order/edit/${item.orderId}`}
+                href={hrefFor(
+                  item.kind,
+                  item.kind === "review_care" ? item.reviewCareId : item.orderId
+                )}
                 onClick={() => {
                   if (!item.readAt) void markRead(item.id);
                 }}
               >
                 <strong>
-                  {titleFor(item.kind)} · {item.orderCode}
+                  {titleFor(item.kind)} ·{" "}
+                  {item.kind === "review_care"
+                    ? item.reviewTarget
+                    : item.orderCode}
                 </strong>
                 <time dateTime={item.createdAt}>
                   {new Date(item.createdAt).toLocaleString("vi-VN")}

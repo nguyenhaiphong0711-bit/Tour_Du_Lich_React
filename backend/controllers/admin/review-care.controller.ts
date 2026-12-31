@@ -2,12 +2,15 @@ export {};
 const mongoose = require("mongoose");
 const Joi = require("joi");
 const ReviewCareCase = require("../../models/review-care-case.model");
+const Complaint = require("../../models/complaint.model");
+const Order = require("../../models/order.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const operations = require("../../helpers/operations.helper");
 const { contextDto } = require("../../src/helpers/dto");
 
 const statusNames = {
   new: "Mới tiếp nhận",
+  watch: "Theo dõi",
   in_progress: "Đang chăm sóc",
   resolved: "Đã xử lý",
   closed: "Đã đóng"
@@ -22,6 +25,7 @@ const priorityNames = {
 
 const transitionAllowed = {
   new: ["in_progress", "closed"],
+  watch: ["new", "closed"],
   in_progress: ["resolved", "closed"],
   resolved: ["in_progress", "closed"],
   closed: ["in_progress"]
@@ -54,9 +58,10 @@ module.exports.get = async (req: TourRequest, res: TourResponse) => {
   if(status !== "all") filter.status = status;
 
   const pageSize = 20;
-  const [total, newCount, inProgressCount, resolvedCount, closedCount, accounts] = await Promise.all([
+  const [total, newCount, watchCount, inProgressCount, resolvedCount, closedCount, accounts] = await Promise.all([
     ReviewCareCase.countDocuments(filter),
     ReviewCareCase.countDocuments({ ...baseFilter, status: "new" }),
+    ReviewCareCase.countDocuments({ ...baseFilter, status: "watch" }),
     ReviewCareCase.countDocuments({ ...baseFilter, status: "in_progress" }),
     ReviewCareCase.countDocuments({ ...baseFilter, status: "resolved" }),
     ReviewCareCase.countDocuments({ ...baseFilter, status: "closed" }),
@@ -80,7 +85,7 @@ module.exports.get = async (req: TourRequest, res: TourResponse) => {
     code: "success",
     data: {
       ...contextDto(res.locals),
-      pageTitle: "Chăm sóc đánh giá thấp",
+      pageTitle: "Chăm sóc và theo dõi đánh giá",
       cases: cases.map(item => {
         const assignee = assignedById.get(String(item.assignedTo || ""));
         return {
@@ -100,8 +105,9 @@ module.exports.get = async (req: TourRequest, res: TourResponse) => {
           assignedTo: item.assignedTo || "",
           assigneeName: assignee?.fullName || "Chưa phân công",
           dueAt: item.dueAt,
-          overdue: !["resolved", "closed"].includes(item.status) && new Date(item.dueAt).getTime() < now,
+          overdue: !["resolved", "closed", "watch"].includes(item.status) && !!item.dueAt && new Date(item.dueAt).getTime() < now,
           resolution: item.resolution || "",
+          complaintId: item.complaintId || "",
           version: item.version || 0,
           isDemo: !!item.isDemo,
           createdAt: item.createdAt,
@@ -110,12 +116,14 @@ module.exports.get = async (req: TourRequest, res: TourResponse) => {
             action: event.action,
             actor: event.actor,
             note: event.note || "",
+            contactChannel: event.contactChannel || "",
+            contactOutcome: event.contactOutcome || "",
             at: event.at || null
           }))
         };
       }),
       accounts: accounts.map(item => ({ id: String(item._id), fullName: item.fullName })),
-      counts: { new: newCount, inProgress: inProgressCount, resolved: resolvedCount, closed: closedCount },
+      counts: { new: newCount, watch: watchCount, inProgress: inProgressCount, resolved: resolvedCount, closed: closedCount },
       total,
       page,
       pages,
@@ -129,10 +137,15 @@ module.exports.patchById = async (req: TourRequest, res: TourResponse) => {
     return res.status(404).json({ code: "error", message: "Không tìm thấy hồ sơ chăm sóc." });
   }
   const schema = Joi.object({
-    status: Joi.string().valid("new", "in_progress", "resolved", "closed"),
+    status: Joi.string().valid("new", "watch", "in_progress", "resolved", "closed"),
     priority: Joi.string().valid("low", "normal", "high", "urgent"),
     assignedTo: Joi.string().pattern(/^(|[a-f0-9]{24})$/i),
     note: Joi.string().trim().max(1000).allow(""),
+    contact: Joi.object({
+      channel: Joi.string().valid("phone", "email", "chat", "other").required(),
+      outcome: Joi.string().valid("reached", "no_answer", "callback", "complaint", "other").required(),
+      note: Joi.string().trim().max(1000).allow("").default("")
+    }),
     resolution: Joi.string().trim().max(2000).allow(""),
     version: Joi.number().integer().min(0).required()
   }).min(2);
@@ -166,7 +179,9 @@ module.exports.patchById = async (req: TourRequest, res: TourResponse) => {
   if(value.assignedTo !== undefined) update.assignedTo = value.assignedTo;
   if(value.resolution !== undefined) update.resolution = value.resolution;
   if(value.status === "resolved" && value.resolution === undefined) update.resolution = value.note;
-  const action = value.status && value.status !== current.status
+  const action = value.contact
+    ? "contact_logged"
+    : value.status && value.status !== current.status
     ? "status_changed"
     : value.assignedTo !== undefined && value.assignedTo !== current.assignedTo
       ? "assigned"
@@ -188,7 +203,9 @@ module.exports.patchById = async (req: TourRequest, res: TourResponse) => {
           history: {
             action,
             actor: actorId,
-            note: String(value.note || "").trim(),
+            note: String(value.contact?.note ?? value.note ?? "").trim(),
+            contactChannel: value.contact?.channel || "",
+            contactOutcome: value.contact?.outcome || "",
             at: new Date()
           }
         }
@@ -213,4 +230,110 @@ module.exports.patchById = async (req: TourRequest, res: TourResponse) => {
   }
 
   return res.json({ code: "success", data: { id: updated.id, status: updated.status, version: updated.version } });
+};
+
+module.exports.convertToComplaint = async (req: TourRequest, res: TourResponse) => {
+  if(!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ code: "error", message: "Không tìm thấy hồ sơ chăm sóc." });
+  }
+  const { error, value } = Joi.object({
+    version: Joi.number().integer().min(0).required()
+  }).validate(req.body, { convert: false });
+  if(error) {
+    return res.status(400).json({ code: "error", message: "Phiên bản hồ sơ không hợp lệ." });
+  }
+  const current = await ReviewCareCase.findById(req.params.id);
+  if(!current) {
+    return res.status(404).json({ code: "error", message: "Không tìm thấy hồ sơ chăm sóc." });
+  }
+  if(current.isDemo) {
+    return res.status(409).json({ code: "error", message: "Không thể chuyển dữ liệu mẫu thành khiếu nại thật." });
+  }
+  const existing = await Complaint.findOne({ sourceReviewCareId: String(current.id) }).select("_id").lean();
+  if(existing) {
+    return res.json({ code: "success", data: { complaintId: String(existing._id), reused: true } });
+  }
+
+  const order = await Order.findById(current.orderId).select("code phone").lean();
+  const session = await mongoose.startSession();
+  let complaint;
+  try {
+    await session.withTransaction(async () => {
+      const duplicate = await Complaint.findOne({ sourceReviewCareId: String(current.id) }).session(session);
+      if(duplicate) {
+        complaint = duplicate;
+        return;
+      }
+      const fresh = await ReviewCareCase.findOne({
+        _id: current.id,
+        version: value.version
+      }).session(session);
+      if(!fresh) {
+        const conflict = new Error("Hồ sơ vừa được cập nhật. Vui lòng tải lại.");
+        (conflict as Error & { status?: number }).status = 409;
+        throw conflict;
+      }
+      const created = await Complaint.create([{
+        customerId: fresh.customerId,
+        orderId: fresh.orderId,
+        orderCodeSnapshot: order?.code || "",
+        customerNameSnapshot: fresh.customerName,
+        customerPhoneSnapshot: order?.phone || "",
+        subject: `Hỗ trợ trải nghiệm tour: ${fresh.targetTitle}`.slice(0, 120),
+        content: `Khách phản ánh qua đánh giá tour: ${fresh.reviewContent}`.slice(0, 3000),
+        status: "pending",
+        priority: fresh.priority,
+        assignedTo: fresh.assignedTo || String(req.account.id),
+        dueAt: fresh.dueAt || undefined,
+        sourceReviewCareId: String(fresh.id),
+        history: [{ status: "pending", actor: String(req.account.id), response: "", at: new Date() }],
+        version: 0
+      }], { session });
+      complaint = created[0];
+      const updated = await ReviewCareCase.findOneAndUpdate({
+        _id: fresh.id,
+        version: value.version,
+        complaintId: ""
+      }, {
+        $set: { complaintId: String(complaint.id) },
+        $inc: { version: 1 },
+        $push: {
+          history: {
+            action: "converted_to_complaint",
+            actor: String(req.account.id),
+            note: `Đã chuyển thành khiếu nại ${String(complaint.id)}.`,
+            at: new Date()
+          }
+        }
+      }, { new: true, session });
+      if(!updated) {
+        const conflict = new Error("Hồ sơ vừa được cập nhật. Vui lòng tải lại.");
+        (conflict as Error & { status?: number }).status = 409;
+        throw conflict;
+      }
+      await operations.auditChange({
+        action: "review-care.converted_to_complaint",
+        actor: req.account.id,
+        entityType: "review-care",
+        entityId: updated.id,
+        before: { complaintId: current.complaintId || "", version: current.version },
+        after: { complaintId: updated.complaintId, version: updated.version },
+        session
+      });
+    });
+  } catch(error) {
+    if((error as { code?: number }).code === 11000) {
+      const duplicate = await Complaint.findOne({ sourceReviewCareId: String(current.id) }).select("_id").lean();
+      if(duplicate) {
+        return res.json({ code: "success", data: { complaintId: String(duplicate._id), reused: true } });
+      }
+    }
+    if((error as { status?: number }).status === 409) {
+      return res.status(409).json({ code: "error", message: error.message });
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+  return res.status(201).json({ code: "success", data: { complaintId: String(complaint.id), reused: false } });
 };

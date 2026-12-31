@@ -2,8 +2,15 @@
 import { useState } from "react";
 import { api } from "@/lib/api-client";
 
-type CareStatus = "new" | "in_progress" | "resolved" | "closed";
+type CareStatus = "new" | "watch" | "in_progress" | "resolved" | "closed";
 type CarePriority = "low" | "normal" | "high" | "urgent";
+type ContactChannel = "phone" | "email" | "chat" | "other";
+type ContactOutcome =
+  | "reached"
+  | "no_answer"
+  | "callback"
+  | "complaint"
+  | "other";
 
 type CareAccount = {
   id: string;
@@ -25,12 +32,21 @@ type CareCase = {
   priorityName: string;
   assignedTo: string;
   assigneeName: string;
-  dueAt: string;
+  dueAt: string | null;
   overdue: boolean;
   resolution: string;
+  complaintId: string;
   version: number;
   isDemo: boolean;
   createdAt: string;
+  history: {
+    action: string;
+    actor: string;
+    note: string;
+    contactChannel?: ContactChannel | "";
+    contactOutcome?: ContactOutcome | "";
+    at: string | null;
+  }[];
 };
 
 type CarePage = {
@@ -38,6 +54,7 @@ type CarePage = {
   accounts?: CareAccount[];
   counts?: {
     new: number;
+    watch: number;
     inProgress: number;
     resolved: number;
     closed: number;
@@ -49,6 +66,7 @@ type CarePage = {
 
 const statusOptions: Record<CareStatus, CareStatus[]> = {
   new: ["new", "in_progress", "closed"],
+  watch: ["watch", "new", "closed"],
   in_progress: ["in_progress", "resolved", "closed"],
   resolved: ["resolved", "in_progress", "closed"],
   closed: ["closed", "in_progress"]
@@ -56,6 +74,7 @@ const statusOptions: Record<CareStatus, CareStatus[]> = {
 
 const statusLabels: Record<CareStatus, string> = {
   new: "Mới tiếp nhận",
+  watch: "Theo dõi",
   in_progress: "Đang chăm sóc",
   resolved: "Đã xử lý",
   closed: "Đã đóng"
@@ -68,7 +87,39 @@ const priorityLabels: Record<CarePriority, string> = {
   urgent: "Khẩn cấp"
 };
 
-const dateLabel = (value: string) => {
+const contactChannelLabels: Record<ContactChannel, string> = {
+  phone: "Điện thoại",
+  email: "Email",
+  chat: "Chat",
+  other: "Khác"
+};
+
+const contactOutcomeLabels: Record<ContactOutcome, string> = {
+  reached: "Đã liên hệ được",
+  no_answer: "Chưa liên hệ được",
+  callback: "Hẹn gọi lại",
+  complaint: "Khách đề nghị lập khiếu nại",
+  other: "Kết quả khác"
+};
+
+const historyActionLabels: Record<string, string> = {
+  created_from_low_review: "Tạo hồ sơ từ đánh giá thấp",
+  added_to_watchlist: "Đưa vào danh sách theo dõi",
+  watch_escalated_to_care: "Nâng từ theo dõi lên chăm sóc",
+  care_reopened_from_review: "Mở lại hồ sơ chăm sóc",
+  watch_closed_after_rating_change:
+    "Kết thúc theo dõi sau khi khách sửa đánh giá",
+  contact_logged: "Ghi nhận liên hệ",
+  converted_to_complaint: "Chuyển thành khiếu nại",
+  status_changed: "Cập nhật trạng thái",
+  assigned: "Cập nhật phân công",
+  priority_changed: "Cập nhật mức ưu tiên",
+  note_added: "Ghi chú xử lý",
+  review_updated: "Khách cập nhật đánh giá"
+};
+
+const dateLabel = (value: string | null) => {
+  if (!value) return "Chưa đặt hạn";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Chưa đặt hạn"
@@ -91,8 +142,13 @@ function ReviewCareCard({
   const [priority, setPriority] = useState<CarePriority>(item.priority);
   const [assignedTo, setAssignedTo] = useState(item.assignedTo);
   const [note, setNote] = useState("");
+  const [contactChannel, setContactChannel] = useState<ContactChannel>("phone");
+  const [contactOutcome, setContactOutcome] =
+    useState<ContactOutcome>("reached");
+  const [contactNote, setContactNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const save = async () => {
     setSaving(true);
@@ -113,6 +169,58 @@ function ReviewCareCard({
     } catch (saveError) {
       setError(
         saveError instanceof Error ? saveError.message : "Chưa lưu được hồ sơ."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const recordContact = async () => {
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await api(`/admin/review/care/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          contact: {
+            channel: contactChannel,
+            outcome: contactOutcome,
+            note: contactNote
+          },
+          version: item.version
+        })
+      });
+      setContactNote("");
+      setNotice("Đã ghi nhận lần liên hệ.");
+      onSaved();
+    } catch (contactError) {
+      setError(
+        contactError instanceof Error
+          ? contactError.message
+          : "Chưa ghi nhận được lần liên hệ."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const convertToComplaint = async () => {
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await api(`/admin/review/care/${item.id}/complaint`, {
+        method: "POST",
+        body: JSON.stringify({ version: item.version })
+      });
+      setNotice("Đã chuyển hồ sơ thành khiếu nại.");
+      onSaved();
+    } catch (convertError) {
+      setError(
+        convertError instanceof Error
+          ? convertError.message
+          : "Chưa chuyển được thành khiếu nại."
       );
     } finally {
       setSaving(false);
@@ -154,6 +262,9 @@ function ReviewCareCard({
           {item.overdue ? " · Quá hạn" : ""}
         </span>
         <span>Phụ trách hiện tại: {item.assigneeName}</span>
+        {item.complaintId && (
+          <span>Đã chuyển thành khiếu nại · {item.complaintId.slice(-8)}</span>
+        )}
         {item.isDemo && <span className="review-care-demo">Dữ liệu mẫu</span>}
       </div>
       <div className="review-care-controls">
@@ -219,6 +330,97 @@ function ReviewCareCard({
           />
         </label>
       </div>
+      <div className="review-care-contact">
+        <label>
+          Kênh liên hệ
+          <select
+            value={contactChannel}
+            onChange={(event) =>
+              setContactChannel(event.target.value as ContactChannel)
+            }
+          >
+            {(Object.keys(contactChannelLabels) as ContactChannel[]).map(
+              (option) => (
+                <option
+                  value={option}
+                  key={option}
+                >
+                  {contactChannelLabels[option]}
+                </option>
+              )
+            )}
+          </select>
+        </label>
+        <label>
+          Kết quả liên hệ
+          <select
+            value={contactOutcome}
+            onChange={(event) =>
+              setContactOutcome(event.target.value as ContactOutcome)
+            }
+          >
+            {(Object.keys(contactOutcomeLabels) as ContactOutcome[]).map(
+              (option) => (
+                <option
+                  value={option}
+                  key={option}
+                >
+                  {contactOutcomeLabels[option]}
+                </option>
+              )
+            )}
+          </select>
+        </label>
+        <label>
+          Ghi chú lần liên hệ
+          <input
+            value={contactNote}
+            onChange={(event) => setContactNote(event.target.value)}
+            maxLength={1000}
+            placeholder="Nội dung đã trao đổi hoặc việc cần làm tiếp"
+          />
+        </label>
+        <button
+          className="btn btn-outline"
+          type="button"
+          disabled={saving}
+          onClick={() => void recordContact()}
+        >
+          Ghi nhận liên hệ
+        </button>
+      </div>
+      {!!item.history?.length && (
+        <ol className="review-care-history">
+          {item.history
+            .slice(-5)
+            .reverse()
+            .map((event, index) => (
+              <li key={`${event.at || "event"}-${index}`}>
+                <strong>
+                  {historyActionLabels[event.action] || "Cập nhật hồ sơ"}
+                </strong>
+                {event.contactChannel && event.contactOutcome && (
+                  <span>
+                    {contactChannelLabels[event.contactChannel]} ·{" "}
+                    {contactOutcomeLabels[event.contactOutcome]}
+                  </span>
+                )}
+                {event.note && <p>{event.note}</p>}
+                {event.at && (
+                  <time dateTime={event.at}>{dateLabel(event.at)}</time>
+                )}
+              </li>
+            ))}
+        </ol>
+      )}
+      {notice && (
+        <p
+          className="review-care-notice"
+          role="status"
+        >
+          {notice}
+        </p>
+      )}
       {error && (
         <p
           className="review-care-error"
@@ -229,14 +431,26 @@ function ReviewCareCard({
       )}
       <div className="review-care-actions">
         <span>Cập nhật {dateLabel(item.createdAt)}</span>
-        <button
-          className="btn btn-primary"
-          type="button"
-          disabled={saving}
-          onClick={() => void save()}
-        >
-          {saving ? "Đang lưu…" : "Lưu cập nhật"}
-        </button>
+        <div>
+          {!item.complaintId && (
+            <button
+              className="btn btn-outline"
+              type="button"
+              disabled={saving || item.isDemo}
+              onClick={() => void convertToComplaint()}
+            >
+              Chuyển thành khiếu nại
+            </button>
+          )}
+          <button
+            className="btn btn-primary"
+            type="button"
+            disabled={saving}
+            onClick={() => void save()}
+          >
+            {saving ? "Đang lưu…" : "Lưu cập nhật"}
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -287,6 +501,10 @@ export default function ReviewCareAdmin({ initial }: { initial: CarePage }) {
           <span>Mới tiếp nhận</span>
         </div>
         <div>
+          <strong>{data.counts?.watch || 0}</strong>
+          <span>Theo dõi</span>
+        </div>
+        <div>
           <strong>{data.counts?.inProgress || 0}</strong>
           <span>Đang chăm sóc</span>
         </div>
@@ -327,6 +545,7 @@ export default function ReviewCareAdmin({ initial }: { initial: CarePage }) {
           >
             <option value="all">Tất cả trạng thái</option>
             <option value="new">Mới tiếp nhận</option>
+            <option value="watch">Theo dõi</option>
             <option value="in_progress">Đang chăm sóc</option>
             <option value="resolved">Đã xử lý</option>
             <option value="closed">Đã đóng</option>

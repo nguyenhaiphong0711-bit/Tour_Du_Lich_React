@@ -104,14 +104,24 @@ module.exports.getNotices = defineHandler(async (req, res) => {
   const since = new Date(String(req.query.since || ""));
   if(!Number.isFinite(+since)) return fail(res, "Thời điểm không hợp lệ.");
   const from = new Date(Math.max(+since, Date.now() - 300000));
-  const orders = await Order.find({
-    deleted: false,
-    $or: [{ createdAt: { $gt: from } }, { paidAt: { $gt: from } }]
-  }).select("code createdAt paidAt").sort({ updatedAt: -1 }).limit(30);
+  const [orders, reviewCareNotifications] = await Promise.all([
+    Order.find({
+      deleted: false,
+      $or: [{ createdAt: { $gt: from } }, { paidAt: { $gt: from } }]
+    }).select("code createdAt paidAt").sort({ updatedAt: -1 }).limit(30),
+    AdminNotification.find({
+      recipientAccountId: String(req.account.id),
+      kind: "review_care",
+      createdAt: { $gt: from }
+    }).select("reviewCareId reviewTarget").sort({ createdAt: -1 }).limit(30).lean()
+  ]);
   const notices = [];
   for(const order of orders) {
     if(order.createdAt > from) notices.push({ kind: "created", id: order.id, code: order.code });
     if(order.paidAt && order.paidAt > from) notices.push({ kind: "paid", id: order.id, code: order.code });
+  }
+  for(const item of reviewCareNotifications) {
+    if(item.reviewCareId) notices.push({ kind: "review_care", id: item.reviewCareId, code: item.reviewTarget || "Đánh giá tour" });
   }
   reply(res, { notices });
 });
@@ -183,7 +193,7 @@ module.exports.getNotificationHistory = defineHandler(async (req, res) => {
   if(!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
     !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
     !["all", "unread", "read"].includes(status) ||
-    !["all", "created", "paid"].includes(kind)) {
+    !["all", "created", "paid", "review_care"].includes(kind)) {
     return fail(res, "Bộ lọc lịch sử thông báo không hợp lệ.");
   }
   const filter: Record<string, unknown> = {
@@ -207,6 +217,8 @@ module.exports.getNotificationHistory = defineHandler(async (req, res) => {
       kind: row.kind,
       orderId: row.orderId,
       orderCode: row.orderCode,
+      reviewCareId: row.reviewCareId || "",
+      reviewTarget: row.reviewTarget || "",
       readAt: row.readAt || null,
       createdAt: row.createdAt
     })),

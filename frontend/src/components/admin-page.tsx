@@ -195,7 +195,7 @@ export default function AdminPage({ path }: { path: string }) {
       "Kiểm tra trạng thái gửi thư và xếp lại những thư thất bại còn đủ điều kiện."
     ],
     "review/care": [
-      "Chăm sóc đánh giá thấp",
+      "Chăm sóc và theo dõi đánh giá",
       "Theo dõi đánh giá 1–2 sao, phân công nhân viên và ghi nhận kết quả chăm sóc."
     ],
     "blog/list": [

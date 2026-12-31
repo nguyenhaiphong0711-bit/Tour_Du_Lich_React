@@ -252,3 +252,52 @@ module.exports.publish = (app, kind, order) => {
     if(io) io.to("operations:staff").emit("operations:notification", message);
   })();
 };
+
+module.exports.publishReviewCare = (app, careCase) => {
+  const AdminNotification = require("../models/admin-notification.model");
+  const Account = require("../models/account-admin.model");
+  const Role = require("../models/role.model");
+  const io = app?.get("chatIo");
+  if(!careCase) return Promise.resolve();
+
+  const reviewCareId = String(careCase.id || careCase._id);
+  const eventKey = "review-care:" + reviewCareId + ":" + String(careCase.version || 0);
+  const message = {
+    kind: "review_care",
+    id: reviewCareId,
+    code: String(careCase.targetTitle || "Đánh giá tour")
+  };
+
+  return (async () => {
+    try {
+      const roles = await Role.find({
+        deleted: { $ne: true },
+        permissions: { $in: ["operations-manage", "setting-manage"] }
+      }).select("_id").lean();
+      const roleIds = roles.map(role => String(role._id));
+      const accounts = roleIds.length ? await Account.find({
+        status: "active",
+        deleted: { $ne: true },
+        role: { $in: roleIds }
+      }).select("_id").lean() : [];
+      const operations = accounts.map(account => ({
+        updateOne: {
+          filter: { recipientAccountId: String(account._id), eventKey },
+          update: { $setOnInsert: {
+            recipientAccountId: String(account._id),
+            eventKey,
+            kind: "review_care",
+            orderId: String(careCase.orderId || ""),
+            reviewCareId,
+            reviewTarget: String(careCase.targetTitle || "Đánh giá tour")
+          } },
+          upsert: true
+        }
+      }));
+      if(operations.length) await AdminNotification.bulkWrite(operations, { ordered: false });
+    } catch(error) {
+      console.error("Không lưu được thông báo chăm sóc đánh giá:", error.message);
+    }
+    if(io) io.to("operations:staff").emit("operations:notification", message);
+  })();
+};

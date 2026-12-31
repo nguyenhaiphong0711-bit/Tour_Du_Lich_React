@@ -17,6 +17,8 @@ const Customer = require("../models/customer-account.model");
 const Order = require("../models/order.model");
 const Review = require("../models/review.model");
 const ReviewCareCase = require("../models/review-care-case.model");
+const Complaint = require("../models/complaint.model");
+const AdminNotification = require("../models/admin-notification.model");
 const Mail = require("../models/operations.model").Mail;
 const bcrypt = require("bcryptjs");
 process.env.JWT_SECRET = "api-test-secret-with-at-least-32-characters";
@@ -150,6 +152,14 @@ test("Đặt tour qua API giữ cách tính giá và không bán vượt số ch
 test("Đánh giá xác thực yêu cầu đơn hoàn thành đã thanh toán và chỉ chủ đơn được sửa", async () => {
   const customer = await Customer.create({ email: "verified-review@example.com", fullName: "Khách đã mua" });
   const otherCustomer = await Customer.create({ email: "other-review@example.com", fullName: "Khách khác" });
+  const careRole = await Role.create({ name: "Chăm sóc khách hàng", permissions: ["operations-manage"] });
+  const careAccount = await Account.create({
+    fullName: "Nhân viên chăm sóc",
+    email: "review-care@example.com",
+    password: await bcrypt.hash("Password@123", 10),
+    status: "active",
+    role: careRole.id
+  });
   const customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
   const otherCustomerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(otherCustomer);
   const tour = await Tour.findById(tourId);
@@ -250,6 +260,12 @@ test("Đánh giá xác thực yêu cầu đơn hoàn thành đã thanh toán và
   assert.equal(careCase.triggerRating, 1);
   assert.equal(careCase.status, "new");
   assert.equal(careCase.priority, "urgent");
+  assert.ok(careCase.dueAt.getTime() - Date.now() <= 24 * 60 * 60 * 1000);
+  assert.equal(await AdminNotification.countDocuments({
+    recipientAccountId: careAccount.id,
+    reviewCareId: String(careCase.id),
+    kind: "review_care"
+  }), 1);
   await request(app)
     .post(`/api/v1/customer/reviews/${tour.slug}`)
     .set("Cookie", customerCookie)
@@ -268,41 +284,79 @@ test("Đánh giá xác thực yêu cầu đơn hoàn thành đã thanh toán và
   const refreshedCareCase = await ReviewCareCase.findOne({ reviewId });
   assert.equal(refreshedCareCase.reviewRating, 4);
   assert.equal(refreshedCareCase.triggerRating, 1);
+  assert.equal(await ReviewCareCase.countDocuments({ reviewId }), 1);
 
   await request(app)
     .get("/api/v1/admin/review/care")
     .set("Cookie", cookie)
     .expect(403);
-  const careRole = await Role.create({ name: "Chăm sóc khách hàng", permissions: ["operations-manage"] });
-  const careAccount = await Account.create({
-    fullName: "Nhân viên chăm sóc",
-    email: "review-care@example.com",
-    password: await bcrypt.hash("Password@123", 10),
-    status: "active",
-    role: careRole.id
-  });
+  await request(app)
+    .post(`/api/v1/admin/review/care/${careCase.id}/complaint`)
+    .set("Cookie", cookie)
+    .send({ version: refreshedCareCase.version })
+    .expect(403);
   const careLogin = await request(app).post("/api/v1/admin/account/login")
     .send({ email: careAccount.email, password: "Password@123", rememberPassword: false }).expect(200);
   const careCookie = (careLogin.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
   const careList = await request(app).get("/api/v1/admin/review/care").set("Cookie", careCookie).expect(200);
   const listedCase = careList.body.data.cases.find((item: { reviewId: string }) => item.reviewId === reviewId);
   assert.ok(listedCase);
+  const contact = await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
+    .set("Cookie", careCookie)
+    .send({
+      contact: { channel: "phone", outcome: "callback", note: "Khách hẹn trao đổi lại ngày mai." },
+      version: refreshedCareCase.version
+    })
+    .expect(200);
+  assert.equal(contact.body.data.version, refreshedCareCase.version + 1);
+  const afterContact = await ReviewCareCase.findById(listedCase.id);
+  assert.equal(afterContact.history.at(-1).contactChannel, "phone");
+  assert.equal(afterContact.history.at(-1).contactOutcome, "callback");
+  const notificationHistory = await request(app)
+    .get("/api/v1/admin/operations/notifications?kind=review_care")
+    .set("Cookie", careCookie)
+    .expect(200);
+  assert.equal(notificationHistory.body.data.notifications.length, 1);
+  assert.equal(notificationHistory.body.data.notifications[0].reviewCareId, listedCase.id);
+  assert.equal(notificationHistory.body.data.notifications[0].reviewTarget, tour.name);
+  const notices = await request(app).get("/api/v1/admin/operations/notices")
+    .query({ since: new Date(Date.now() - 60000).toISOString() })
+    .set("Cookie", careCookie)
+    .expect(200);
+  assert.ok(notices.body.data.notices.some((item: { kind: string; id: string }) => item.kind === "review_care" && item.id === listedCase.id));
   await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
     .set("Cookie", careCookie)
-    .send({ status: "in_progress", priority: "high", assignedTo: careAccount.id, note: "Đã nhận hồ sơ.", version: 0 })
+    .send({ status: "in_progress", priority: "high", assignedTo: careAccount.id, note: "Đã nhận hồ sơ.", version: contact.body.data.version })
     .expect(200);
   await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
     .set("Cookie", careCookie)
-    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "Đã gọi khách.", resolution: "Đã xử lý.", version: 0 })
+    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "Đã gọi khách.", resolution: "Đã xử lý.", version: contact.body.data.version })
     .expect(409);
   await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
     .set("Cookie", careCookie)
-    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "", version: 1 })
+    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "", version: contact.body.data.version + 1 })
     .expect(400);
-  await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
+  const resolved = await request(app).patch(`/api/v1/admin/review/care/${listedCase.id}`)
     .set("Cookie", careCookie)
-    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "Đã gọi và hẹn hỗ trợ.", resolution: "Đã gọi khách, thống nhất phương án xử lý.", version: 1 })
+    .send({ status: "resolved", priority: "high", assignedTo: careAccount.id, note: "Đã gọi và hẹn hỗ trợ.", resolution: "Đã gọi khách, thống nhất phương án xử lý.", version: contact.body.data.version + 1 })
     .expect(200);
+  const conversions = await Promise.all([
+    request(app).post(`/api/v1/admin/review/care/${listedCase.id}/complaint`)
+      .set("Cookie", careCookie)
+      .send({ version: resolved.body.data.version }),
+    request(app).post(`/api/v1/admin/review/care/${listedCase.id}/complaint`)
+      .set("Cookie", careCookie)
+      .send({ version: resolved.body.data.version })
+  ]);
+  assert.deepEqual(conversions.map(item => item.status).sort(), [200, 201]);
+  assert.equal(conversions[0].body.data.complaintId, conversions[1].body.data.complaintId);
+  const conversion = conversions.find(item => item.status === 201);
+  assert.ok(conversion);
+  const convertedComplaint = await Complaint.findOne({ sourceReviewCareId: listedCase.id });
+  assert.ok(convertedComplaint);
+  assert.match(convertedComplaint.content, /^Khách phản ánh qua đánh giá tour:/);
+  assert.equal(await Complaint.countDocuments({ sourceReviewCareId: listedCase.id }), 1);
+  assert.equal((await ReviewCareCase.findById(listedCase.id)).complaintId, conversion.body.data.complaintId);
 
   const publicList = await request(app).get(`/api/v1/reviews/tour/${tour.slug}`).expect(200);
   const verifiedReview = publicList.body.data.reviews.find((review: { id: string }) => review.id === reviewId);
@@ -320,6 +374,85 @@ test("Đánh giá xác thực yêu cầu đơn hoàn thành đã thanh toán và
     .expect(200);
   assert.equal(await Review.exists({ _id: reviewId }), null);
   assert.equal(await ReviewCareCase.findOne({ reviewId }).then((item: { status: string }) => item.status), "resolved");
+});
+
+test("Đánh giá ba sao được theo dõi và sửa thấp hơn nâng cùng hồ sơ lên chăm sóc", async () => {
+  const customer = await Customer.create({ email: "review-watch@example.com", fullName: "Khách theo dõi" });
+  const customerCookie = "customer_token=" + require("../helpers/customer-auth.helper").sign(customer);
+  const tour = await Tour.findById(tourId);
+  assert.ok(tour);
+  const watchedOrder = await Order.create({
+    code: "REVIEW-WATCH-1",
+    fullName: customer.fullName,
+    phone: "0904444444",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const improvedOrder = await Order.create({
+    code: "REVIEW-WATCH-2",
+    fullName: customer.fullName,
+    phone: "0904444444",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+  const positiveOrder = await Order.create({
+    code: "REVIEW-WATCH-3",
+    fullName: customer.fullName,
+    phone: "0904444444",
+    customerId: customer.id,
+    status: "done",
+    paymentStatus: "paid",
+    items: [{ tourId, locationFrom: cityId, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }]
+  });
+
+  const watched = await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: watchedOrder.id, content: "Trải nghiệm ở mức ổn.", rating: 3 })
+    .expect(201);
+  const watchCase = await ReviewCareCase.findOne({ reviewId: watched.body.data.review.id });
+  assert.ok(watchCase);
+  assert.equal(watchCase.status, "watch");
+  assert.equal(watchCase.priority, "low");
+  assert.equal(watchCase.dueAt, null);
+
+  await request(app)
+    .patch(`/api/v1/customer/reviews/${watched.body.data.review.id}`)
+    .set("Cookie", customerCookie)
+    .send({ content: "Khách sạn chưa đúng cam kết.", rating: 2 })
+    .expect(200);
+  const escalated = await ReviewCareCase.findOne({ reviewId: watched.body.data.review.id });
+  assert.equal(await ReviewCareCase.countDocuments({ reviewId: watched.body.data.review.id }), 1);
+  assert.equal(escalated.status, "new");
+  assert.equal(escalated.triggerRating, 2);
+  assert.equal(escalated.priority, "high");
+  assert.ok(escalated.dueAt instanceof Date);
+  assert.equal(escalated.history.at(-1).action, "watch_escalated_to_care");
+
+  const improved = await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: improvedOrder.id, content: "Ba sao, cần theo dõi.", rating: 3 })
+    .expect(201);
+  await request(app)
+    .patch(`/api/v1/customer/reviews/${improved.body.data.review.id}`)
+    .set("Cookie", customerCookie)
+    .send({ content: "Khách đã hài lòng sau hỗ trợ.", rating: 4 })
+    .expect(200);
+  const closedWatch = await ReviewCareCase.findOne({ reviewId: improved.body.data.review.id });
+  assert.equal(closedWatch.status, "closed");
+  assert.equal(closedWatch.dueAt, null);
+
+  const positive = await request(app)
+    .post(`/api/v1/customer/reviews/${tour.slug}`)
+    .set("Cookie", customerCookie)
+    .send({ orderId: positiveOrder.id, content: "Chuyến đi rất tốt.", rating: 5 })
+    .expect(201);
+  assert.equal(await ReviewCareCase.exists({ reviewId: positive.body.data.review.id }), null);
 });
 
 test("Chỉ một yêu cầu đồng thời tạo review cho cùng một đơn", async () => {

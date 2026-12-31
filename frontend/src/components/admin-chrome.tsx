@@ -68,7 +68,12 @@ const groups = [
       ["blog/list", "Tin tức mới", "setting-manage", "layers"],
       ["review/list", "Đánh giá và bình luận", "setting-manage", "mail"],
       ["review/invitations", "Thư mời đánh giá", "setting-manage", "mail"],
-      ["review/care", "Chăm sóc đánh giá thấp", "operations-manage", "users"],
+      [
+        "review/care",
+        "Chăm sóc và theo dõi đánh giá",
+        "operations-manage",
+        "users"
+      ],
       ["banner/list", "Quản lý banner", "setting-manage", "layers"],
       ["coupon/list", "Mã giảm giá", "coupon-manage", "ticket"],
       ["contact/list", "Thông tin liên hệ", "contact-view", "mail"]

@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
   customerId: { type: String, required: true, index: true },
   orderId: { type: String, required: true, index: true },
+  sourceReviewCareId: { type: String, default: undefined },
   orderCodeSnapshot: { type: String, default: "", maxlength: 40 },
   customerNameSnapshot: { type: String, default: "", maxlength: 100 },
   customerPhoneSnapshot: { type: String, default: "", maxlength: 30 },
@@ -39,4 +40,5 @@ const schema = new mongoose.Schema({
 
 schema.index({ customerId: 1, createdAt: -1 });
 schema.index({ status: 1, priority: 1, dueAt: 1 });
+schema.index({ sourceReviewCareId: 1 }, { unique: true, sparse: true });
 module.exports = mongoose.model("Complaint", schema);

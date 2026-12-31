@@ -10,4 +10,5 @@ router.get("/invitations", checkPermission("setting-manage"), controller.listInv
 router.post("/invitations/:id/retry", checkPermission("setting-manage"), controller.retryInvitation);
 router.get("/care", checkAnyPermission("operations-manage", "setting-manage"), careController.get);
 router.patch("/care/:id", checkAnyPermission("operations-manage", "setting-manage"), careController.patchById);
+router.post("/care/:id/complaint", checkAnyPermission("operations-manage", "setting-manage"), careController.convertToComplaint);
 module.exports = router;

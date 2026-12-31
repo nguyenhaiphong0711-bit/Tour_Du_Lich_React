@@ -104,6 +104,7 @@
 - Trạng thái đi theo luồng: chờ tiếp nhận → đang xử lý → đã giải quyết hoặc đã từ chối; chờ tiếp nhận cũng có thể từ chối. Trạng thái kết thúc cần có phản hồi.
 - Cập nhật admin kiểm tra version nguyên tử; yêu cầu cũ không được ghi đè thay đổi mới. Lịch sử nội bộ ghi actor ID; API khách chỉ trả nội dung lịch sử cần thiết, không trả mã nhân viên.
 - Khi CRM cập nhật, khách nhận thông báo trong tài khoản.
+- Nhân viên có quyền vận hành/cài đặt có thể chuyển một hồ sơ chăm sóc đánh giá thành khiếu nại. Mỗi hồ sơ chăm sóc chỉ liên kết tối đa một khiếu nại; gửi lại thao tác trả về khiếu nại đã liên kết.
 
 ## Lịch sử khách trong CRM theo số điện thoại
 
