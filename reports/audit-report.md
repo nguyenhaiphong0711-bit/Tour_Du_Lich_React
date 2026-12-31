@@ -12,7 +12,8 @@
 | Danh sách chờ chỗ tour | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; FIFO, giữ chỗ 24 giờ, giải phóng và chuyển lượt; Playwright CI PASS |
 | Hiệu quả hướng dẫn viên | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; điểm riêng, KPI theo chuyến/phân công và review sau chuyến |
 | Dashboard quản trị tổng hợp | Đã merge và xác minh production | PR #31, merge commit `e1183c7`; KPI, việc cần xử lý, lịch sắp tới, Excel và giới hạn quyền tài chính |
-| Kiểm thử tích hợp toàn hệ thống | PASS — backend 153/153, API 25/25, CI 4/4 | GitHub Actions run `52919861817` có Playwright desktop/mobile; live production checks HTTP 200 |
+| Dự toán giá vốn theo bảng giá nhà cung cấp | Đã merge và xác minh production | PR #33, merge commit `490ee34`; CI run `52940190314` 4/4 PASS, Playwright PASS; alias `tourdulichreact-zeta.vercel.app` production HTTP 200 |
+| Kiểm thử tích hợp toàn hệ thống | PASS — backend 156/156, API 25/25, CI 4/4 | GitHub Actions run `52940190314` có Playwright desktop/mobile trên Node 22/24/26; trang quản trị và trang chủ production HTTP 200 |
 
 Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái phía trên là mốc cập nhật mới nhất.
 
