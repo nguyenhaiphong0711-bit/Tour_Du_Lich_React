@@ -37,6 +37,6 @@ Nhóm quyền Kế toán hiện chỉ có `finance-reconcile` và bị từ ch�
 - Toàn bộ backend test suite: 161/161 PASS.
 - API suite: 25/25 PASS.
 - Typecheck backend/frontend, Prettier cho TSX đã đổi và production build: PASS.
-- Playwright không khởi chạy được vì môi trường thiếu Chromium; lần cài thử bị CDN Playwright trả HTTP 403. Cần CI xác nhận các ca desktop/mobile.
+- Playwright không khởi chạy được tại workspace vì thiếu Chromium; CDN tải browser trả HTTP 403. GitHub Actions run `52966508488` đã PASS 4/4 job và xác nhận luồng desktop/mobile.
 
 Không dùng dữ liệu production để seed hoặc giả lập. Chưa thực hiện chuyển tiền; thao tác duyệt chỉ ghi sổ nội bộ.
