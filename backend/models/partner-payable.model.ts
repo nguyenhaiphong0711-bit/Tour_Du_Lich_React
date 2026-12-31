@@ -17,6 +17,17 @@ const schema = new mongoose.Schema({
     actor: String,
     at: Date
   }],
+  paymentRequests: [{
+    reference: { type: String, required: true, trim: true },
+    amount: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
+    note: { type: String, required: true, trim: true, maxlength: 1000 },
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    requestedBy: { type: String, required: true },
+    requestedAt: { type: Date, default: Date.now },
+    decidedBy: String,
+    decidedAt: Date,
+    decisionNote: { type: String, default: "", maxlength: 1000 }
+  }],
   createdBy: { type: String, required: true },
   isDemo: { type: Boolean, default: false }
 }, { timestamps: true });
