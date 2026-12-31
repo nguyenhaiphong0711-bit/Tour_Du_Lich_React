@@ -10,6 +10,7 @@ const schema = new mongoose.Schema({
   serviceDate: { type: Date, required: true },
   status: { type: String, enum: ["pending", "confirmed", "accepted", "in_progress", "completed", "declined", "cancelled"], default: "pending" },
   notes: { type: String, default: "" },
+  isDemo: { type: Boolean, default: false, index: true },
   deleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
