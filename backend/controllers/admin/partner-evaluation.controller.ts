@@ -101,6 +101,7 @@ module.exports.get = defineHandler(async (req, res) => {
     match.$or = [
       { partnerNameSnapshot: expression },
       { serviceSnapshot: expression },
+      { tourNameSnapshot: expression },
       { tourId: expression }
     ];
   }
