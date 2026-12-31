@@ -29,13 +29,22 @@ Phạm vi cụm này: đánh giá một lần trên mỗi phân công dịch v�
 | Kiểm tra | Kết quả |
 |---|---|
 | PE01–PE09 | PASS — 6 test API/fixture, gồm quyền, trạng thái hoàn tất, loại đối tác, xác thực điểm, chống trùng đồng thời, version sửa và ẩn demo trên production |
-| Backend full suite | PASS — 166/166 |
+| Backend full suite | PASS — 167/167 |
 | API suite | PASS — 25/25 |
 | Typecheck backend và frontend | PASS |
 | Production build | PASS |
 | Định dạng TSX | PASS |
 | Playwright tại workspace | BLOCKED — thiếu Chromium headless shell trong cache của môi trường |
-| Desktop/mobile Playwright trên CI | Chờ workflow pull request |
-| Production | Chưa triển khai; sẽ xác minh sau merge |
+| Desktop/mobile Playwright trên CI | PASS — GitHub Actions PR run `52974706143`, 4/4 job; Playwright desktop/mobile PASS |
+| Production | PASS — commit `fd866cce0096b6b218668212dcf161ee776b98e7`, deployment READY và alias `tourdulichreact-zeta.vercel.app`; `/health` HTTP 200, API đánh giá HTTP 401 khi chưa đăng nhập, trang quản trị HTTP 200 |
 
 Không seed hoặc dùng dữ liệu production để kiểm thử. Bộ dữ liệu mẫu gồm bốn nhà cung cấp và tám phân công/đánh giá giả lập.
+
+
+## Xác minh production sau merge
+
+- PR #36 đã merge vào `main`; commit triển khai: `fd866cce0096b6b218668212dcf161ee776b98e7`.
+- Vercel deployment `dpl_2xoFKwuzjm16KSVe2dhW9qGdX6NL` ở trạng thái READY và gắn alias `tourdulichreact-zeta.vercel.app`.
+- `GET /health`: HTTP 200; API đánh giá không có phiên đăng nhập: HTTP 401, xác nhận middleware bảo vệ; `/admin/business/list`: HTTP 200.
+- CI của PR: 4/4 job PASS; backend 167/167, API 25/25, typecheck, build, format và Playwright desktop/mobile đều PASS.
+- Không chạy seed vào production. Seed yêu cầu URI riêng trỏ đến database demo/dev/test.
