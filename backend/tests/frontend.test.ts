@@ -975,9 +975,37 @@ try {
   );
   await phonePage.getByLabel("Khoản chi").fill("Dự toán phòng đôi");
   await phonePage.getByLabel("Chi phí thực tế").fill("250000");
+  const expenseCreateResponse = phonePage.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/admin/business/expenses") &&
+      response.request().method() === "POST" &&
+      response.ok()
+  );
   await phonePage.getByRole("button", { name: "Lưu chi phí" }).click();
+  const createdExpense = await (await expenseCreateResponse).json();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu dữ liệu" }).waitFor();
   await phonePage.getByText(/2 × 1\.250\.000/).waitFor();
+  await phonePage.getByRole("button", { name: "Công nợ đối tác", exact: true }).click();
+  const payableForm = phonePage.locator("form.partner-payable-create");
+  await payableForm.getByLabel("Nguồn công nợ").selectOption(createdExpense.data.id);
+  await payableForm.getByText("Số tiền công nợ do máy chủ lấy từ chi phí thực tế.").waitFor();
+  await payableForm.getByLabel("Mã chứng từ").fill("PAY-UI-EXPENSE-001");
+  await payableForm.getByLabel("Hạn trả").fill("2027-01-30");
+  const payableCreateResponse = phonePage.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/admin/business/payables/from-expense") &&
+      response.request().method() === "POST" &&
+      response.ok()
+  );
+  await payableForm.getByRole("button", { name: "Tạo công nợ từ khoản chi", exact: true }).click();
+  const createdPayable = await (await payableCreateResponse).json();
+  assert.equal(createdPayable.data.amount, 250000);
+  assert.equal(String(createdPayable.data.sourceExpenseId), createdExpense.data.id);
+  await phonePage.getByRole("status").filter({ hasText: "Đã tạo khoản công nợ." }).waitFor();
+  await phonePage.getByText(/Liên kết chi phí: Dự toán phòng đôi/).waitFor();
+  await phonePage.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await phonePage.setViewportSize({ width: 1440, height: 900 });
   await phonePage.getByRole("button", { name: "Báo cáo lợi nhuận" }).click();
   await phonePage.getByRole("heading", { name: "Báo cáo kinh doanh" }).waitFor();
   process.env.GMAIL_USER = "test@example.com";

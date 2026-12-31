@@ -3,6 +3,9 @@ const { buildSupplierDemo } = require("../fixtures/supplier-demo");
 const Partner = require("../models/partner.model");
 const PartnerService = require("../models/partner-service.model");
 const PartnerContract = require("../models/partner-contract.model");
+const Tour = require("../models/tour.model");
+const Expense = require("../models/tour-expense.model");
+const Payable = require("../models/partner-payable.model");
 
 const main = async () => {
   const uri = process.env.SUPPLIER_DEMO_DB_URI || "";
@@ -14,10 +17,13 @@ const main = async () => {
   await mongoose.connect(uri);
   try {
     const demo = buildSupplierDemo();
+    const tours = await Tour.find({ deleted: false }).select("_id").sort({ createdAt: 1 }).limit(4).lean();
     await Promise.all([
       Partner.deleteMany({ isDemo: true }),
       PartnerService.deleteMany({ isDemo: true }),
-      PartnerContract.deleteMany({ isDemo: true })
+      PartnerContract.deleteMany({ isDemo: true }),
+      Expense.deleteMany({ isDemo: true }),
+      Payable.deleteMany({ isDemo: true })
     ]);
     const partners = await Partner.insertMany(demo.partners);
     const services = demo.services.map(({ partnerIndex, ...service }) => ({
@@ -33,7 +39,42 @@ const main = async () => {
       PartnerService.insertMany(services),
       PartnerContract.insertMany(contracts)
     ]);
-    console.log(`Seeded ${partners.length} suppliers, ${services.length} service rates and ${contracts.length} demo contracts.`);
+    let expenseCount = 0;
+    let payableCount = 0;
+    if(tours.length) {
+      const { buildExpensePayableDemo } = require("../fixtures/expense-payable-demo");
+      const expensePayableDemo = buildExpensePayableDemo({
+        partnerIds: partners.map(partner => partner.id),
+        tourIds: tours.map(tour => String(tour._id))
+      });
+      const expenses = await Expense.insertMany(expensePayableDemo.expenses);
+      const payables = expensePayableDemo.payables.map(spec => {
+        const expense = expenses[spec.expenseIndex];
+        return {
+          partnerId: expense.partnerId,
+          tourId: expense.tourId,
+          sourceExpenseId: expense._id,
+          sourceExpenseTitle: expense.title,
+          reference: spec.reference,
+          amount: expense.actual,
+          paid: spec.paid,
+          dueAt: spec.dueAt,
+          payments: spec.payments,
+          createdBy: "supplier-demo-seed",
+          isDemo: true
+        };
+      });
+      const createdPayables = await Payable.insertMany(payables);
+      await Promise.all(createdPayables.map(payable =>
+        Expense.updateOne(
+          { _id: payable.sourceExpenseId },
+          { $set: { payableId: String(payable._id) } }
+        )
+      ));
+      expenseCount = expenses.length;
+      payableCount = createdPayables.length;
+    }
+    console.log(`Seeded ${partners.length} suppliers, ${services.length} service rates, ${contracts.length} contracts, ${expenseCount} expenses and ${payableCount} payables. The seed only accepts an isolated demo/development/test database.`);
   } finally {
     await mongoose.disconnect();
   }

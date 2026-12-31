@@ -125,6 +125,39 @@
   margin: 6px 8px 0 0;
 }
 
+.original-admin .supplier-management-panel .receivables-heading {
+  margin-bottom: 18px;
+}
+
+.original-admin .supplier-management-panel .supplier-filter-form {
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  padding: 14px;
+  border: 1px solid #e7eaf0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.original-admin .supplier-management-panel .supplier-record-list {
+  margin-top: 20px;
+}
+
+.original-admin .supplier-management-panel .supplier-record {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.original-admin .supplier-management-panel .supplier-record small {
+  color: #667085;
+}
+
+.original-admin .supplier-management-panel .supplier-record-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 .original-admin .finance-cashflow-report > .row.between {
   display: flex;
   align-items: flex-start;
@@ -239,6 +272,15 @@
   .original-admin .workflow-panel .business-form,
   .original-admin .workflow-panel .phone-order-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .original-admin .supplier-management-panel .supplier-record {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .original-admin .supplier-management-panel .supplier-record-actions {
+    flex-wrap: wrap;
   }
 
   .original-admin .finance-cashflow-report > .row.between {
@@ -776,6 +818,27 @@
   border: 1px solid #e5e7ef;
   border-radius: 12px;
   background: #fbfbfe;
+}
+.original-admin .partner-payable-source-summary {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid #c8c5f7;
+  border-radius: 10px;
+  background: #f6f5ff;
+  color: #344054;
+}
+.original-admin .partner-payable-source-summary span,
+.original-admin .partner-payable-source-summary small,
+.original-admin .partner-payable-row .partner-payable-main small {
+  color: #596173;
+  font-size: 12px;
+}
+.original-admin .partner-payable-source-linked {
+  margin: 8px 0 0;
+  color: #16804a;
+  font-size: 12px;
+  font-weight: 650;
 }
 .original-admin .partner-payable-list {
   display: grid;
@@ -1339,50 +1402,5 @@
 
   .dashboard-executive-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.original-admin .supplier-management-panel .receivables-heading {
-  margin-bottom: 18px;
-}
-
-.original-admin .supplier-management-panel .supplier-filter-form {
-  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
-  padding: 14px;
-  border: 1px solid #e7eaf0;
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.original-admin .supplier-management-panel .supplier-record-list {
-  margin-top: 20px;
-}
-
-.original-admin .supplier-management-panel .supplier-record {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.original-admin .supplier-management-panel .supplier-record small {
-  color: #667085;
-}
-
-.original-admin .supplier-management-panel .supplier-record-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 8px;
-}
-
-
-@media (max-width: 767px) {
-  .original-admin .supplier-management-panel .supplier-record {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .original-admin .supplier-management-panel .supplier-record-actions {
-    flex-wrap: wrap;
   }
 }
