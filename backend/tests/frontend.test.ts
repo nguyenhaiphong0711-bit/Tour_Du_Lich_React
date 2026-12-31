@@ -857,6 +857,9 @@ try {
   await salesQuoteForm.getByLabel("Tour").selectOption(operationsTour.id);
   const managedDeparture = await require("../models/departure.model").findOne({ tourId: operationsTour.id }).lean();
   assert.ok(managedDeparture, "Tour kiểm thử phải có lịch khởi hành đang quản lý");
+  const managedDepartureDay = new Date(managedDeparture.departureDate)
+    .toISOString()
+    .slice(0, 10);
   await salesQuoteForm.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
   await salesQuoteForm.getByLabel("Điểm khởi hành").selectOption(city.id);
   await salesQuoteForm.getByRole("button", { name: "Tạo báo giá nháp" }).click();
@@ -900,8 +903,8 @@ try {
   await supplierForm.getByLabel("Đơn vị tính").selectOption("room-night");
   await supplierForm.getByLabel("Đơn giá (đ)").fill("1250000");
   await supplierForm.getByLabel("Số lượng tối đa (0 = không giới hạn)").fill("20");
-  await supplierForm.getByLabel("Hiệu lực từ").fill("2027-01-01");
-  await supplierForm.getByLabel("Hiệu lực đến").fill("2027-12-31");
+  await supplierForm.getByLabel("Hiệu lực từ").fill(managedDepartureDay);
+  await supplierForm.getByLabel("Hiệu lực đến").fill(managedDepartureDay);
   await supplierForm.getByRole("button", { name: "Thêm bảng giá" }).click();
   await supplierPanel.getByRole("status").filter({ hasText: "Đã lưu thông tin nhà cung cấp" }).waitFor();
   await supplierPanel.getByText("Phòng đôi kiểm thử", { exact: true }).waitFor();
@@ -922,7 +925,18 @@ try {
   await phonePage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await phonePage.setViewportSize({ width: 1440, height: 900 });
+  const businessListRefresh = phonePage.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/admin/business/list") &&
+      response.ok()
+  );
   await phonePage.getByRole("button", { name: "Chi phí tour" }).click();
+  const refreshedBusinessList = await (await businessListRefresh).json();
+  const refreshedRate = refreshedBusinessList.data.services.find(
+    (item: { name: string }) => item.name === "Phòng đôi kiểm thử"
+  );
+  assert.ok(refreshedRate, "Bảng giá vừa tạo phải có trong danh sách kinh doanh");
+  assert.equal(refreshedRate.status, "active");
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
   await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
   const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp", {
