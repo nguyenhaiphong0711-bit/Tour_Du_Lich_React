@@ -44,7 +44,14 @@ production.
 ## Chi phí và báo cáo
 
 Mỗi khoản chi gắn tour, tùy chọn lịch và đối tác, gồm dự toán, thực chi và
-ngày ghi nhận. Báo cáo chọn từ ngày đến trước ngày kết thúc theo giờ Việt Nam.
+ngày ghi nhận. Có thể lập dự toán từ bảng giá nhà cung cấp đang hoạt động khi
+bảng giá còn hiệu lực đúng ngày khởi hành. Máy chủ lấy đơn giá, nhà cung cấp,
+đơn vị và giới hạn số lượng từ bảng giá; không nhận đơn giá do trình duyệt tự
+gửi. Dự toán bằng số lượng nhân đơn giá. Bản ghi lưu snapshot bảng giá để việc
+sửa hoặc lưu trữ nhà cung cấp không làm thay đổi giá đã chốt. Chi phí thực tế
+được nhập riêng khi có chứng từ; khoản chi thủ công hiện có vẫn được hỗ trợ.
+
+Báo cáo chọn từ ngày đến trước ngày kết thúc theo giờ Việt Nam.
 Doanh thu lấy đơn đã thanh toán, chưa hủy theo ngày thanh toán, dùng ngày tạo
 cho đơn cũ thiếu ngày thanh toán. Giảm giá được phân bổ theo tỷ trọng giá
 trị từng dòng tour. Lợi nhuận quản trị bằng doanh thu trừ thực chi trong kỳ.
