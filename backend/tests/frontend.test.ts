@@ -939,6 +939,11 @@ try {
   assert.equal(refreshedRate.status, "active");
   assert.equal(refreshedRate.validFrom.slice(0, 10), managedDepartureDay);
   assert.equal(refreshedRate.validUntil.slice(0, 10), managedDepartureDay);
+  const refreshedDeparture = refreshedBusinessList.data.departures.find(
+    (item: { id: string }) => item.id === String(managedDeparture._id)
+  );
+  assert.ok(refreshedDeparture, "Lịch khởi hành phải có trong danh sách kinh doanh");
+  assert.equal(refreshedDeparture.departureDate.slice(0, 10), managedDepartureDay);
   const refreshedPartner = refreshedBusinessList.data.partners.find(
     (item: { id: string }) => item.id === refreshedRate.partnerId
   );
@@ -953,8 +958,11 @@ try {
     String(managedDeparture._id)
   );
   console.log(
-    "Bảng giá khả dụng sau khi chọn lịch:",
-    await supplierRateSelect.locator("option").allTextContents()
+    "Select chi phí sau khi chọn lịch:",
+    await supplierRateSelect.evaluate((element: HTMLSelectElement) => ({
+      outerHTML: element.outerHTML,
+      value: element.value
+    }))
   );
   const supplierRateId = await supplierRateSelect
     .locator("option")
