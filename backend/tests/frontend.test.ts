@@ -814,7 +814,7 @@ try {
   await phonePage.getByRole("tab", { name: "Tổng quan", exact: true }).waitFor();
   await phonePage.getByText("Tổng số đơn", { exact: true }).waitFor();
   await phonePage.getByRole("tab", { name: "Ghi chú nội bộ", exact: true }).click();
-  await phonePage.getByText("Gọi tư vấn", { exact: true }).waitFor();
+  await phonePage.locator(".customer-360-notes").getByText("Gọi tư vấn", { exact: true }).waitFor();
   await phonePage.getByRole("tab", { name: "Đơn đặt tour", exact: true }).click();
   await phonePage.getByText("Trang 1 / 2", { exact: true }).waitFor();
   await phonePage.getByRole("link", { name: "HISTORY-001", exact: true }).waitFor();
