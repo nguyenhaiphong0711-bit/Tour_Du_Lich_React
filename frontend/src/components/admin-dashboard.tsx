@@ -4,6 +4,17 @@ import type { PageData, AdminOrder } from "@/types/api";
 import { money } from "./tours";
 import RevenueChart from "./revenue-chart";
 import Icon from "./icon";
+import DashboardExportButton from "./dashboard-export-button";
+
+const dashboardDate = (value?: string | Date | null) =>
+  value
+    ? new Date(value).toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        dateStyle: "medium",
+        timeStyle: "short"
+      })
+    : "Chưa đặt hạn";
+
 export default function AdminDashboard({ data }: { data: PageData }) {
   const overview = (data.overview || {}) as Record<string, number>;
   const canViewOrders = data.permissions?.includes("order-view");
@@ -11,7 +22,7 @@ export default function AdminDashboard({ data }: { data: PageData }) {
     complaints?: { open?: number; overdue?: number; urgent?: number };
     reviewCare?: { open?: number; overdue?: number };
     crm?: { followUpsDue?: number; pipeline?: Record<string, number> };
-    waitlist?: { waiting?: number; contacted?: number };
+    waitlist?: { waiting?: number; offered?: number; contacted?: number };
     guideFeedback?: {
       total?: number;
       averageRating?: number;
@@ -19,6 +30,49 @@ export default function AdminDashboard({ data }: { data: PageData }) {
     };
   };
   const permissions = data.permissions || [];
+  const executive = (data.executiveSummary || {}) as {
+    settledFinance?: {
+      settledDepartures?: number;
+      revenue?: number;
+      actualExpenses?: number;
+      profit?: number;
+    } | null;
+    tourFill?: {
+      soldPassengers?: number;
+      capacity?: number;
+      rate?: number;
+    } | null;
+    topTours?: Array<{
+      tourId: string;
+      name: string;
+      passengers: number;
+      orderCount: number;
+    }>;
+    customers?: {
+      newCustomers30Days?: number;
+      returningCustomers30Days?: number;
+    } | null;
+    salesStaff?: Array<{
+      accountId: string;
+      name: string;
+      quotes: number;
+      converted: number;
+      conversionRate: number;
+      convertedValue: number;
+    }>;
+    upcomingDepartures?: Array<{
+      tourName: string;
+      departureDate: string;
+      remainingSeats: number;
+    }>;
+    actions?: Array<{
+      type: string;
+      title: string;
+      dueAt: string | null;
+      priority: string;
+      href: string;
+    }>;
+  };
   const canOpen = (permission: string) =>
     permissions.includes(permission) || permissions.includes("setting-manage");
   const workflowCards = [
@@ -46,7 +100,7 @@ export default function AdminDashboard({ data }: { data: PageData }) {
     {
       label: "Khách đang chờ chỗ tour",
       value: Number(workflow.waitlist?.waiting || 0).toLocaleString("vi-VN"),
-      detail: `${workflow.waitlist?.contacted || 0} khách đã được liên hệ`,
+      detail: `${workflow.waitlist?.offered || 0} đang giữ chỗ · ${workflow.waitlist?.contacted || 0} đã liên hệ`,
       href: "/admin/business/waitlist",
       permission: "business-manage"
     },
@@ -124,6 +178,158 @@ export default function AdminDashboard({ data }: { data: PageData }) {
           </div>
         ))}
       </div>
+      <section className="panel dashboard-executive-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Điều hành doanh nghiệp</h2>
+            <p className="panel-description">
+              Số liệu lấy từ đơn đã thanh toán, lịch khởi hành và quyết toán đã
+              xác nhận.
+            </p>
+          </div>
+          <DashboardExportButton />
+        </div>
+        <div className="dashboard-executive-metrics">
+          {executive.settledFinance && (
+            <article>
+              <span>Lợi nhuận đã quyết toán</span>
+              <strong>{money(executive.settledFinance.profit || 0)}</strong>
+              <small>
+                {executive.settledFinance.settledDepartures || 0} chuyến đã chốt
+                quyết toán
+              </small>
+            </article>
+          )}
+          {executive.tourFill && (
+            <article>
+              <span>Tỷ lệ lấp đầy lịch đang mở</span>
+              <strong>
+                {Number(executive.tourFill.rate || 0).toLocaleString("vi-VN")} %
+              </strong>
+              <small>
+                {executive.tourFill.soldPassengers || 0} khách đã đặt / sức chứa
+                tính được {executive.tourFill.capacity || 0}
+              </small>
+            </article>
+          )}
+          {executive.customers && (
+            <>
+              <article>
+                <span>Khách mới · 30 ngày</span>
+                <strong>
+                  {Number(
+                    executive.customers.newCustomers30Days || 0
+                  ).toLocaleString("vi-VN")}
+                </strong>
+                <small>Lần thanh toán đầu tiên trong 30 ngày gần nhất</small>
+              </article>
+              <article>
+                <span>Khách quay lại · 30 ngày</span>
+                <strong>
+                  {Number(
+                    executive.customers.returningCustomers30Days || 0
+                  ).toLocaleString("vi-VN")}
+                </strong>
+                <small>Đã mua trước đó và phát sinh đơn trong 30 ngày</small>
+              </article>
+            </>
+          )}
+        </div>
+        <div className="dashboard-executive-columns">
+          {executive.topTours?.length ? (
+            <section className="dashboard-executive-list">
+              <h3>Tour bán chạy</h3>
+              <div className="table-1">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tour</th>
+                      <th>Hành khách</th>
+                      <th>Đơn</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {executive.topTours.map((tour) => (
+                      <tr key={tour.tourId}>
+                        <td className="cell-primary">{tour.name}</td>
+                        <td>{tour.passengers.toLocaleString("vi-VN")}</td>
+                        <td>{tour.orderCount.toLocaleString("vi-VN")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
+          {executive.salesStaff?.length ? (
+            <section className="dashboard-executive-list">
+              <h3>Hiệu quả nhân viên kinh doanh</h3>
+              <div className="table-1">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nhân viên</th>
+                      <th>Báo giá</th>
+                      <th>Chuyển đơn</th>
+                      <th>Tỷ lệ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {executive.salesStaff.map((staff) => (
+                      <tr key={staff.accountId}>
+                        <td className="cell-primary">{staff.name}</td>
+                        <td>{staff.quotes.toLocaleString("vi-VN")}</td>
+                        <td>{staff.converted.toLocaleString("vi-VN")}</td>
+                        <td>
+                          {staff.conversionRate.toLocaleString("vi-VN")} %
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
+          {executive.actions?.length ? (
+            <section className="dashboard-executive-list">
+              <h3>Việc cần xử lý</h3>
+              <div className="dashboard-action-list">
+                {executive.actions.map((item, index) => (
+                  <Link
+                    href={item.href}
+                    key={item.type + ":" + item.title + ":" + index}
+                  >
+                    <span
+                      className={item.priority === "urgent" ? "is-urgent" : ""}
+                    >
+                      {item.title}
+                    </span>
+                    <small>{dashboardDate(item.dueAt)}</small>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {executive.upcomingDepartures?.length ? (
+            <section className="dashboard-executive-list">
+              <h3>Lịch khởi hành sắp tới</h3>
+              <div className="dashboard-action-list">
+                {executive.upcomingDepartures.map((item, index) => (
+                  <div
+                    key={item.tourName + ":" + item.departureDate + ":" + index}
+                  >
+                    <span>{item.tourName}</span>
+                    <small>
+                      {dashboardDate(item.departureDate)} · còn{" "}
+                      {item.remainingSeats} chỗ
+                    </small>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </section>
       {visibleWorkflowCards.length > 0 && (
         <section className="panel dashboard-workflow-panel">
           <div className="panel-heading">

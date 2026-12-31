@@ -7,6 +7,7 @@ const router = require("express")
 const dashboardController = require("../../controllers/admin/dashboard.controller");
 
 router.get('/', checkPermission("dashboard-view"), dashboardController.dashboard)
+router.get('/export', checkPermission("dashboard-view"), dashboardController.exportDashboard)
 
 router.post('/revenue-chart', checkPermission("dashboard-view"), dashboardController
   .revenueChartPost)

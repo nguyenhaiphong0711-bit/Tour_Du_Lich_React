@@ -31,6 +31,7 @@ const editInput = Joi.object({
 const dateKey = value => value
   ? new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })
   : "";
+const activeGuideStatuses = ["confirmed", "accepted", "in_progress", "completed"];
 
 const assignmentMatches = (rows, item) => rows.find(row =>
   String(row.tourId) === String(item.tourId) &&
@@ -73,7 +74,7 @@ const findEligibleContext = async (customerId, orderId, guidePartnerId) => {
   const assignments = await Assignment.find({
     partnerId: String(guide.id),
     tourId: { $in: tourIds },
-    status: "confirmed",
+    status: { $in: activeGuideStatuses },
     deleted: false,
     serviceDate: { $lte: new Date() }
   }).select("tourId departureId serviceDate");
@@ -99,7 +100,7 @@ module.exports.get = defineHandler(async (req, res) => {
   ))];
   const assignments = await Assignment.find({
     tourId: { $in: tourIds },
-    status: "confirmed",
+    status: { $in: activeGuideStatuses },
     deleted: false,
     serviceDate: { $lte: new Date() }
   }).select("tourId departureId partnerId serviceDate");
