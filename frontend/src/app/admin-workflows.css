@@ -921,6 +921,45 @@
   border-bottom: 1px solid #eef0f5;
   color: #596173;
 }
+.original-admin .partner-payable-payment-request {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef0f5;
+  color: #596173;
+}
+.original-admin .partner-payable-payment-request > div {
+  display: grid;
+  gap: 4px;
+}
+.original-admin .partner-payable-payment-request > div span,
+.original-admin .partner-payable-payment-request > div small {
+  color: #667085;
+  font-size: 12px;
+}
+.original-admin .partner-payable-request-status {
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #f1f2f5;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 650;
+}
+.original-admin .partner-payable-request-status.is-pending {
+  background: #fff4e5;
+  color: #93370d;
+}
+.original-admin .partner-payable-request-status.is-approved {
+  background: #eaf8f0;
+  color: #16804a;
+}
+.original-admin .partner-payable-request-status.is-rejected {
+  background: #fff0ee;
+  color: #b42318;
+}
 .original-admin .partner-payable-payment-form {
   position: sticky;
   bottom: 10px;
@@ -931,6 +970,88 @@
   background: #fff;
   box-shadow: 0 8px 28px rgb(16 24 40 / 12%);
 }
+.original-admin .partner-payable-payment-form > small {
+  color: #596173;
+}
+.original-admin .payable-approval-panel .receivables-heading {
+  align-items: end;
+  gap: 18px;
+}
+.original-admin .payable-approval-panel .receivables-heading > label {
+  min-width: 220px;
+}
+.original-admin .payable-approval-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.original-admin .payable-approval-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e7eaf0;
+  border-radius: 12px;
+  background: #fff;
+}
+.original-admin .payable-approval-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.original-admin .payable-approval-heading > div {
+  display: grid;
+  gap: 4px;
+}
+.original-admin .payable-approval-heading small,
+.original-admin .payable-approval-card > small {
+  color: #667085;
+  font-size: 12px;
+}
+.original-admin .payable-approval-reason {
+  margin: 0;
+  color: #344054;
+  white-space: pre-wrap;
+}
+.original-admin .payable-approval-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.original-admin .payable-approval-totals > span {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #667085;
+  font-size: 12px;
+}
+.original-admin .payable-approval-totals strong {
+  color: #344054;
+  font-size: 14px;
+}
+.original-admin .payable-approval-actions {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f5;
+}
+.original-admin .payable-approval-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.original-admin .payable-approval-actions .button-secondary {
+  border-color: #d0d5dd;
+  background: #fff;
+  color: #344054;
+}
+.original-admin .payable-approval-decision {
+  margin: 0;
+  color: #596173;
+  font-size: 13px;
+}
 @media (max-width: 760px) {
   .original-admin .partner-payable-main,
   .original-admin .partner-payable-actions {
@@ -939,6 +1060,22 @@
   }
   .original-admin .partner-payable-payment {
     grid-template-columns: 1fr 1fr;
+  }
+  .original-admin .partner-payable-payment-request {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .original-admin .payable-approval-panel .receivables-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .original-admin .payable-approval-panel .receivables-heading > label {
+    min-width: 0;
+  }
+  .original-admin .payable-approval-totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .original-admin .payable-approval-heading {
+    flex-direction: column;
   }
 }
 
