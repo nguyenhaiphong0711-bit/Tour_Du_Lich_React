@@ -192,12 +192,34 @@ test("production ẩn đánh giá demo và không cho đánh giá phân công de
       status: "completed",
       isDemo: true
     });
+    const demoEvaluation = await Evaluation.create({
+      assignmentId: demoAssignment.id,
+      partnerId: demoPartner.id,
+      partnerNameSnapshot: demoPartner.name,
+      partnerTypeSnapshot: demoPartner.type,
+      tourId: demoAssignment.tourId,
+      tourNameSnapshot: "Tour demo",
+      serviceSnapshot: demoAssignment.service,
+      serviceDateSnapshot: demoAssignment.serviceDate,
+      quality: 5,
+      timeliness: 5,
+      cooperation: 5,
+      value: 5,
+      note: "Đánh giá giả lập để kiểm tra ẩn dữ liệu.",
+      evaluatedBy: "demo-seed",
+      isDemo: true
+    });
     const result = await request(app).post(adminPath).set("Cookie", businessCookie)
       .send(scoreBody(demoAssignment.id)).expect(409);
     assert.match(result.body.message, /demo/i);
+    await request(app).patch(adminPath + "/" + demoEvaluation.id)
+      .set("Cookie", businessCookie)
+      .send({ quality: 4, timeliness: 5, cooperation: 5, value: 5, note: "Đổi điểm giả lập.", version: 0 })
+      .expect(409);
     const list = await request(app).get(adminPath).set("Cookie", businessCookie).expect(200);
     assert.equal(list.body.data.partners.some(item => item.id === demoPartner.id), false);
     assert.equal(list.body.data.availableAssignments.some(item => item.id === demoAssignment.id), false);
+    assert.equal(list.body.data.items.some(item => item.id === demoEvaluation.id), false);
   } finally {
     if(previous === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previous;
