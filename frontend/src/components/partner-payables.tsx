@@ -373,18 +373,6 @@ export default function PartnerPayables({
               </select>
             </label>
             <label>
-              Mã chứng từ
-              <input
-                required
-                minLength={3}
-                maxLength={100}
-                value={form.reference}
-                onChange={(event) =>
-                  setForm({ ...form, reference: event.target.value })
-                }
-              />
-            </label>
-            <label>
               Số tiền phải trả
               <input
                 required
@@ -400,6 +388,18 @@ export default function PartnerPayables({
             </label>
           </>
         )}
+        <label>
+          Mã chứng từ
+          <input
+            required
+            minLength={3}
+            maxLength={100}
+            value={form.reference}
+            onChange={(event) =>
+              setForm({ ...form, reference: event.target.value })
+            }
+          />
+        </label>
         <label>
           Hạn trả
           <input
