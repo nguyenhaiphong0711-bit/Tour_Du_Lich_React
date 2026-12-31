@@ -162,6 +162,7 @@ const Partner = require("../models/partner.model");
 const PartnerService = require("../models/partner-service.model");
 const PartnerContract = require("../models/partner-contract.model");
 const Expense = require("../models/tour-expense.model");
+const Departure = require("../models/departure.model");
 const mail = require("../helpers/mail.helper");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/business/" + path).set("Cookie", cookie);
 let sentCode;
@@ -683,6 +684,78 @@ test("Bảng giá và hợp đồng nhà cung cấp kiểm tra quyền, hạn v�
   await admin("delete", "partner-contracts/" + createdContract.id).expect(200);
   assert.equal(await PartnerService.countDocuments({ deleted: false }), 0);
   assert.equal(await PartnerContract.countDocuments({ deleted: false }), 0);
+});
+test("Dự toán lấy giá nhà cung cấp theo lịch và giữ snapshot khi giá đổi", async () => {
+  const partner = (await admin("post", "partners").send({
+    type: "hotel", name: "Khách sạn giá vốn", status: "active"
+  }).expect(200)).body.data;
+  const service = (await admin("post", "partner-services").send({
+    partnerId: partner.id,
+    code: "KS-GIAVON-2027",
+    name: "Phòng đôi",
+    category: "hotel",
+    unit: "room-night",
+    unitPrice: 1250000,
+    capacity: 20,
+    validFrom: "2027-01-01",
+    validUntil: "2027-05-31",
+    cancellationPolicy: "",
+    notes: "",
+    status: "active"
+  }).expect(200)).body.data;
+  const departure = await Departure.create({
+    tourId: tour.id,
+    departureDate: new Date("2027-04-10T00:00:00.000Z"),
+    priceNewAdult: 1000000,
+    priceNewChildren: 500000,
+    priceNewBaby: 0,
+    stockAdult: 10,
+    stockChildren: 5,
+    stockBaby: 2
+  });
+  const lateDeparture = await Departure.create({
+    tourId: tour.id,
+    departureDate: new Date("2027-06-01T00:00:00.000Z"),
+    priceNewAdult: 1000000,
+    priceNewChildren: 500000,
+    priceNewBaby: 0,
+    stockAdult: 10,
+    stockChildren: 5,
+    stockBaby: 2
+  });
+  const body = {
+    tourId: tour.id,
+    departureId: departure.id,
+    partnerId: partner.id,
+    sourceServiceId: service.id,
+    sourceServiceSnapshot: { code: "FAKE", unitPrice: 1 },
+    quantity: 2,
+    title: "Dự toán phòng đôi",
+    planned: 1,
+    actual: 0,
+    incurredAt: "2027-04-10",
+    notes: ""
+  };
+  const created = (await admin("post", "expenses").send(body).expect(200)).body.data;
+  assert.equal(created.planned, 2500000);
+  assert.equal(created.partnerId, partner.id);
+  assert.equal(created.sourceServiceSnapshot.code, "KS-GIAVON-2027");
+  assert.equal(created.sourceServiceSnapshot.unitPrice, 1250000);
+  await admin("post", "expenses").send({ ...body, departureId: "", quantity: 1 }).expect(400);
+  await admin("post", "expenses").send({ ...body, quantity: 0 }).expect(400);
+  await admin("post", "expenses").send({ ...body, quantity: 21 }).expect(400);
+  await admin("post", "expenses").send({ ...body, departureId: lateDeparture.id }).expect(400);
+
+  await PartnerService.updateOne({ _id: service.id }, { $set: { unitPrice: 1500000, status: "inactive" } });
+  const updated = (await admin("patch", "expenses/" + created.id).send({
+    ...body,
+    quantity: 3,
+    planned: 0,
+    actual: 900000
+  }).expect(200)).body.data;
+  assert.equal(updated.planned, 3750000);
+  assert.equal(updated.actual, 900000);
+  assert.equal(updated.sourceServiceSnapshot.unitPrice, 1250000);
 });
 test("Fixture demo có 12 nhà cung cấp, 24 bảng giá và 8 hợp đồng chỉ trong test", async () => {
   const { buildSupplierDemo } = require("../fixtures/supplier-demo");

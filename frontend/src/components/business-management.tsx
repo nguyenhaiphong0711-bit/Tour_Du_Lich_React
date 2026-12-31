@@ -29,11 +29,39 @@ type Assignment = {
   status: string;
   notes: string;
 };
+type ServiceRate = {
+  id: string;
+  partnerId: string;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  unitPrice: number;
+  capacity: number;
+  validFrom: string;
+  validUntil: string;
+  cancellationPolicy: string;
+  notes: string;
+  status: string;
+};
+type ExpenseServiceSnapshot = {
+  partnerName: string;
+  code: string;
+  name: string;
+  unit: string;
+  unitPrice: number;
+  capacity: number;
+  validFrom: string;
+  validUntil: string;
+};
 type Expense = {
   id: string;
   tourId: string;
   departureId: string;
   partnerId: string;
+  sourceServiceId: string;
+  sourceServiceSnapshot: ExpenseServiceSnapshot | null;
+  quantity: number;
   title: string;
   planned: number;
   actual: number;
@@ -42,21 +70,7 @@ type Expense = {
 };
 type Data = {
   partners: Partner[];
-  services: {
-    id: string;
-    partnerId: string;
-    code: string;
-    name: string;
-    category: string;
-    unit: string;
-    unitPrice: number;
-    capacity: number;
-    validFrom: string;
-    validUntil: string;
-    cancellationPolicy: string;
-    notes: string;
-    status: string;
-  }[];
+  services: ServiceRate[];
   contracts: {
     id: string;
     partnerId: string;
@@ -120,6 +134,9 @@ const emptyExpense = (): Omit<Expense, "id"> => ({
   tourId: "",
   departureId: "",
   partnerId: "",
+  sourceServiceId: "",
+  sourceServiceSnapshot: null,
+  quantity: 0,
   title: "",
   planned: 0,
   actual: 0,
@@ -156,6 +173,9 @@ const expenseFields = (row: Expense): Omit<Expense, "id"> => ({
   tourId: row.tourId,
   departureId: row.departureId,
   partnerId: row.partnerId,
+  sourceServiceId: row.sourceServiceId || "",
+  sourceServiceSnapshot: row.sourceServiceSnapshot || null,
+  quantity: row.quantity || 0,
   title: row.title,
   planned: row.planned,
   actual: row.actual,
@@ -255,10 +275,56 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
     data.tours.find((tour) => tour.id === id)?.name || id;
   const partnerName = (id: string) =>
     data.partners.find((item) => item.id === id)?.name || "Chưa chọn";
+  const selectedRate = data.services.find(
+    (item) => item.id === expense.sourceServiceId
+  );
+  const selectedRateSnapshot =
+    expense.sourceServiceSnapshot ||
+    (selectedRate
+      ? {
+          partnerName: partnerName(selectedRate.partnerId),
+          code: selectedRate.code,
+          name: selectedRate.name,
+          unit: selectedRate.unit,
+          unitPrice: selectedRate.unitPrice,
+          capacity: selectedRate.capacity,
+          validFrom: selectedRate.validFrom,
+          validUntil: selectedRate.validUntil
+        }
+      : null);
+  const selectedDepartureDay =
+    data.departures
+      .find((item) => item.id === expense.departureId)
+      ?.departureDate.slice(0, 10) || "";
+  const availableRates = data.services.filter((item) => {
+    if (item.id === expense.sourceServiceId) {
+      return true;
+    }
+    const partner = data.partners.find((row) => row.id === item.partnerId);
+    return (
+      Boolean(selectedDepartureDay) &&
+      item.status === "active" &&
+      partner?.status === "active" &&
+      item.validFrom.slice(0, 10) <= selectedDepartureDay &&
+      item.validUntil.slice(0, 10) >= selectedDepartureDay
+    );
+  });
   const changeTab = (name: string) => {
     reset();
     setError("");
     setNotice("");
+    if (name === "expenses") {
+      void refresh()
+        .then(() => setTab(name))
+        .catch((loadError) => {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Không thể tải dữ liệu chi phí."
+          );
+        });
+      return;
+    }
     setTab(name);
   };
 
@@ -270,7 +336,8 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         departureId: string;
         partnerId: string;
       }>
-    ) => void
+    ) => void,
+    lockPartner = false
   ) => (
     <>
       <label>
@@ -317,6 +384,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
         Đối tác
         <select
           required={tab === "assignments"}
+          disabled={lockPartner}
           value={value.partnerId}
           onChange={(event) => update({ partnerId: event.target.value })}
         >
@@ -619,13 +687,133 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
       )}
       {tab === "expenses" && (
         <section className="panel workflow-panel">
-          <h2>Chi phí từng tour</h2>
+          <h2>Dự toán và chi phí từng tour</h2>
+          <p>
+            Có thể lập dự toán từ bảng giá đang áp dụng cho lịch khởi hành; đơn
+            giá được chốt trên khoản chi để giữ lịch sử.
+          </p>
           <form
             className="business-form"
             onSubmit={(event) => save(event, "expenses", expense)}
           >
-            {tourFields(expense, (fields) =>
-              setExpense({ ...expense, ...fields })
+            {tourFields(
+              expense,
+              (fields) => {
+                const nextExpense = { ...expense, ...fields };
+                const rate = data.services.find(
+                  (item) => item.id === expense.sourceServiceId
+                );
+                const departureDay = data.departures
+                  .find((item) => item.id === nextExpense.departureId)
+                  ?.departureDate.slice(0, 10);
+                const rateFrom =
+                  expense.sourceServiceSnapshot?.validFrom.slice(0, 10) ||
+                  rate?.validFrom.slice(0, 10) ||
+                  "";
+                const rateUntil =
+                  expense.sourceServiceSnapshot?.validUntil.slice(0, 10) ||
+                  rate?.validUntil.slice(0, 10) ||
+                  "";
+                if (
+                  expense.sourceServiceId &&
+                  (!departureDay ||
+                    departureDay < rateFrom ||
+                    departureDay > rateUntil)
+                ) {
+                  nextExpense.sourceServiceId = "";
+                  nextExpense.sourceServiceSnapshot = null;
+                  nextExpense.quantity = 0;
+                  nextExpense.planned = 0;
+                }
+                setExpense(nextExpense);
+              },
+              Boolean(expense.sourceServiceId)
+            )}
+            <label>
+              Bảng giá nhà cung cấp
+              <select
+                value={expense.sourceServiceId}
+                onChange={(event) => {
+                  const rate = data.services.find(
+                    (item) => item.id === event.target.value
+                  );
+                  if (!rate) {
+                    setExpense({
+                      ...expense,
+                      sourceServiceId: "",
+                      sourceServiceSnapshot: null,
+                      quantity: 0,
+                      planned: 0
+                    });
+                    return;
+                  }
+                  setExpense({
+                    ...expense,
+                    sourceServiceId: rate.id,
+                    partnerId: rate.partnerId,
+                    sourceServiceSnapshot: {
+                      partnerName: partnerName(rate.partnerId),
+                      code: rate.code,
+                      name: rate.name,
+                      unit: rate.unit,
+                      unitPrice: rate.unitPrice,
+                      capacity: rate.capacity,
+                      validFrom: rate.validFrom,
+                      validUntil: rate.validUntil
+                    },
+                    title: rate.name,
+                    quantity: 1,
+                    planned: rate.unitPrice
+                  });
+                }}
+              >
+                <option value="">Lập dự toán thủ công</option>
+                {availableRates.map((rate) => (
+                  <option
+                    key={rate.id}
+                    value={rate.id}
+                    disabled={rate.status !== "active"}
+                  >
+                    {partnerName(rate.partnerId)} · {rate.name} ·{" "}
+                    {money(rate.unitPrice)}/{rate.unit}
+                  </option>
+                ))}
+                {expense.sourceServiceId &&
+                  !selectedRate &&
+                  expense.sourceServiceSnapshot && (
+                    <option
+                      value={expense.sourceServiceId}
+                      disabled
+                    >
+                      {expense.sourceServiceSnapshot.partnerName} ·{" "}
+                      {expense.sourceServiceSnapshot.name} · giá đã chốt
+                    </option>
+                  )}
+              </select>
+            </label>
+            {expense.sourceServiceId && selectedRateSnapshot && (
+              <label>
+                Số lượng ({selectedRateSnapshot.unit})
+                <input
+                  type="number"
+                  min={1}
+                  max={selectedRateSnapshot.capacity || undefined}
+                  step={1}
+                  value={expense.quantity}
+                  onChange={(event) => {
+                    const quantity = Number(event.target.value);
+                    setExpense({
+                      ...expense,
+                      quantity,
+                      planned: quantity * selectedRateSnapshot.unitPrice
+                    });
+                  }}
+                />
+                <small>
+                  Đơn giá đã chốt: {money(selectedRateSnapshot.unitPrice)} /{" "}
+                  {selectedRateSnapshot.unit}
+                </small>
+              </label>
             )}
             <label>
               Khoản chi
@@ -651,6 +839,9 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
                   min={0}
                   step={1}
                   value={expense[key]}
+                  readOnly={
+                    key === "planned" && Boolean(expense.sourceServiceId)
+                  }
                   onChange={(event) =>
                     setExpense({
                       ...expense,
@@ -697,6 +888,19 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
             >
               <strong>{tourName(item.tourId)}</strong> · {item.title} ·{" "}
               {money(item.actual)}
+              <p>
+                Dự toán: {money(item.planned)}
+                {item.sourceServiceSnapshot && (
+                  <>
+                    {" · "}
+                    {item.quantity} ×{" "}
+                    {money(item.sourceServiceSnapshot.unitPrice)} /{" "}
+                    {item.sourceServiceSnapshot.unit}
+                    {" · "}
+                    {item.sourceServiceSnapshot.partnerName}
+                  </>
+                )}
+              </p>
               {actions("expenses", item.id, () =>
                 setExpense(expenseFields(item))
               )}

@@ -857,6 +857,9 @@ try {
   await salesQuoteForm.getByLabel("Tour").selectOption(operationsTour.id);
   const managedDeparture = await require("../models/departure.model").findOne({ tourId: operationsTour.id }).lean();
   assert.ok(managedDeparture, "Tour kiểm thử phải có lịch khởi hành đang quản lý");
+  const managedDepartureDay = new Date(managedDeparture.departureDate)
+    .toISOString()
+    .slice(0, 10);
   await salesQuoteForm.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
   await salesQuoteForm.getByLabel("Điểm khởi hành").selectOption(city.id);
   await salesQuoteForm.getByRole("button", { name: "Tạo báo giá nháp" }).click();
@@ -900,8 +903,8 @@ try {
   await supplierForm.getByLabel("Đơn vị tính").selectOption("room-night");
   await supplierForm.getByLabel("Đơn giá (đ)").fill("1250000");
   await supplierForm.getByLabel("Số lượng tối đa (0 = không giới hạn)").fill("20");
-  await supplierForm.getByLabel("Hiệu lực từ").fill("2027-01-01");
-  await supplierForm.getByLabel("Hiệu lực đến").fill("2027-12-31");
+  await supplierForm.getByLabel("Hiệu lực từ").fill(managedDepartureDay);
+  await supplierForm.getByLabel("Hiệu lực đến").fill(managedDepartureDay);
   await supplierForm.getByRole("button", { name: "Thêm bảng giá" }).click();
   await supplierPanel.getByRole("status").filter({ hasText: "Đã lưu thông tin nhà cung cấp" }).waitFor();
   await supplierPanel.getByText("Phòng đôi kiểm thử", { exact: true }).waitFor();
@@ -922,12 +925,59 @@ try {
   await phonePage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await phonePage.setViewportSize({ width: 1440, height: 900 });
+  const businessListRefresh = phonePage.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/admin/business/list") &&
+      response.ok()
+  );
   await phonePage.getByRole("button", { name: "Chi phí tour" }).click();
+  const refreshedBusinessList = await (await businessListRefresh).json();
+  const refreshedRate = refreshedBusinessList.data.services.find(
+    (item: { name: string }) => item.name === "Phòng đôi kiểm thử"
+  );
+  assert.ok(refreshedRate, "Bảng giá vừa tạo phải có trong danh sách kinh doanh");
+  assert.equal(refreshedRate.status, "active");
+  assert.equal(refreshedRate.validFrom.slice(0, 10), managedDepartureDay);
+  assert.equal(refreshedRate.validUntil.slice(0, 10), managedDepartureDay);
+  const refreshedDeparture = refreshedBusinessList.data.departures.find(
+    (item: { id: string }) => item.id === String(managedDeparture._id)
+  );
+  assert.ok(refreshedDeparture, "Lịch khởi hành phải có trong danh sách kinh doanh");
+  assert.equal(refreshedDeparture.departureDate.slice(0, 10), managedDepartureDay);
+  const refreshedPartner = refreshedBusinessList.data.partners.find(
+    (item: { id: string }) => item.id === refreshedRate.partnerId
+  );
+  assert.equal(refreshedPartner?.status, "active");
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
-  await phonePage.getByLabel("Khoản chi").fill("Chi phí xe");
+  await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
+  const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp");
+  assert.equal(
+    await phonePage.getByLabel("Lịch khởi hành").inputValue(),
+    String(managedDeparture._id)
+  );
+  console.log(
+    "Select chi phí sau khi chọn lịch:",
+    await supplierRateSelect.evaluate((element: HTMLSelectElement) => ({
+      outerHTML: element.outerHTML,
+      value: element.value
+    }))
+  );
+  const supplierRateId = await supplierRateSelect
+    .locator("option")
+    .filter({ hasText: "Phòng đôi kiểm thử" })
+    .getAttribute("value");
+  assert.ok(supplierRateId);
+  await supplierRateSelect.selectOption(supplierRateId);
+  await phonePage.getByLabel(/Số lượng/).fill("2");
+  assert.equal(
+    await phonePage.getByRole("spinbutton", { name: "Dự toán" }).inputValue(),
+    "2500000"
+  );
+  await phonePage.getByLabel("Khoản chi").fill("Dự toán phòng đôi");
   await phonePage.getByLabel("Chi phí thực tế").fill("250000");
   await phonePage.getByRole("button", { name: "Lưu chi phí" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu dữ liệu" }).waitFor();
+  await phonePage.getByText(/2 × 1\.250\.000/).waitFor();
   await phonePage.getByRole("button", { name: "Báo cáo lợi nhuận" }).click();
   await phonePage.getByRole("heading", { name: "Báo cáo kinh doanh" }).waitFor();
   process.env.GMAIL_USER = "test@example.com";
