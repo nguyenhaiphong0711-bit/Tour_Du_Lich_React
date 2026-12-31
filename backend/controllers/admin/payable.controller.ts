@@ -10,6 +10,21 @@ const Expense = require("../../models/tour-expense.model");
 const operations = require("../../helpers/operations.helper");
 const pageSize = 30;
 const filters = ["all", "overdue", "unpaid", "partial", "paid"];
+const pendingPaymentAmount = {
+  $sum: {
+    $map: {
+      input: {
+        $filter: {
+          input: { $ifNull: ["$paymentRequests", []] },
+          as: "paymentRequest",
+          cond: { $eq: ["$$paymentRequest.status", "pending"] }
+        }
+      },
+      as: "paymentRequest",
+      in: { $ifNull: ["$$paymentRequest.amount", 0] }
+    }
+  }
+};
 
 const queryInput = req => {
   const page = Number(req.query.page || 1);
@@ -90,7 +105,7 @@ module.exports.get = defineHandler(async (req, res) => {
       { $sort: { dueAt: 1, createdAt: -1, _id: -1 } },
       { $skip: (input.page - 1) * pageSize },
       { $limit: pageSize },
-      { $project: { partnerId: 1, tourId: 1, sourceExpenseId: 1, sourceExpenseTitle: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1, createdAt: 1 } }
+      { $project: { partnerId: 1, tourId: 1, sourceExpenseId: 1, sourceExpenseTitle: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1, paymentRequests: 1, createdAt: 1 } }
     ])
   ]);
   const items = rows || [];
@@ -250,8 +265,74 @@ module.exports.postFromExpense = defineHandler(async (req, res) => {
   }
 });
 
+module.exports.postByIdPaymentRequests = defineHandler(async (req, res) => {
+  if(!mongoose.isValidObjectId(req.params.id)) return fail(res, "ID công nợ không hợp lệ.");
+  const { error, value } = Joi.object({
+    reference: Joi.string().trim().min(3).max(100).required(),
+    amount: Joi.number().integer().min(1).max(1000000000000).required(),
+    note: Joi.string().trim().min(3).max(1000).required()
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin đề nghị chi không hợp lệ.");
+
+  let result = null;
+  let created = false;
+  try {
+    result = await mongoose.connection.transaction(async session => {
+      const payable = await Payable.findById(req.params.id).session(session);
+      if(!payable) throw Object.assign(new Error("Không tìm thấy khoản công nợ."), { status: 404 });
+
+      const existingRequest = payable.paymentRequests.find(item => item.reference === value.reference);
+      if(existingRequest) {
+        if(existingRequest.amount === value.amount && existingRequest.note === value.note &&
+          String(existingRequest.requestedBy) === String(req.account.id)) {
+          return existingRequest;
+        }
+        throw Object.assign(new Error("Mã chứng từ đã được dùng cho một đề nghị khác."), { status: 409 });
+      }
+      if(payable.payments.some(item => item.reference === value.reference)) {
+        throw Object.assign(new Error("Mã chứng từ đã được ghi nhận trong sổ chi."), { status: 409 });
+      }
+
+      const pendingTotal = payable.paymentRequests
+        .filter(item => item.status === "pending")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const balance = Math.max(0, payable.amount - payable.paid);
+      if(value.amount + pendingTotal > balance) {
+        throw Object.assign(new Error("Tổng đề nghị đang chờ vượt số dư công nợ."), { status: 409 });
+      }
+
+      payable.paymentRequests.push({
+        ...value,
+        status: "pending",
+        requestedBy: String(req.account.id),
+        requestedAt: new Date()
+      });
+      await payable.save({ session });
+      const paymentRequest = payable.paymentRequests[payable.paymentRequests.length - 1];
+      await operations.audit("payable.payment-requested", req.account.id, payable.id, value.reference, session);
+      created = true;
+      return paymentRequest;
+    });
+    return res.status(created ? 201 : 200).json({
+      code: "success",
+      data: {
+        id: String(result._id),
+        reference: result.reference,
+        amount: result.amount,
+        status: result.status,
+        requestedAt: result.requestedAt
+      }
+    });
+  } catch(error) {
+    return fail(res, error.message || "Không tạo được đề nghị chi.", error.status || 409);
+  }
+});
+
 module.exports.postByIdPayments = defineHandler(async (req, res) => {
   if(!mongoose.isValidObjectId(req.params.id)) return fail(res, "ID không hợp lệ.");
+  if(!req.permissions.includes("finance-reconcile") && !req.permissions.includes("setting-manage")) {
+    return fail(res, "Chỉ người có quyền tài chính mới được ghi khoản chi trực tiếp.", 403);
+  }
   const { error, value } = Joi.object({
     reference: Joi.string().trim().min(3).max(100).required(),
     amount: Joi.number().integer().min(1).max(1000000000000).required()
@@ -260,7 +341,13 @@ module.exports.postByIdPayments = defineHandler(async (req, res) => {
   const item = await Payable.findOneAndUpdate({
     _id: req.params.id,
     "payments.reference": { $ne: value.reference },
-    $expr: { $lte: [{ $add: ["$paid", value.amount] }, "$amount"] }
+    "paymentRequests.reference": { $ne: value.reference },
+    $expr: {
+      $lte: [
+        { $add: [{ $add: [{ $ifNull: ["$paid", 0] }, value.amount] }, pendingPaymentAmount] },
+        "$amount"
+      ]
+    }
   }, {
     $inc: { paid: value.amount },
     $push: { payments: { ...value, actor: req.account.id, at: new Date() } }

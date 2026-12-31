@@ -59,6 +59,13 @@ nhà cung cấp, tour, lịch, tên khoản chi, ngày ghi nhận, số thực c
 bản ghi; phần dự toán và ghi chú vẫn có thể cập nhật. Ghi nhận công nợ không
 thực hiện chuyển tiền; các lần chi tiếp tục được ghi trong sổ công nợ.
 
+Nhân viên kinh doanh có thể gửi đề nghị chi kèm mã chứng từ và lý do. Đề nghị
+được giữ trong hàng chờ, không cộng vào số đã chi, và tổng đề nghị đang chờ
+không thể vượt số dư công nợ. Kế toán có quyền `finance-reconcile` hoặc quản
+trị viên có `setting-manage` duyệt/từ chối. Duyệt ghi khoản chi vào sổ một lần;
+từ chối cần lý do và không đổi số dư đã chi. Hàng chờ ở `/admin/payable-approval/list`.
+Luồng này chỉ quản lý đề nghị và sổ đối soát nội bộ, không chuyển tiền.
+
 Báo cáo chọn từ ngày đến trước ngày kết thúc theo giờ Việt Nam.
 Doanh thu lấy đơn đã thanh toán, chưa hủy theo ngày thanh toán, dùng ngày tạo
 cho đơn cũ thiếu ngày thanh toán. Giảm giá được phân bổ theo tỷ trọng giá

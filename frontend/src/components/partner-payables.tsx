@@ -9,6 +9,16 @@ type Payment = {
   actor?: string;
   at?: string | null;
 };
+type PaymentRequest = {
+  id?: string;
+  _id?: string;
+  reference: string;
+  amount: number;
+  note: string;
+  status: "pending" | "approved" | "rejected";
+  requestedAt?: string;
+  decisionNote?: string;
+};
 type Payable = {
   id: string;
   partnerId: string;
@@ -23,6 +33,7 @@ type Payable = {
   balance: number;
   dueAt: string;
   payments: Payment[];
+  paymentRequests?: PaymentRequest[];
 };
 type ExpenseSource = {
   id: string;
@@ -97,6 +108,7 @@ export default function PartnerPayables({
   const [selected, setSelected] = useState<Payable | null>(null);
   const [reference, setReference] = useState("");
   const [amount, setAmount] = useState(0);
+  const [requestNote, setRequestNote] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,12 +169,12 @@ export default function PartnerPayables({
     try {
       const endpoint =
         isPayment && selected
-          ? "/admin/business/payables/" + selected.id + "/payments"
+          ? "/admin/business/payables/" + selected.id + "/payment-requests"
           : form.sourceExpenseId
             ? "/admin/business/payables/from-expense"
             : "/admin/business/payables";
       const body = isPayment
-        ? { reference, amount }
+        ? { reference, amount, note: requestNote }
         : form.sourceExpenseId
           ? {
               expenseId: form.sourceExpenseId,
@@ -184,9 +196,10 @@ export default function PartnerPayables({
         setSelected(null);
         setReference("");
         setAmount(0);
+        setRequestNote("");
       } else setForm(blank());
       setMessage(
-        isPayment ? "Đã ghi nhận khoản chi." : "Đã tạo khoản công nợ."
+        isPayment ? "Đã gửi đề nghị duyệt khoản chi." : "Đã tạo khoản công nợ."
       );
       await load();
       if (!isPayment) await onCreated();
@@ -568,6 +581,48 @@ export default function PartnerPayables({
                       ))
                     )}
                   </details>
+                  <details>
+                    <summary>
+                      Đề nghị chi ({(item.paymentRequests || []).length})
+                    </summary>
+                    {!item.paymentRequests?.length ? (
+                      <p>Chưa có đề nghị chi.</p>
+                    ) : (
+                      item.paymentRequests.map((paymentRequest) => (
+                        <div
+                          className="partner-payable-payment-request"
+                          key={
+                            paymentRequest.id ||
+                            paymentRequest._id ||
+                            paymentRequest.reference
+                          }
+                        >
+                          <div>
+                            <strong>{paymentRequest.reference}</strong>
+                            <span>{paymentRequest.note}</span>
+                            {paymentRequest.decisionNote && (
+                              <small>
+                                Ý kiến kế toán: {paymentRequest.decisionNote}
+                              </small>
+                            )}
+                          </div>
+                          <strong>{money(paymentRequest.amount)}</strong>
+                          <span
+                            className={
+                              "partner-payable-request-status is-" +
+                              paymentRequest.status
+                            }
+                          >
+                            {paymentRequest.status === "approved"
+                              ? "Đã duyệt"
+                              : paymentRequest.status === "rejected"
+                                ? "Bị từ chối"
+                                : "Chờ duyệt"}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </details>
                   {item.balance > 0 && (
                     <button
                       type="button"
@@ -575,9 +630,10 @@ export default function PartnerPayables({
                         setSelected(item);
                         setReference("");
                         setAmount(item.balance);
+                        setRequestNote("");
                       }}
                     >
-                      Ghi khoản chi
+                      Đề nghị chi
                     </button>
                   )}
                 </div>
@@ -592,9 +648,9 @@ export default function PartnerPayables({
           className="business-form partner-payable-payment-form"
           onSubmit={(event) => void save(event, true)}
         >
-          <strong>Ghi khoản chi cho {selected.reference}</strong>
+          <strong>Đề nghị chi cho {selected.reference}</strong>
           <label>
-            Mã chứng từ chi
+            Mã chứng từ thanh toán
             <input
               required
               minLength={3}
@@ -604,7 +660,7 @@ export default function PartnerPayables({
             />
           </label>
           <label>
-            Số tiền chi
+            Số tiền đề nghị chi
             <input
               required
               type="number"
@@ -615,7 +671,21 @@ export default function PartnerPayables({
               onChange={(event) => setAmount(Number(event.target.value))}
             />
           </label>
-          <button disabled={busy}>Xác nhận đã chi</button>
+          <label>
+            Lý do đề nghị chi
+            <textarea
+              required
+              minLength={3}
+              maxLength={1000}
+              value={requestNote}
+              onChange={(event) => setRequestNote(event.target.value)}
+            />
+          </label>
+          <small>
+            Khoản chi chỉ được ghi vào sổ sau khi người có quyền tài chính
+            duyệt.
+          </small>
+          <button disabled={busy}>Gửi đề nghị duyệt</button>
           <button
             type="button"
             disabled={busy}

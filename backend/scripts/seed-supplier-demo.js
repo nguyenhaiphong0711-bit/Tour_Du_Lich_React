@@ -60,6 +60,7 @@ const main = async () => {
           paid: spec.paid,
           dueAt: spec.dueAt,
           payments: spec.payments,
+          paymentRequests: spec.paymentRequests,
           createdBy: "supplier-demo-seed",
           isDemo: true
         };

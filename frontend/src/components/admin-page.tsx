@@ -39,6 +39,7 @@ import ReviewInvitationsAdmin from "./review-invitations-admin";
 import { ArticleAdminList, ArticleForm } from "./article-admin";
 import PaymentReconciliation from "./payment-reconciliation";
 import FinanceCashflowReport from "./finance-cashflow-report";
+import PayableApproval from "./payable-approval";
 
 export default function AdminPage({ path }: { path: string }) {
   const router = useRouter();
@@ -154,6 +155,10 @@ export default function AdminPage({ path }: { path: string }) {
     "finance-report/list": [
       "Dòng tiền tài chính",
       "Tổng hợp thu, hoàn, chi phí, công nợ và chênh lệch quyết toán chuyến."
+    ],
+    "payable-approval/list": [
+      "Duyệt khoản chi nhà cung cấp",
+      "Kiểm tra đề nghị thanh toán trước khi ghi nhận vào sổ công nợ."
     ],
     "schedule/list": [
       "Lịch điều hành theo tháng",
@@ -457,6 +462,15 @@ export default function AdminPage({ path }: { path: string }) {
               />
             )}
             {path === "finance-report/list" && <FinanceCashflowReport />}
+            {path === "payable-approval/list" && (
+              <PayableApproval
+                initial={
+                  data as unknown as React.ComponentProps<
+                    typeof PayableApproval
+                  >["initial"]
+                }
+              />
+            )}
             {path === "operations/list" && (
               <OperationsPanel
                 initial={

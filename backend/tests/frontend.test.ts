@@ -1003,9 +1003,34 @@ try {
   assert.equal(String(createdPayable.data.sourceExpenseId), createdExpense.data.id);
   await phonePage.getByRole("status").filter({ hasText: "Đã tạo khoản công nợ." }).waitFor();
   await phonePage.getByText(/Liên kết chi phí: Dự toán phòng đôi/).waitFor();
+  const payableRow = phonePage
+    .locator(".partner-payable-row")
+    .filter({ hasText: "PAY-UI-EXPENSE-001" });
+  await payableRow.getByRole("button", { name: "Đề nghị chi", exact: true }).click();
+  const paymentRequestForm = phonePage.locator(".partner-payable-payment-form");
+  await paymentRequestForm.getByLabel("Mã chứng từ thanh toán").fill("PAY-UI-REQUEST-001");
+  await paymentRequestForm.getByLabel("Lý do đề nghị chi").fill("Thanh toán theo biên bản nghiệm thu.");
+  const paymentRequestResponse = phonePage.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/admin/business/payables/") &&
+      response.url().includes("/payment-requests") &&
+      response.request().method() === "POST" &&
+      response.ok()
+  );
+  await paymentRequestForm.getByRole("button", { name: "Gửi đề nghị duyệt", exact: true }).click();
+  await paymentRequestResponse;
+  await phonePage.getByRole("status").filter({ hasText: "Đã gửi đề nghị duyệt khoản chi." }).waitFor();
+  await phonePage.goto("http://127.0.0.1:3000/admin/payable-approval/list");
+  await phonePage.getByRole("heading", { name: "Duyệt khoản chi nhà cung cấp", level: 2 }).waitFor();
+  await phonePage.getByText("PAY-UI-REQUEST-001", { exact: true }).waitFor();
+  await phonePage.getByRole("button", { name: "Duyệt và ghi sổ", exact: true }).click();
+  await phonePage.getByRole("status").filter({ hasText: "Đã duyệt và ghi nhận khoản chi vào sổ." }).waitFor();
+  await phonePage.getByLabel("Lọc đề nghị chi").selectOption("approved");
+  await phonePage.getByText("Đã duyệt", { exact: true }).waitFor();
   await phonePage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await phonePage.setViewportSize({ width: 1440, height: 900 });
+  await phonePage.goto("http://127.0.0.1:3000/admin/business/list");
   await phonePage.getByRole("button", { name: "Báo cáo lợi nhuận" }).click();
   await phonePage.getByRole("heading", { name: "Báo cáo kinh doanh" }).waitFor();
   process.env.GMAIL_USER = "test@example.com";

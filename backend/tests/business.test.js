@@ -1664,6 +1664,165 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
   assert.equal(workbook.getWorksheet("Báo cáo").getCell("A5").value, "=ABC-TEST");
 });
 
+test("Đề nghị chi tách khỏi sổ đã chi và chỉ kế toán có thể duyệt", async () => {
+  const partner = await Partner.create({ type: "supplier", name: "Nhà cung cấp đề nghị chi" });
+  const payable = (await admin("post", "payables").send({
+    partnerId: partner.id,
+    tourId: tour.id,
+    reference: "PAY-APPROVAL-001",
+    amount: 1000000,
+    dueAt: new Date(Date.now() + 7 * 86400000)
+  }).expect(201)).body.data;
+
+  const businessRole = await Role.create({
+    name: "Nhân viên đề nghị chi",
+    permissions: ["business-manage"]
+  });
+  const businessAccount = await Account.create({
+    fullName: "Nhân viên kinh doanh",
+    email: "payable-requester@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: businessRole.id
+  });
+  const financeRole = await Role.create({
+    name: "Kế toán duyệt chi",
+    permissions: ["finance-reconcile"]
+  });
+  const financeAccount = await Account.create({
+    fullName: "Kế toán duyệt chi",
+    email: "payable-approver@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: financeRole.id
+  });
+  const businessCookie = token(businessAccount);
+  const financeCookie = token(financeAccount);
+  const approvalBase = "/api/v1/admin/payable-approval";
+  const requestBase = "/api/v1/admin/business/payables/" + payable._id + "/payment-requests";
+  const requestBody = {
+    reference: "PAY-REQUEST-001",
+    amount: 700000,
+    note: "Thanh toán theo biên bản nghiệm thu."
+  };
+
+  await request(app).get(approvalBase + "/list").expect(401);
+  await request(app).get(approvalBase + "/list").set("Cookie", businessCookie).expect(403);
+  await request(app).post(requestBase).send(requestBody).expect(401);
+  await request(app).post(requestBase).set("Cookie", financeCookie).send(requestBody).expect(403);
+  const duplicated = await Promise.all([
+    request(app).post(requestBase).set("Cookie", businessCookie).send(requestBody),
+    request(app).post(requestBase).set("Cookie", businessCookie).send(requestBody)
+  ]);
+  assert.ok(duplicated.every(result => [200, 201].includes(result.status)));
+  assert.equal(String(duplicated[0].body.data.id), String(duplicated[1].body.data.id));
+  await request(app).post(requestBase).set("Cookie", businessCookie).send({
+    reference: "PAY-REQUEST-OVER-001",
+    amount: 301000,
+    note: "Đề nghị vượt số dư còn lại."
+  }).expect(409);
+  await request(app).post("/api/v1/admin/business/payables/" + payable._id + "/payments")
+    .set("Cookie", businessCookie)
+    .send({ reference: "PAY-DIRECT-BYPASS-001", amount: 1 })
+    .expect(403);
+  await admin("post", "payables/" + payable._id + "/payments")
+    .send({ reference: "PAY-DIRECT-OVER-PENDING-001", amount: 400000 })
+    .expect(409);
+
+  const beforeApproval = await Payable.findById(payable._id).lean();
+  assert.equal(beforeApproval.paid, 0);
+  assert.equal(beforeApproval.paymentRequests.length, 1);
+  assert.equal(beforeApproval.paymentRequests[0].status, "pending");
+  const pending = await request(app)
+    .get(approvalBase + "/list?status=pending")
+    .set("Cookie", financeCookie)
+    .expect(200);
+  assert.equal(pending.body.data.counts.pending, 1);
+  assert.equal(pending.body.data.requests[0].requestedBy, businessAccount.fullName);
+  assert.equal(pending.body.data.requests[0].balance, 1000000);
+
+  const requestId = String(duplicated[0].body.data.id);
+  const approveUrl = approvalBase + "/" + payable._id + "/requests/" + requestId + "/approve";
+  const approvals = await Promise.all([
+    request(app).post(approveUrl).set("Cookie", financeCookie).send({ note: "Đã kiểm tra đủ chứng từ." }),
+    request(app).post(approveUrl).set("Cookie", financeCookie).send({ note: "Đã kiểm tra đủ chứng từ." })
+  ]);
+  assert.ok(approvals.every(result => result.status === 200));
+  const afterApproval = await Payable.findById(payable._id).lean();
+  assert.equal(afterApproval.paid, 700000);
+  assert.equal(afterApproval.payments.length, 1);
+  assert.equal(afterApproval.payments[0].reference, requestBody.reference);
+  assert.equal(afterApproval.paymentRequests[0].status, "approved");
+  await request(app).post(approvalBase + "/" + payable._id + "/requests/" + requestId + "/reject")
+    .set("Cookie", financeCookie).send({ note: "Không còn áp dụng." }).expect(409);
+
+  const secondPayable = (await admin("post", "payables").send({
+    partnerId: partner.id,
+    tourId: tour.id,
+    reference: "PAY-APPROVAL-002",
+    amount: 500000,
+    dueAt: new Date(Date.now() + 7 * 86400000)
+  }).expect(201)).body.data;
+  const rejectedRequest = await request(app)
+    .post("/api/v1/admin/business/payables/" + secondPayable._id + "/payment-requests")
+    .set("Cookie", businessCookie)
+    .send({ reference: "PAY-REQUEST-REJECT-001", amount: 300000, note: "Thanh toán phần đã nghiệm thu." })
+    .expect(201);
+  const rejectUrl = approvalBase + "/" + secondPayable._id + "/requests/" + rejectedRequest.body.data.id + "/reject";
+  await request(app).post(rejectUrl).set("Cookie", financeCookie).send({ note: "" }).expect(400);
+  await request(app).post(rejectUrl).set("Cookie", financeCookie)
+    .send({ note: "Thiếu biên bản nghiệm thu." }).expect(200);
+  await request(app).post(rejectUrl).set("Cookie", financeCookie)
+    .send({ note: "Gửi lại cùng thao tác." }).expect(200);
+  const afterRejection = await Payable.findById(secondPayable._id).lean();
+  assert.equal(afterRejection.paid, 0);
+  assert.equal(afterRejection.payments.length, 0);
+  assert.equal(afterRejection.paymentRequests[0].status, "rejected");
+
+  const history = await request(app).get(approvalBase + "/list?status=all")
+    .set("Cookie", financeCookie).expect(200);
+  assert.equal(history.body.data.counts.approved, 1);
+  assert.equal(history.body.data.counts.rejected, 1);
+  assert.equal(history.body.data.requests.length, 2);
+});
+
+test("Hai đề nghị chi đồng thời không thể giữ vượt số dư công nợ", async () => {
+  const partner = await Partner.create({ type: "supplier", name: "Nhà cung cấp cạnh tranh đề nghị" });
+  const payable = (await admin("post", "payables").send({
+    partnerId: partner.id,
+    tourId: tour.id,
+    reference: "PAY-REQUEST-RACE-001",
+    amount: 1000000,
+    dueAt: new Date(Date.now() + 7 * 86400000)
+  }).expect(201)).body.data;
+  const role = await Role.create({ name: "Nhân viên lập đề nghị", permissions: ["business-manage"] });
+  const requester = await Account.create({
+    fullName: "Người lập đề nghị",
+    email: "payable-race-requester@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: role.id
+  });
+  const url = "/api/v1/admin/business/payables/" + payable._id + "/payment-requests";
+  const results = await Promise.all([
+    request(app).post(url).set("Cookie", token(requester)).send({
+      reference: "PAY-REQUEST-RACE-A",
+      amount: 600000,
+      note: "Đề nghị chi thứ nhất."
+    }),
+    request(app).post(url).set("Cookie", token(requester)).send({
+      reference: "PAY-REQUEST-RACE-B",
+      amount: 600000,
+      note: "Đề nghị chi thứ hai."
+    })
+  ]);
+  assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
+  const saved = await Payable.findById(payable._id).lean();
+  assert.equal(saved.paymentRequests.filter(item => item.status === "pending").length, 1);
+  assert.equal(saved.paymentRequests[0].amount, 600000);
+  assert.equal(saved.paid, 0);
+});
+
 test("Chi phí thực tế liên kết một công nợ, giữ số liệu nguồn và chặn sửa tài chính", async () => {
   const partner = await Partner.create({ type: "supplier", name: "Nhà xe gắn với chi phí" });
   const expenseBody = {
@@ -1806,6 +1965,8 @@ test("Fixture chi phí/công nợ demo có khoản chưa liên kết và chỉ t
   assert.equal(demo.expenses.filter((expense) => expense.actual > 0).length, 12);
   assert.equal(demo.payables.filter((payable) => payable.paid === 0).length, 2);
   assert.equal(demo.payables.filter((payable) => payable.paid === demo.expenses[payable.expenseIndex].actual).length, 3);
+  assert.equal(demo.payables.flatMap((payable) => payable.paymentRequests || []).filter((item) => item.status === "pending").length, 2);
+  assert.equal(demo.payables.flatMap((payable) => payable.paymentRequests || []).filter((item) => item.status === "rejected").length, 1);
   assert.equal(demo.expenses.filter((expense) => !demo.payables.some((payable) => demo.expenses[payable.expenseIndex] === expense)).length, 4);
 });
 
