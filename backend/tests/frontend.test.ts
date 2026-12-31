@@ -842,7 +842,7 @@ try {
   await phonePage.getByRole("status").filter({ hasText: "Chưa có đơn đặt tour" }).waitFor();
   console.log("PASS: CRM tra lịch sử theo điện thoại, nối đơn qua customerId, phân trang và hiển thị rỗng.");
   await phonePage.goto("http://127.0.0.1:3000/admin/operations/pipeline");
-  await phonePage.getByRole("heading", { name: "Sales Pipeline", exact: true }).waitFor();
+  await phonePage.getByRole("heading", { name: "Sales Pipeline", level: 1, exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Thêm khách tiềm năng", exact: true }).click();
   await phonePage.locator(".sales-lead-create").getByLabel("Họ tên").fill("Khách pipeline giao diện");
   await phonePage.locator(".sales-lead-create").getByLabel("Số điện thoại").fill("0907654399");
