@@ -774,7 +774,9 @@ try {
   await phonePage.getByRole("button", { name: "Lưu lịch" }).click();
   await phonePage.getByRole("status").filter({ hasText: "Đã lưu lịch" }).waitFor();
   await phonePage.goto("http://127.0.0.1:3000/admin/operations/list");
-  await phonePage.getByRole("heading", { name: "Hồ sơ và lịch gọi lại" }).waitFor();
+  await phonePage
+    .getByRole("heading", { name: "CRM và quy trình chăm sóc khách" })
+    .waitFor();
   await phonePage.getByLabel("Điện thoại", { exact: true }).fill("0907654321");
   await phonePage.getByLabel("Tên", { exact: true }).fill("Khách CRM");
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
