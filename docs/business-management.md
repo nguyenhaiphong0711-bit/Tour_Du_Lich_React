@@ -51,6 +51,14 @@ gửi. Dự toán bằng số lượng nhân đơn giá. Bản ghi lưu snapshot
 sửa hoặc lưu trữ nhà cung cấp không làm thay đổi giá đã chốt. Chi phí thực tế
 được nhập riêng khi có chứng từ; khoản chi thủ công hiện có vẫn được hỗ trợ.
 
+Khi chi phí có nhà cung cấp và số thực chi lớn hơn 0, nhân viên có thể tạo
+khoản công nợ đối tác ngay từ chi phí đó. Máy chủ lấy nhà cung cấp, tour và
+số tiền thực chi từ bản ghi nguồn; mã chứng từ và hạn trả do nhân viên nhập.
+Một khoản chi chỉ liên kết với một công nợ. Sau khi liên kết, không thể đổi
+nhà cung cấp, tour, lịch, tên khoản chi, ngày ghi nhận, số thực chi hoặc xóa
+bản ghi; phần dự toán và ghi chú vẫn có thể cập nhật. Ghi nhận công nợ không
+thực hiện chuyển tiền; các lần chi tiếp tục được ghi trong sổ công nợ.
+
 Báo cáo chọn từ ngày đến trước ngày kết thúc theo giờ Việt Nam.
 Doanh thu lấy đơn đã thanh toán, chưa hủy theo ngày thanh toán, dùng ngày tạo
 cho đơn cũ thiếu ngày thanh toán. Giảm giá được phân bổ theo tỷ trọng giá

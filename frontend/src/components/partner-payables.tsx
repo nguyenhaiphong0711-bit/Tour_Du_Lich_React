@@ -13,6 +13,8 @@ type Payable = {
   id: string;
   partnerId: string;
   tourId: string;
+  sourceExpenseId?: string;
+  sourceExpenseTitle?: string;
   partnerName: string;
   tourName: string;
   reference: string;
@@ -21,6 +23,15 @@ type Payable = {
   balance: number;
   dueAt: string;
   payments: Payment[];
+};
+type ExpenseSource = {
+  id: string;
+  tourId: string;
+  partnerId: string;
+  payableId: string;
+  title: string;
+  actual: number;
+  incurredAt: string;
 };
 type Summary = {
   count: number;
@@ -47,6 +58,7 @@ const money = (value: number) =>
 const blank = () => ({
   partnerId: "",
   tourId: "",
+  sourceExpenseId: "",
   reference: "",
   amount: 0,
   dueAt: ""
@@ -62,10 +74,16 @@ const emptySummary: Summary = {
 
 export default function PartnerPayables({
   partners,
-  tours
+  tours,
+  expenses,
+  sourceExpenseId,
+  onCreated
 }: {
   partners: Named[];
   tours: Named[];
+  expenses: ExpenseSource[];
+  sourceExpenseId: string;
+  onCreated: () => Promise<void>;
 }) {
   const [form, setForm] = useState(blank);
   const [items, setItems] = useState<Payable[]>([]);
@@ -88,6 +106,22 @@ export default function PartnerPayables({
     const timeout = window.setTimeout(() => setSearch(searchInput.trim()), 250);
     return () => window.clearTimeout(timeout);
   }, [searchInput]);
+
+  useEffect(() => {
+    if (sourceExpenseId) {
+      setForm((current) => ({
+        ...current,
+        sourceExpenseId,
+        partnerId: "",
+        tourId: "",
+        amount: 0
+      }));
+    }
+  }, [sourceExpenseId]);
+
+  const selectedExpense = expenses.find(
+    (item) => item.id === form.sourceExpenseId && !item.payableId
+  );
 
   const load = useCallback(async () => {
     const params = new URLSearchParams({
@@ -121,14 +155,31 @@ export default function PartnerPayables({
     setError("");
     setMessage("");
     try {
-      await api(
-        "/admin/business/payables" +
-          (isPayment && selected ? "/" + selected.id + "/payments" : ""),
-        {
-          method: "POST",
-          body: JSON.stringify(isPayment ? { reference, amount } : form)
-        }
-      );
+      const endpoint =
+        isPayment && selected
+          ? "/admin/business/payables/" + selected.id + "/payments"
+          : form.sourceExpenseId
+            ? "/admin/business/payables/from-expense"
+            : "/admin/business/payables";
+      const body = isPayment
+        ? { reference, amount }
+        : form.sourceExpenseId
+          ? {
+              expenseId: form.sourceExpenseId,
+              reference: form.reference,
+              dueAt: form.dueAt
+            }
+          : {
+              partnerId: form.partnerId,
+              tourId: form.tourId,
+              reference: form.reference,
+              amount: form.amount,
+              dueAt: form.dueAt
+            };
+      await api(endpoint, {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
       if (isPayment) {
         setSelected(null);
         setReference("");
@@ -138,6 +189,7 @@ export default function PartnerPayables({
         isPayment ? "Đã ghi nhận khoản chi." : "Đã tạo khoản công nợ."
       );
       await load();
+      if (!isPayment) await onCreated();
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -235,71 +287,119 @@ export default function PartnerPayables({
         onSubmit={(event) => void save(event)}
       >
         <label>
-          Đối tác
+          Nguồn công nợ
           <select
-            required
-            value={form.partnerId}
+            value={form.sourceExpenseId}
             onChange={(event) =>
-              setForm({ ...form, partnerId: event.target.value })
+              setForm({
+                ...form,
+                sourceExpenseId: event.target.value,
+                partnerId: "",
+                tourId: "",
+                amount: 0
+              })
             }
           >
-            <option value="">Chọn đối tác</option>
-            {partners.map((item) => (
-              <option
-                key={item.id}
-                value={item.id}
-              >
-                {item.name}
-              </option>
-            ))}
+            <option value="">Nhập công nợ thủ công</option>
+            {expenses
+              .filter(
+                (item) => !item.payableId && item.partnerId && item.actual > 0
+              )
+              .map((item) => (
+                <option
+                  key={item.id}
+                  value={item.id}
+                >
+                  {item.title} · {money(item.actual)} ·{" "}
+                  {item.incurredAt.slice(0, 10)}
+                </option>
+              ))}
           </select>
         </label>
-        <label>
-          Tour
-          <select
-            required
-            value={form.tourId}
-            onChange={(event) =>
-              setForm({ ...form, tourId: event.target.value })
-            }
-          >
-            <option value="">Chọn tour</option>
-            {tours.map((item) => (
-              <option
-                key={item.id}
-                value={item.id}
+        {selectedExpense ? (
+          <div className="partner-payable-source-summary">
+            <strong>{selectedExpense.title}</strong>
+            <span>
+              {partners.find((item) => item.id === selectedExpense.partnerId)
+                ?.name || "Nhà cung cấp"}
+              {" · "}
+              {tours.find((item) => item.id === selectedExpense.tourId)?.name ||
+                "Tour"}
+              {" · "}
+              Số thực chi: {money(selectedExpense.actual)}
+            </span>
+            <small>Số tiền công nợ do máy chủ lấy từ chi phí thực tế.</small>
+          </div>
+        ) : (
+          <>
+            <label>
+              Đối tác
+              <select
+                required
+                value={form.partnerId}
+                onChange={(event) =>
+                  setForm({ ...form, partnerId: event.target.value })
+                }
               >
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Mã chứng từ
-          <input
-            required
-            minLength={3}
-            maxLength={100}
-            value={form.reference}
-            onChange={(event) =>
-              setForm({ ...form, reference: event.target.value })
-            }
-          />
-        </label>
-        <label>
-          Số tiền phải trả
-          <input
-            required
-            type="number"
-            min={1}
-            max={1000000000000}
-            step={1}
-            value={form.amount || ""}
-            onChange={(event) =>
-              setForm({ ...form, amount: Number(event.target.value) })
-            }
-          />
-        </label>
+                <option value="">Chọn đối tác</option>
+                {partners.map((item) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tour
+              <select
+                required
+                value={form.tourId}
+                onChange={(event) =>
+                  setForm({ ...form, tourId: event.target.value })
+                }
+              >
+                <option value="">Chọn tour</option>
+                {tours.map((item) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Mã chứng từ
+              <input
+                required
+                minLength={3}
+                maxLength={100}
+                value={form.reference}
+                onChange={(event) =>
+                  setForm({ ...form, reference: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              Số tiền phải trả
+              <input
+                required
+                type="number"
+                min={1}
+                max={1000000000000}
+                step={1}
+                value={form.amount || ""}
+                onChange={(event) =>
+                  setForm({ ...form, amount: Number(event.target.value) })
+                }
+              />
+            </label>
+          </>
+        )}
         <label>
           Hạn trả
           <input
@@ -311,7 +411,9 @@ export default function PartnerPayables({
             }
           />
         </label>
-        <button disabled={busy}>Tạo công nợ</button>
+        <button disabled={busy}>
+          {selectedExpense ? "Tạo công nợ từ khoản chi" : "Tạo công nợ"}
+        </button>
       </form>
 
       {message && (
@@ -400,6 +502,9 @@ export default function PartnerPayables({
                     <span>
                       {item.partnerName} · {item.tourName}
                     </span>
+                    {item.sourceExpenseTitle && (
+                      <small>Liên kết chi phí: {item.sourceExpenseTitle}</small>
+                    )}
                   </div>
                   <span
                     className={

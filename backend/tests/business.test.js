@@ -162,6 +162,7 @@ const Partner = require("../models/partner.model");
 const PartnerService = require("../models/partner-service.model");
 const PartnerContract = require("../models/partner-contract.model");
 const Expense = require("../models/tour-expense.model");
+const Payable = require("../models/partner-payable.model");
 const Departure = require("../models/departure.model");
 const mail = require("../helpers/mail.helper");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/business/" + path).set("Cookie", cookie);
@@ -1661,6 +1662,151 @@ test("Công nợ đối tác tạo, lọc, ghi nhiều lần chi, chặn chi tr�
   const workbook = new (require("exceljs").Workbook)();
   await workbook.xlsx.load(excel.body);
   assert.equal(workbook.getWorksheet("Báo cáo").getCell("A5").value, "=ABC-TEST");
+});
+
+test("Chi phí thực tế liên kết một công nợ, giữ số liệu nguồn và chặn sửa tài chính", async () => {
+  const partner = await Partner.create({ type: "supplier", name: "Nhà xe gắn với chi phí" });
+  const expenseBody = {
+    tourId: tour.id,
+    departureId: "",
+    partnerId: partner.id,
+    sourceServiceId: "",
+    quantity: 0,
+    title: "Thuê xe đoàn Hà Giang",
+    planned: 500000,
+    actual: 460000,
+    incurredAt: "2027-01-15",
+    notes: "Đã nhận hóa đơn."
+  };
+  const expense = (await admin("post", "expenses").send(expenseBody).expect(200)).body.data;
+  const dueAt = "2027-01-30";
+  const requestBody = {
+    expenseId: expense.id,
+    reference: "PAY-FROM-EXP-001",
+    dueAt
+  };
+
+  await request(app).post("/api/v1/admin/business/payables/from-expense")
+    .send(requestBody).expect(401);
+  const viewerRole = await Role.create({ name: "Chỉ xem công nợ nguồn", permissions: [] });
+  const viewer = await Account.create({
+    fullName: "Người chỉ xem",
+    email: "expense-payable-viewer@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: viewerRole.id
+  });
+  await request(app).post("/api/v1/admin/business/payables/from-expense")
+    .set("Cookie", token(viewer)).send(requestBody).expect(403);
+  await admin("post", "payables/from-expense").send({
+    ...requestBody,
+    amount: 1,
+    partnerId: "000000000000000000000000",
+    tourId: "000000000000000000000000"
+  }).expect(400);
+  assert.equal(await Payable.countDocuments(), 0);
+
+  const responses = await Promise.all([
+    admin("post", "payables/from-expense").send(requestBody),
+    admin("post", "payables/from-expense").send(requestBody)
+  ]);
+  assert.ok(responses.every((response) => [200, 201].includes(response.status)));
+  assert.equal(String(responses[0].body.data._id), String(responses[1].body.data._id));
+  const payable = responses[0].body.data;
+  assert.equal(payable.partnerId, partner.id);
+  assert.equal(payable.tourId, tour.id);
+  assert.equal(payable.amount, expenseBody.actual);
+  assert.equal(String(payable.sourceExpenseId), expense.id);
+  assert.equal(payable.sourceExpenseTitle, expenseBody.title);
+  assert.equal(await Payable.countDocuments({ sourceExpenseId: expense.id }), 1);
+
+  const linkedExpense = await Expense.findById(expense.id);
+  assert.equal(linkedExpense.payableId, String(payable._id));
+  const list = (await admin("get", "list").expect(200)).body.data;
+  assert.equal(list.expenses.find((item) => item.id === expense.id).payableId, String(payable._id));
+
+  await admin("patch", "expenses/" + expense.id).send({
+    ...expenseBody,
+    actual: expenseBody.actual + 1
+  }).expect(409);
+  await admin("patch", "expenses/" + expense.id).send({
+    ...expenseBody,
+    notes: "Bổ sung ghi chú không thay đổi số liệu công nợ."
+  }).expect(200);
+  await admin("delete", "expenses/" + expense.id).expect(409);
+
+  await admin("post", "payables/" + payable._id + "/payments").send({
+    reference: "BANK-FROM-EXP-001",
+    amount: expenseBody.actual
+  }).expect(200);
+  assert.equal((await Expense.findById(expense.id)).actual, expenseBody.actual);
+  assert.equal((await Payable.findById(payable._id)).paid, expenseBody.actual);
+});
+
+test("Không tạo công nợ từ chi phí thiếu nhà cung cấp hoặc chưa ghi thực chi", async () => {
+  const partner = await Partner.create({ type: "supplier", name: "Nhà cung cấp mẫu" });
+  const zeroActual = (await admin("post", "expenses").send({
+    tourId: tour.id,
+    departureId: "",
+    partnerId: partner.id,
+    sourceServiceId: "",
+    quantity: 0,
+    title: "Chi phí chưa có thực chi",
+    planned: 100000,
+    actual: 0,
+    incurredAt: "2027-01-15",
+    notes: ""
+  }).expect(200)).body.data;
+  const noPartner = (await admin("post", "expenses").send({
+    tourId: tour.id,
+    departureId: "",
+    partnerId: "",
+    sourceServiceId: "",
+    quantity: 0,
+    title: "Chi phí nội bộ",
+    planned: 100000,
+    actual: 90000,
+    incurredAt: "2027-01-15",
+    notes: ""
+  }).expect(200)).body.data;
+
+  await admin("post", "payables/from-expense").send({
+    expenseId: zeroActual.id,
+    reference: "PAY-ZERO-001",
+    dueAt: "2027-01-30"
+  }).expect(400);
+  await admin("post", "payables/from-expense").send({
+    expenseId: noPartner.id,
+    reference: "PAY-NOPARTNER-001",
+    dueAt: "2027-01-30"
+  }).expect(400);
+  await admin("post", "payables/from-expense").send({
+    expenseId: "000000000000000000000000",
+    reference: "PAY-MISSING-001",
+    dueAt: "2027-01-30"
+  }).expect(404);
+  await admin("post", "payables/from-expense").send({
+    expenseId: zeroActual.id,
+    reference: "PAY-BAD-DATE-001",
+    dueAt: "không phải ngày"
+  }).expect(400);
+  assert.equal(await Payable.countDocuments(), 0);
+});
+
+test("Fixture chi phí/công nợ demo có khoản chưa liên kết và chỉ tạo dữ liệu giả lập", () => {
+  const { buildExpensePayableDemo } = require("../fixtures/expense-payable-demo");
+  const demo = buildExpensePayableDemo({
+    partnerIds: Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(24, "0")),
+    tourIds: [tour.id]
+  });
+  assert.equal(demo.expenses.length, 12);
+  assert.equal(demo.payables.length, 8);
+  assert.equal(demo.expenses.filter((expense) => expense.isDemo).length, 12);
+  assert.equal(demo.payables.filter((payable) => payable.isDemo).length, 8);
+  assert.equal(demo.expenses.filter((expense) => expense.actual > 0).length, 12);
+  assert.equal(demo.payables.filter((payable) => payable.paid === 0).length, 2);
+  assert.equal(demo.payables.filter((payable) => payable.paid === demo.expenses[payable.expenseIndex].actual).length, 3);
+  assert.equal(demo.expenses.filter((expense) => !demo.payables.some((payable) => demo.expenses[payable.expenseIndex] === expense)).length, 4);
 });
 
 test("Điểm chỉ cộng cho đơn đã hoàn thành và thanh toán đủ, trừ khoản hoàn đã thực hiện", async () => {

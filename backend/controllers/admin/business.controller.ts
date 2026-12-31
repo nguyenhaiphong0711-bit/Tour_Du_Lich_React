@@ -599,6 +599,16 @@ module.exports.patchExpensesById = defineHandler(async (req, res) => {
       const current = await Expense.findOne({ _id: req.params.id, deleted: false }).session(session);
       if(!current) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
       const value = await validateExpense(req.body, current);
+      if(current.payableId && (
+        String(current.tourId) !== value.tourId ||
+        String(current.departureId || "") !== value.departureId ||
+        String(current.partnerId || "") !== value.partnerId ||
+        current.title !== value.title ||
+        current.actual !== value.actual ||
+        new Date(current.incurredAt).getTime() !== new Date(value.incurredAt).getTime()
+      )) {
+        throw Object.assign(new Error("Chi phí đã liên kết công nợ; không thể đổi tour, lịch, nhà cung cấp, số thực chi hoặc ngày ghi nhận."), { status: 409 });
+      }
       await touchExpenseRevisions([current.departureId, value.departureId], session);
       expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, value, { new: true, session });
       if(!expense) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
@@ -625,6 +635,9 @@ module.exports.deleteExpensesById = defineHandler(async (req, res) => {
     await session.withTransaction(async () => {
       const current = await Expense.findOne({ _id: req.params.id, deleted: false }).session(session);
       if(!current) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
+      if(current.payableId) {
+        throw Object.assign(new Error("Chi phí đã liên kết công nợ; không thể xóa."), { status: 409 });
+      }
       await touchExpenseRevisions([current.departureId], session);
       expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, { deleted: true }, { new: true, session });
       await operations.audit("expense.deleted", req.account.id, expense.id, "", session);

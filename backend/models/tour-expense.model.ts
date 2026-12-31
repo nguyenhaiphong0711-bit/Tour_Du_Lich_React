@@ -19,12 +19,14 @@ const schema = new mongoose.Schema({
   sourceServiceId: { type: String, default: "", index: true },
   sourceServiceSnapshot: { type: serviceSnapshotSchema, default: null },
   quantity: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
+  payableId: { type: String, default: "", index: true },
   title: { type: String, required: true, trim: true },
   planned: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
   actual: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
   incurredAt: { type: Date, required: true },
   notes: { type: String, default: "" },
-  deleted: { type: Boolean, default: false }
+  deleted: { type: Boolean, default: false },
+  isDemo: { type: Boolean, default: false }
 }, { timestamps: true });
 
 module.exports = mongoose.model("TourExpense", schema);

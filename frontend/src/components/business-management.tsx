@@ -59,6 +59,7 @@ type Expense = {
   tourId: string;
   departureId: string;
   partnerId: string;
+  payableId: string;
   sourceServiceId: string;
   sourceServiceSnapshot: ExpenseServiceSnapshot | null;
   quantity: number;
@@ -130,7 +131,7 @@ const emptyAssignment = (): Omit<Assignment, "id"> => ({
   status: "pending",
   notes: ""
 });
-const emptyExpense = (): Omit<Expense, "id"> => ({
+const emptyExpense = (): Omit<Expense, "id" | "payableId"> => ({
   tourId: "",
   departureId: "",
   partnerId: "",
@@ -169,7 +170,7 @@ const assignmentFields = (row: Assignment): Omit<Assignment, "id"> => ({
   status: row.status,
   notes: row.notes
 });
-const expenseFields = (row: Expense): Omit<Expense, "id"> => ({
+const expenseFields = (row: Expense): Omit<Expense, "id" | "payableId"> => ({
   tourId: row.tourId,
   departureId: row.departureId,
   partnerId: row.partnerId,
@@ -190,6 +191,7 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
   const [partner, setPartner] = useState(emptyPartner);
   const [assignment, setAssignment] = useState(emptyAssignment);
   const [expense, setExpense] = useState(emptyExpense);
+  const [payableSourceExpenseId, setPayableSourceExpenseId] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [from, setFrom] = useState(today().slice(0, 4) + "-01-01");
   const [to, setTo] = useState(
@@ -901,6 +903,25 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
                   </>
                 )}
               </p>
+              {item.payableId ? (
+                <p className="partner-payable-source-linked">
+                  Đã liên kết với sổ công nợ đối tác.
+                </p>
+              ) : (
+                item.partnerId &&
+                item.actual > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      reset();
+                      setPayableSourceExpenseId(item.id);
+                      setTab("payables");
+                    }}
+                  >
+                    Tạo công nợ từ khoản chi
+                  </button>
+                )
+              )}
               {actions("expenses", item.id, () =>
                 setExpense(expenseFields(item))
               )}
@@ -911,8 +932,14 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
       {tab === "receivables" && <Receivables />}
       {tab === "payables" && (
         <PartnerPayables
+          expenses={data.expenses}
           partners={data.partners}
+          sourceExpenseId={payableSourceExpenseId}
           tours={data.tours}
+          onCreated={async () => {
+            setPayableSourceExpenseId("");
+            await refresh();
+          }}
         />
       )}
       {tab === "report" && (

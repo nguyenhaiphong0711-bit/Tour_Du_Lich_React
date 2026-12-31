@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const Payable = require("../../models/partner-payable.model");
 const Partner = require("../../models/partner.model");
 const Tour = require("../../models/tour.model");
+const Expense = require("../../models/tour-expense.model");
 const operations = require("../../helpers/operations.helper");
 const pageSize = 30;
 const filters = ["all", "overdue", "unpaid", "partial", "paid"];
@@ -89,7 +90,7 @@ module.exports.get = defineHandler(async (req, res) => {
       { $sort: { dueAt: 1, createdAt: -1, _id: -1 } },
       { $skip: (input.page - 1) * pageSize },
       { $limit: pageSize },
-      { $project: { partnerId: 1, tourId: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1, createdAt: 1 } }
+      { $project: { partnerId: 1, tourId: 1, sourceExpenseId: 1, sourceExpenseTitle: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1, createdAt: 1 } }
     ])
   ]);
   const items = rows || [];
@@ -124,7 +125,7 @@ module.exports.getExport = defineHandler(async (req, res) => {
     { $match: match },
     { $sort: { dueAt: 1, createdAt: -1, _id: -1 } },
     { $limit: 10001 },
-    { $project: { partnerId: 1, tourId: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1 } }
+      { $project: { partnerId: 1, tourId: 1, sourceExpenseId: 1, sourceExpenseTitle: 1, reference: 1, amount: 1, paid: 1, balance: 1, dueAt: 1, payments: 1 } }
   ]);
   if(rows.length > 10000) return fail(res, "Kết quả vượt 10.000 dòng. Hãy lọc theo đối tác hoặc trạng thái rồi xuất lại.", 413);
   const [partners, tours] = await Promise.all([
@@ -173,6 +174,79 @@ module.exports.post = defineHandler(async (req, res) => {
   } catch(error) {
     if(error.code === 11000) return fail(res, "Mã chứng từ đã tồn tại.", 409);
     throw error;
+  }
+});
+
+module.exports.postFromExpense = defineHandler(async (req, res) => {
+  const { error, value } = Joi.object({
+    expenseId: Joi.string().hex().length(24).required(),
+    reference: Joi.string().trim().min(3).max(100).required(),
+    dueAt: Joi.date().iso().required()
+  }).validate(req.body);
+  if(error) return fail(res, "Thông tin công nợ từ chi phí không hợp lệ.");
+
+  const sourceExpenseId = new mongoose.Types.ObjectId(value.expenseId);
+  const existing = await Payable.findOne({ sourceExpenseId });
+  if(existing) return res.json({ code: "success", data: existing });
+
+  const session = await mongoose.startSession();
+  let payable = null;
+  let created = false;
+  try {
+    await session.withTransaction(async () => {
+      const expense = await Expense.findOne({ _id: sourceExpenseId, deleted: false }).session(session);
+      if(!expense) throw Object.assign(new Error("Không tìm thấy chi phí nguồn."), { status: 404 });
+      if(expense.payableId) {
+        payable = await Payable.findById(expense.payableId).session(session);
+        if(payable) return;
+        throw Object.assign(new Error("Chi phí đã có liên kết công nợ không hợp lệ."), { status: 409 });
+      }
+      if(!expense.partnerId || !Number.isSafeInteger(expense.actual) || expense.actual < 1) {
+        throw Object.assign(new Error("Chi phí cần có nhà cung cấp và số thực chi lớn hơn 0."), { status: 400 });
+      }
+
+      const [partner, tour] = await Promise.all([
+        Partner.exists({ _id: expense.partnerId, deleted: false }).session(session),
+        Tour.exists({ _id: expense.tourId, deleted: false }).session(session)
+      ]);
+      if(!partner || !tour) {
+        throw Object.assign(new Error("Nhà cung cấp hoặc tour của khoản chi không còn tồn tại."), { status: 404 });
+      }
+
+      [payable] = await Payable.create([{
+        partnerId: String(expense.partnerId),
+        tourId: String(expense.tourId),
+        sourceExpenseId,
+        sourceExpenseTitle: expense.title,
+        reference: value.reference,
+        amount: expense.actual,
+        dueAt: value.dueAt,
+        createdBy: req.account.id,
+        isDemo: Boolean(expense.isDemo)
+      }], { session });
+
+      const linked = await Expense.updateOne(
+        { _id: expense._id, deleted: false, payableId: { $in: ["", null] } },
+        { $set: { payableId: String(payable._id) } },
+        { session }
+      );
+      if(!linked.matchedCount) {
+        throw Object.assign(new Error("Chi phí vừa được liên kết với một công nợ khác."), { status: 409 });
+      }
+
+      await operations.audit("payable.created-from-expense", req.account.id, payable.id, String(expense._id), session);
+      created = true;
+    });
+    return res.status(created ? 201 : 200).json({ code: "success", data: payable });
+  } catch(error) {
+    if(error.code === 11000) {
+      const linked = await Payable.findOne({ sourceExpenseId });
+      if(linked) return res.json({ code: "success", data: linked });
+      return fail(res, "Mã chứng từ đã tồn tại.", 409);
+    }
+    return fail(res, error.message || "Không tạo được công nợ từ chi phí.", error.status || 400);
+  } finally {
+    await session.endSession();
   }
 });
 
