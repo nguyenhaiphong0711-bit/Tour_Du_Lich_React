@@ -909,7 +909,7 @@ try {
   const contractForm = supplierPanel
     .locator("form.business-form")
     .filter({ hasText: "Số hợp đồng" });
-  await contractForm.getByLabel("Nhà cung cấp", { exact: true }).selectOption({ label: "Khách sạn cập nhật" });
+  await contractForm.getByLabel("Nhà cung cấp").selectOption({ label: "Khách sạn cập nhật" });
   await contractForm.getByLabel("Số hợp đồng").fill("HD-UI-2027-001");
   await contractForm.getByLabel("Tên hợp đồng").fill("Hợp đồng lưu trú kiểm thử");
   await contractForm.getByLabel("Ngày ký").fill("2026-12-20");
