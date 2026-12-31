@@ -313,10 +313,19 @@ export default function BusinessManagement({ initial }: { initial: Data }) {
     reset();
     setError("");
     setNotice("");
-    setTab(name);
     if (name === "expenses") {
-      void refresh();
+      void refresh()
+        .then(() => setTab(name))
+        .catch((loadError) => {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Không thể tải dữ liệu chi phí."
+          );
+        });
+      return;
     }
+    setTab(name);
   };
 
   const tourFields = (
