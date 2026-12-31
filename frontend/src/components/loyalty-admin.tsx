@@ -4,6 +4,19 @@ import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api-client";
 import { money } from "./tours";
 
+type TierBenefit = {
+  key: string;
+  label: string;
+  financial: boolean;
+  active: boolean;
+};
+type LoyaltyTier = {
+  key: string;
+  name: string;
+  minSpend: number;
+  multiplier: number;
+  benefits: TierBenefit[];
+};
 type Policy = {
   active: boolean;
   pointsPerVnd: number;
@@ -11,6 +24,7 @@ type Policy = {
   voucherPercent: number;
   voucherMaxDiscount: number;
   voucherValidityDays: number;
+  tiers: LoyaltyTier[];
 };
 type PolicyChange = {
   actor: string;
@@ -40,7 +54,38 @@ const defaults: Policy = {
   redemptionPoints: 100,
   voucherPercent: 5,
   voucherMaxDiscount: 500000,
-  voucherValidityDays: 30
+  voucherValidityDays: 30,
+  tiers: [
+    { key: "member", name: "Member", minSpend: 0, multiplier: 1, benefits: [] },
+    {
+      key: "silver",
+      name: "Silver",
+      minSpend: 10000000,
+      multiplier: 1.2,
+      benefits: []
+    },
+    {
+      key: "gold",
+      name: "Gold",
+      minSpend: 30000000,
+      multiplier: 1.5,
+      benefits: []
+    },
+    {
+      key: "platinum",
+      name: "Platinum",
+      minSpend: 70000000,
+      multiplier: 2,
+      benefits: []
+    },
+    {
+      key: "diamond",
+      name: "Diamond",
+      minSpend: 150000000,
+      multiplier: 2.5,
+      benefits: []
+    }
+  ]
 };
 const statusText: Record<Voucher["status"], string> = {
   available: "Còn hiệu lực",
@@ -50,9 +95,15 @@ const statusText: Record<Voucher["status"], string> = {
 };
 
 export default function LoyaltyAdmin({ initial, refresh }: Props) {
-  const [policy, setPolicy] = useState<Policy>({
+  const initialPolicy = {
     ...defaults,
     ...((initial.policy || {}) as Partial<Policy>)
+  };
+  const [policy, setPolicy] = useState<Policy>({
+    ...initialPolicy,
+    tiers: Array.isArray(initialPolicy.tiers)
+      ? initialPolicy.tiers
+      : defaults.tiers
   });
   const [vouchers] = useState<Voucher[]>((initial.vouchers || []) as Voucher[]);
   const [history, setHistory] = useState<PolicyChange[]>(
@@ -69,6 +120,56 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
 
   const update = <K extends keyof Policy>(key: K, value: Policy[K]) => {
     setPolicy((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateTier = (key: string, changes: Partial<LoyaltyTier>) => {
+    update(
+      "tiers",
+      policy.tiers.map((tier) =>
+        tier.key === key ? { ...tier, ...changes } : tier
+      )
+    );
+  };
+
+  const updateBenefit = (
+    tierKey: string,
+    benefitKey: string,
+    changes: Partial<TierBenefit>
+  ) => {
+    update(
+      "tiers",
+      policy.tiers.map((tier) =>
+        tier.key === tierKey
+          ? {
+              ...tier,
+              benefits: tier.benefits.map((benefit) =>
+                benefit.key === benefitKey
+                  ? { ...benefit, ...changes }
+                  : benefit
+              )
+            }
+          : tier
+      )
+    );
+  };
+
+  const addBenefit = (tierKey: string) => {
+    const key = `${tierKey}-benefit-${Date.now()}`;
+    updateTier(tierKey, {
+      benefits: [
+        ...(policy.tiers.find((tier) => tier.key === tierKey)?.benefits || []),
+        { key, label: "", financial: false, active: false }
+      ]
+    });
+  };
+
+  const removeBenefit = (tierKey: string, benefitKey: string) => {
+    const tier = policy.tiers.find((item) => item.key === tierKey);
+    updateTier(tierKey, {
+      benefits: (tier?.benefits || []).filter(
+        (benefit) => benefit.key !== benefitKey
+      )
+    });
   };
 
   const save = async (event: FormEvent) => {
@@ -242,6 +343,156 @@ export default function LoyaltyAdmin({ initial, refresh }: Props) {
             </div>
           </label>
         </div>
+
+        <section className="loyalty-tiers-editor">
+          <div className="loyalty-card-heading">
+            <div>
+              <h3>Phân hạng khách hàng</h3>
+              <p>
+                Hạng được xét theo chi tiêu thực tế sau các khoản hoàn; hệ số
+                được chốt cho đơn khi đơn vừa thanh toán đủ và hoàn thành.
+              </p>
+            </div>
+          </div>
+          <div className="loyalty-tier-grid">
+            {policy.tiers.map((tier) => (
+              <article
+                className="loyalty-tier-card"
+                key={tier.key}
+              >
+                <div className="loyalty-tier-heading">
+                  <strong>{tier.name || tier.key}</strong>
+                  <span>Hệ số x{tier.multiplier}</span>
+                </div>
+                <div className="loyalty-tier-fields">
+                  <label>
+                    <span>Tên hạng</span>
+                    <input
+                      value={tier.name}
+                      maxLength={40}
+                      onChange={(event) =>
+                        updateTier(tier.key, { name: event.target.value })
+                      }
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span>Chi tiêu tích lũy</span>
+                    <div className="loyalty-input-suffix">
+                      <input
+                        type="number"
+                        min={0}
+                        max={1000000000000}
+                        step={1000000}
+                        value={tier.minSpend}
+                        onChange={(event) =>
+                          updateTier(tier.key, {
+                            minSpend: Number(event.target.value)
+                          })
+                        }
+                        required
+                      />
+                      <span>đồng</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span>Hệ số tích điểm</span>
+                    <div className="loyalty-input-suffix">
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        step={0.1}
+                        value={tier.multiplier}
+                        onChange={(event) =>
+                          updateTier(tier.key, {
+                            multiplier: Number(event.target.value)
+                          })
+                        }
+                        required
+                      />
+                      <span>x</span>
+                    </div>
+                  </label>
+                </div>
+                <div className="loyalty-tier-benefits">
+                  <div className="loyalty-tier-benefits-heading">
+                    <strong>Quyền lợi</strong>
+                    <button
+                      type="button"
+                      onClick={() => addBenefit(tier.key)}
+                    >
+                      Thêm quyền lợi
+                    </button>
+                  </div>
+                  {tier.benefits.length === 0 ? (
+                    <p className="loyalty-tier-empty">
+                      Chưa cấu hình quyền lợi bổ sung.
+                    </p>
+                  ) : (
+                    tier.benefits.map((benefit) => (
+                      <div
+                        className="loyalty-benefit-row"
+                        key={benefit.key}
+                      >
+                        <input
+                          aria-label={`Quyền lợi ${tier.name}`}
+                          value={benefit.label}
+                          maxLength={120}
+                          placeholder="Tên quyền lợi"
+                          onChange={(event) =>
+                            updateBenefit(tier.key, benefit.key, {
+                              label: event.target.value
+                            })
+                          }
+                          required
+                        />
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={benefit.financial}
+                            onChange={(event) =>
+                              updateBenefit(tier.key, benefit.key, {
+                                financial: event.target.checked,
+                                active: event.target.checked
+                                  ? false
+                                  : benefit.active
+                              })
+                            }
+                          />
+                          Tài chính
+                        </label>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={benefit.active}
+                            onChange={(event) =>
+                              updateBenefit(tier.key, benefit.key, {
+                                active: event.target.checked
+                              })
+                            }
+                          />
+                          Kích hoạt
+                        </label>
+                        <button
+                          type="button"
+                          aria-label={`Xóa quyền lợi ${benefit.label || tier.name}`}
+                          onClick={() => removeBenefit(tier.key, benefit.key)}
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="loyalty-tier-footnote">
+            Quyền lợi tài chính mới được thêm ở trạng thái tắt. Admin phải chủ
+            động chọn “Kích hoạt” trước khi quyền lợi xuất hiện cho khách.
+          </p>
+        </section>
 
         <div className="loyalty-preview">
           <strong>Ưu đãi khách nhận được</strong>

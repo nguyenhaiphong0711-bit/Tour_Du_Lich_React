@@ -6,9 +6,10 @@
 |---|---|---|
 | Chăm sóc đánh giá tiêu cực sau tour | Đã triển khai và đang chạy production | Các thay đổi review care trên `main`; health production được xác minh HTTP 200 |
 | Quản lý khiếu nại | Đã hợp nhất và deploy production | Commit `73af27b`; bốn job CI của PR đều đạt, `/health` và trang chủ production trả HTTP 200 |
-| CRM khách hàng 360° | Đã triển khai trong workspace; đang chờ PR/CI | Audit chi tiết và ma trận kiểm thử tại `reports/crm-360-audit-2026-12-31.md`; chưa đánh dấu hoàn tất production |
+| CRM khách hàng 360° | Đã hợp nhất và xác minh production | Commit `93fa7bf`; bốn job CI đạt, `/health` và trang chủ production trả HTTP 200 |
+| Phân hạng khách hàng thân thiết | Đã triển khai trong workspace; chờ PR/CI | Audit và ma trận kiểm thử tại `reports/loyalty-tier-audit-2026-12-31.md`; chưa deploy production |
 
-Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái P0 này là mốc cập nhật mới nhất; kết quả CRM chỉ chuyển sang hoàn tất sau khi CI xanh, merge và xác minh production.
+Các mục audit bên dưới ghi lại kết quả ở thời điểm cũ. Bảng trạng thái phía trên là mốc cập nhật mới nhất.
 
 ## Phạm vi và nguồn
 

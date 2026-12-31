@@ -258,9 +258,11 @@ module.exports.editPatch = async (req: TourRequest, res: TourResponse) => {
       if(order.status === "cancel") {
         await loyalty.release(order.id, session);
         await require("../../helpers/coupon.helper").release(order, session);
+        if(order.customerId) await loyalty.syncTier(order.customerId, session, "order_cancelled");
       } else if(order.paymentStatus === "paid") {
         await loyalty.commit(order.id, session);
         await require("../../helpers/coupon.helper").commit(order, session);
+        if(order.status === "done") await loyalty.snapshotCompletedOrder(order, session);
       }
       const operations = require("../../helpers/operations.helper");
       await operations.audit("order.updated", req.account.id, order.id, data.status, session);

@@ -116,6 +116,7 @@ module.exports.settleInSession = async (session, provider, reference, amount, su
     } else if(order.paymentStatus === "paid") {
       await loyalty.commit(order.id, session);
       await couponHelper.commit(order, session);
+      if(order.status === "done") await loyalty.snapshotCompletedOrder(order, session);
     }
     const operations = require("./operations.helper");
     await operations.audit("payment.settled", provider, order.id, payment.reference, session);

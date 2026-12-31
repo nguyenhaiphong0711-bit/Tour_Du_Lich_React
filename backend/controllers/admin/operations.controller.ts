@@ -1023,13 +1023,40 @@ module.exports.patchRefundById = defineHandler(async (req, res) => {
   };
   let refund;
   try {
-    refund = await Refund.findOneAndUpdate({ _id: req.params.id, status: from }, { $set: update }, { new: true });
+    refund = await mongoose.connection.transaction(async session => {
+      const updated = await Refund.findOneAndUpdate(
+        { _id: req.params.id, status: from },
+        { $set: update },
+        { new: true, session }
+      );
+      if(!updated) return null;
+      if(value.status === "completed") {
+        const order = await Order.findById(updated.orderId)
+          .select("customerId")
+          .session(session)
+          .lean();
+        if(order?.customerId) {
+          await require("../../helpers/loyalty.helper").syncTier(
+            order.customerId,
+            session,
+            "refund_completed"
+          );
+        }
+      }
+      await operations.audit(
+        "refund." + value.status,
+        req.account.id,
+        updated.orderId,
+        value.reference || value.note || "",
+        session
+      );
+      return updated;
+    });
   } catch(error) {
     if(error.code === 11000) return fail(res, "Mã giao dịch hoàn tiền đã được ghi nhận.", 409);
     throw error;
   }
   if(!refund) return fail(res, "Trạng thái hoàn tiền không cho phép.", 409);
-  await operations.audit("refund." + value.status, req.account.id, refund.orderId, value.reference || value.note || "");
   reply(res, {});
 });
 

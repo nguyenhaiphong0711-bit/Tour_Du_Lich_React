@@ -1621,8 +1621,11 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
     voucherValidityDays: 14
   }).expect(200);
   assert.equal(configured.body.data.policy.pointsPerVnd, 20000);
+  assert.deepEqual(configured.body.data.policy.tiers.map(tier => tier.minSpend), [0, 10000000, 30000000, 70000000, 150000000]);
+  assert.equal(configured.body.data.policy.tiers.flatMap(tier => tier.benefits).some(benefit => benefit.financial && benefit.active), false);
   const publicPolicy = await request(app).get("/api/v1/customer/reward-policy").expect(200);
   assert.equal(publicPolicy.body.data.pointsPerVnd, 20000);
+  assert.equal(publicPolicy.body.data.tiers[2].multiplier, 1.5);
   assert.equal(publicPolicy.body.data.redemptionPoints, 10);
   assert.equal((await Order.findById(oldOrder.id)).rewardPointsPerVnd, 10000);
 
@@ -1708,6 +1711,144 @@ test("Admin cấu hình được chính sách điểm và voucher, bảo toàn �
   assert.equal(denied.body.code, "error");
   await request(app).patch("/api/v1/admin/business/loyalty")
     .set("Cookie", token(viewer)).send(pausedPolicy).expect(403);
+});
+
+test("Phân hạng khách theo chi tiêu sau hoàn, ghi lịch sử một lần và áp hệ số điểm đã chốt", async () => {
+  const customer = await CustomerAccount.create({
+    email: "loyalty-tier@example.com",
+    fullName: "Khách phân hạng",
+    phone: "0903333444"
+  });
+  const loyalty = require("../helpers/loyalty.helper");
+  assert.equal(loyalty.tierForSpend(9999999).current.key, "member");
+  assert.equal(loyalty.tierForSpend(10000000).current.key, "silver");
+  assert.equal(loyalty.tierForSpend(30000000).current.key, "gold");
+  assert.equal(loyalty.tierForSpend(70000000).current.key, "platinum");
+  assert.equal(loyalty.tierForSpend(150000000).current.key, "diamond");
+
+  const order = await Order.create({
+    code: "LOYALTY-TIER-001",
+    customerId: customer.id,
+    fullName: customer.fullName,
+    phone: customer.phone,
+    items: [],
+    total: 10000000,
+    paidAmount: 10000000,
+    paymentStatus: "paid",
+    status: "done"
+  });
+  const snapshot = await loyalty.snapshotCompletedOrder(order);
+  assert.equal(snapshot.tier, "silver");
+  const savedOrder = await Order.findById(order.id);
+  assert.equal(savedOrder.rewardMultiplier, 1.2);
+  assert.equal(savedOrder.rewardPointsPerVnd, 10000 / 1.2);
+  assert.equal((await loyalty.balance(customer)).earned, 1200);
+
+  const silver = await loyalty.syncTier(customer.id, undefined, "test");
+  assert.equal(silver.current.key, "silver");
+  assert.equal(silver.next.key, "gold");
+  assert.equal(silver.remaining, 20000000);
+  assert.equal(silver.history.length, 1);
+  await loyalty.snapshotCompletedOrder(savedOrder);
+  assert.equal((await loyalty.balance(customer)).earned, 1200);
+  assert.equal((await loyalty.syncTier(customer.id, undefined, "repeat")).history.length, 1);
+  const Refund = require("../models/operations.model").Refund;
+  await Refund.create({ orderId: order.id, amount: 2000000, reason: "Hoàn một phần", status: "completed" });
+  const downgraded = await loyalty.syncTier(customer.id, undefined, "refund_completed");
+  assert.equal(downgraded.current.key, "member");
+  assert.equal(downgraded.spend, 8000000);
+  assert.equal(downgraded.remaining, 2000000);
+  assert.equal(downgraded.history.length, 2);
+  assert.equal((await loyalty.balance(customer)).earned, 960);
+  const repeated = await loyalty.syncTier(customer.id, undefined, "repeat");
+  assert.equal(repeated.history.length, 2);
+
+  const cancelledCustomer = await CustomerAccount.create({
+    email: "loyalty-cancelled@example.com",
+    fullName: "Khách hủy đơn",
+    phone: "0903333555"
+  });
+  await Order.create({
+    code: "LOYALTY-CANCELLED-001",
+    customerId: cancelledCustomer.id,
+    fullName: cancelledCustomer.fullName,
+    phone: cancelledCustomer.phone,
+    items: [],
+    total: 30000000,
+    paidAmount: 30000000,
+    paymentStatus: "paid",
+    status: "cancel"
+  });
+  const cancelledTier = await loyalty.syncTier(cancelledCustomer.id, undefined, "order_cancelled");
+  assert.equal(cancelledTier.current.key, "member");
+  assert.equal(cancelledTier.spend, 0);
+
+  const concurrentCustomer = await CustomerAccount.create({
+    email: "loyalty-concurrent@example.com",
+    fullName: "Khách đồng thời",
+    phone: "0903333666"
+  });
+  await Order.create({
+    code: "LOYALTY-CONCURRENT-001",
+    customerId: concurrentCustomer.id,
+    fullName: concurrentCustomer.fullName,
+    phone: concurrentCustomer.phone,
+    items: [],
+    total: 30000000,
+    paidAmount: 30000000,
+    paymentStatus: "paid",
+    status: "done"
+  });
+  const concurrentResults = await Promise.all([
+    loyalty.syncTier(concurrentCustomer.id, undefined, "concurrent_a"),
+    loyalty.syncTier(concurrentCustomer.id, undefined, "concurrent_b")
+  ]);
+  const concurrentSaved = await CustomerAccount.findById(concurrentCustomer.id);
+  assert.deepEqual(concurrentResults.map(result => result.current.key), ["gold", "gold"]);
+  assert.equal(concurrentSaved.loyaltyTier, "gold");
+  assert.equal(concurrentSaved.loyaltyTierVersion, 1);
+  assert.equal(concurrentSaved.loyaltyTierHistory.length, 1);
+  const customerProfile = await request(app)
+    .get("/api/v1/customer/me")
+    .set("Cookie", customerToken(concurrentCustomer))
+    .expect(200);
+  assert.equal(customerProfile.body.data.loyaltyTier.current.key, "gold");
+  assert.equal(customerProfile.body.data.loyaltyTier.history.length, 1);
+});
+
+test("Admin cấu hình ngưỡng hạng tăng dần và quyền lợi tài chính mặc định tắt", async () => {
+  const tiers = [
+    { key: "member", name: "Member", minSpend: 0, multiplier: 1, benefits: [] },
+    { key: "silver", name: "Silver", minSpend: 10000000, multiplier: 1.2, benefits: [] },
+    { key: "gold", name: "Gold", minSpend: 30000000, multiplier: 1.5, benefits: [
+      { key: "gold-credit", label: "Ưu đãi tài chính thử nghiệm", financial: true, active: false }
+    ] },
+    { key: "platinum", name: "Platinum", minSpend: 70000000, multiplier: 2, benefits: [] },
+    { key: "diamond", name: "Diamond", minSpend: 150000000, multiplier: 2.5, benefits: [] }
+  ];
+  const configured = await admin("patch", "loyalty").send({
+    active: true,
+    pointsPerVnd: 10000,
+    redemptionPoints: 100,
+    voucherPercent: 5,
+    voucherMaxDiscount: 500000,
+    voucherValidityDays: 30,
+    tiers
+  }).expect(200);
+  assert.equal(configured.body.data.policy.tiers[2].benefits[0].financial, true);
+  assert.equal(configured.body.data.policy.tiers[2].benefits[0].active, false);
+
+  const invalidTiers = tiers.map(tier => ({ ...tier }));
+  invalidTiers[2] = { ...invalidTiers[2], minSpend: 9000000 };
+  await admin("patch", "loyalty").send({
+    active: true,
+    pointsPerVnd: 10000,
+    redemptionPoints: 100,
+    voucherPercent: 5,
+    voucherMaxDiscount: 500000,
+    voucherValidityDays: 30,
+    tiers: invalidTiers
+  }).expect(400);
 });
 
 test("Lịch điều hành phân cấp đội trưởng và nhân viên theo tháng và chặn truy cập ngoài đội", async () => {
