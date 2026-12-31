@@ -674,10 +674,21 @@ try {
   await reviewSection.getByRole("button", { name: "Lưu thay đổi" }).click();
   await reviewSection.getByText("Tour rất đáng đi", { exact: true }).waitFor();
   await reviewPage.goto(`http://127.0.0.1:3000/blog/${reviewArticle.slug}`);
-  await reviewSection.getByLabel("Tên hiển thị").fill("Khách kiểm thử");
-  await reviewSection.getByLabel("Nội dung", { exact: true }).fill("Bài viết hữu ích");
-  await reviewSection.getByRole("button", { name: "Gửi nhận xét" }).click();
-  await reviewSection.getByText("Bài viết hữu ích", { exact: true }).waitFor();
+  const articleReviewSection = reviewPage.locator(".customer-reviews").filter({
+    has: reviewPage.getByRole("heading", { name: "Bình luận bài viết" })
+  });
+  await articleReviewSection
+    .getByLabel("Tên hiển thị")
+    .fill("Khách kiểm thử");
+  await articleReviewSection
+    .getByLabel("Nội dung", { exact: true })
+    .fill("Bài viết hữu ích");
+  await articleReviewSection
+    .getByRole("button", { name: "Gửi nhận xét" })
+    .click();
+  await articleReviewSection
+    .getByText("Bài viết hữu ích", { exact: true })
+    .waitFor();
   await reviewPage.goto("http://127.0.0.1:3000/admin/account/login");
   await reviewPage.getByLabel("Email", { exact: true }).fill("browser@example.com");
   await reviewPage.getByLabel("Mật khẩu", { exact: true }).fill("Password@123");
