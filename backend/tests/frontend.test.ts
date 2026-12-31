@@ -1030,6 +1030,7 @@ try {
   await phonePage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await phonePage.setViewportSize({ width: 1440, height: 900 });
+  await phonePage.goto("http://127.0.0.1:3000/admin/business/list");
   await phonePage.getByRole("button", { name: "Báo cáo lợi nhuận" }).click();
   await phonePage.getByRole("heading", { name: "Báo cáo kinh doanh" }).waitFor();
   process.env.GMAIL_USER = "test@example.com";
