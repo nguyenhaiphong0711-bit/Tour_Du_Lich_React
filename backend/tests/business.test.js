@@ -973,6 +973,174 @@ test("CRM tra lịch sử khách theo số điện thoại có phân trang, quy�
   assert.equal(second.orders.every(order => order.phone === "0901111000"), true);
 });
 
+test("CRM 360 tổng hợp nghiệp vụ và chỉ cấp dữ liệu thanh toán theo quyền", async () => {
+  const phone = "0904567890";
+  const linkedCustomer = await CustomerAccount.create({
+    email: "crm-360@example.com",
+    fullName: "Khách CRM 360",
+    phone,
+    pointsSpent: 10
+  });
+  const CustomerProfile = require("../models/operations.model").Customer;
+  await CustomerProfile.create({
+    phone,
+    name: "Khách CRM 360",
+    notes: "Ưu tiên phòng tầng thấp.",
+    followUpAt: new Date(Date.now() + 86400000),
+    followUpStatus: "pending",
+    owner: account.id
+  });
+  await Order.create({
+    code: "CRM360-PHONE-ONLY",
+    fullName: "Khách CRM 360",
+    phone,
+    items: [],
+    total: 250000,
+    paymentStatus: "unpaid",
+    status: "initial",
+    createdAt: new Date(Date.now() - 7 * 86400000)
+  });
+  await Order.create({
+    code: "CRM360-ACCOUNT-ONLY",
+    customerId: linkedCustomer.id,
+    fullName: linkedCustomer.fullName,
+    phone: "0900000000",
+    items: [],
+    total: 500000,
+    paidAmount: 500000,
+    paymentStatus: "paid",
+    status: "cancel",
+    createdAt: new Date(Date.now() - 6 * 86400000)
+  });
+  const order = await Order.create({
+    code: "CRM360-001",
+    customerId: linkedCustomer.id,
+    fullName: linkedCustomer.fullName,
+    phone,
+    items: [{ tourId: tour.id, locationFrom: city.id, name: "Tour CRM 360", quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }],
+    total: 1000000,
+    paidAmount: 1000000,
+    paymentMethod: "money",
+    paymentStatus: "paid",
+    status: "done",
+    paidAt: new Date()
+  });
+  await Payment.create({
+    orderId: order.id,
+    provider: "manual",
+    reference: "CRM360-PAY-001",
+    amount: 1000000,
+    status: "paid",
+    paidAt: new Date()
+  });
+  const { Refund } = require("../models/operations.model");
+  await Refund.create({ orderId: order.id, amount: 100000, reason: "Hoàn một phần", status: "completed" });
+  const personalVoucher = await require("../models/customer-voucher.model").create({
+    code: "CRM360-POINT-001",
+    customerId: linkedCustomer.id,
+    percent: 5,
+    pointsCost: 100,
+    maxDiscount: 200000,
+    expiresAt: new Date(Date.now() + 86400000)
+  });
+  const review = await require("../models/review.model").create({
+    targetType: "tour",
+    targetId: tour.id,
+    targetTitle: "Tour CRM 360",
+    authorName: linkedCustomer.fullName,
+    content: "Hướng dẫn viên hỗ trợ nhiệt tình.",
+    rating: 5,
+    verifiedOrderId: order.id,
+    verifiedCustomerId: linkedCustomer.id
+  });
+  await require("../models/complaint.model").create({
+    customerId: linkedCustomer.id,
+    orderId: order.id,
+    code: "KN-2027-00020",
+    subject: "Cần kiểm tra phòng",
+    content: "Khách cần xác nhận lại hạng phòng.",
+    category: "hotel",
+    status: "processing"
+  });
+  await require("../models/review-care-case.model").create({
+    reviewId: review.id,
+    orderId: String(order.id),
+    customerId: linkedCustomer.id,
+    customerName: linkedCustomer.fullName,
+    targetTitle: "Tour CRM 360",
+    triggerRating: 2,
+    reviewRating: 2,
+    reviewContent: "Khách có phản ánh cần nhân viên theo dõi.",
+    status: "new",
+    priority: "high",
+    dueAt: new Date(Date.now() + 86400000)
+  });
+
+  const basePath = "/api/v1/admin/operations/customer/" + phone + "/360";
+  const adminView = (await request(app).get(basePath).set("Cookie", cookie).expect(200)).body.data;
+  assert.equal(adminView.summary.totalOrders, 3);
+  assert.equal(adminView.summary.completedTours, 1);
+  assert.equal(adminView.summary.totalSpend, 900000);
+  assert.equal(adminView.summary.availablePoints, 80);
+  assert.equal(adminView.summary.availableVouchers, 1);
+  assert.equal(adminView.summary.averageRating, 5);
+  assert.equal(adminView.summary.openComplaints, 1);
+  assert.equal(adminView.orders[0].code, "CRM360-001");
+  assert.deepEqual(new Set(adminView.orders.map(item => item.code)), new Set([
+    "CRM360-001",
+    "CRM360-PHONE-ONLY",
+    "CRM360-ACCOUNT-ONLY"
+  ]));
+  assert.equal(adminView.payments[0].refundedAmount, 100000);
+  assert.equal(adminView.notes.text, "Ưu tiên phòng tầng thấp.");
+  assert.equal(adminView.careHistory[0].targetTitle, "Tour CRM 360");
+
+  const operationsRole = await Role.create({ name: "CRM vận hành", permissions: ["operations-manage"] });
+  const operationsAccount = await Account.create({
+    fullName: "Nhân viên CRM",
+    email: "crm-operations@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: operationsRole.id
+  });
+  const operationsView = (await request(app).get(basePath).set("Cookie", token(operationsAccount)).expect(200)).body.data;
+  assert.equal(operationsView.notes.text, "Ưu tiên phòng tầng thấp.");
+  assert.equal(Object.hasOwn(operationsView, "payments"), false);
+  assert.equal(Object.hasOwn(operationsView.summary, "totalSpend"), false);
+  assert.equal(Object.hasOwn(operationsView.orders[0], "paidAmount"), false);
+  assert.equal(Object.hasOwn(operationsView.orders[0], "paymentStatus"), false);
+  const legacyOperationsView = (await request(app).get("/api/v1/admin/operations/customer/" + phone)
+    .set("Cookie", token(operationsAccount)).expect(200)).body.data;
+  assert.equal(Object.hasOwn(legacyOperationsView.orders[0], "total"), false);
+  assert.equal(Object.hasOwn(legacyOperationsView.orders[0], "paidAmount"), false);
+
+  const financeRole = await Role.create({ name: "CRM kế toán", permissions: ["finance-reconcile"] });
+  const financeAccount = await Account.create({
+    fullName: "Kế toán CRM",
+    email: "crm-finance@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: financeRole.id
+  });
+  const financeView = (await request(app).get(basePath).set("Cookie", token(financeAccount)).expect(200)).body.data;
+  assert.equal(financeView.summary.totalSpend, 900000);
+  assert.equal(financeView.payments[0].orderCode, "CRM360-001");
+  assert.equal(Object.hasOwn(financeView, "notes"), false);
+  assert.equal(Object.hasOwn(financeView, "complaints"), false);
+  assert.equal(Object.hasOwn(financeView.profile, "preferences"), false);
+
+  const deniedRole = await Role.create({ name: "Không có quyền CRM", permissions: ["tour-view"] });
+  const deniedAccount = await Account.create({
+    fullName: "Người xem tour",
+    email: "crm-denied@example.com",
+    password: await bcrypt.hash(testCredential, 4),
+    status: "active",
+    role: deniedRole.id
+  });
+  await request(app).get(basePath).set("Cookie", token(deniedAccount)).expect(403);
+  assert.equal(personalVoucher.code, "CRM360-POINT-001");
+});
+
 test("Đối soát công nợ tính đúng số dư, lọc theo hạn, tìm khách và xuất CSV", async () => {
   const overdue = await Order.create({
     code: "REC-OVER-001",

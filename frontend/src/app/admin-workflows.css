@@ -949,6 +949,97 @@
   font-size: 13px;
 }
 
+.original-admin .customer-360-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 14px 0;
+  color: #626b7a;
+  font-size: 13px;
+}
+
+.original-admin .customer-360-identity strong {
+  color: #24263a;
+  font-size: 16px;
+}
+
+.original-admin .customer-360-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -2px 16px;
+  padding: 4px 2px 10px;
+  border-bottom: 1px solid #e6e7f0;
+}
+
+.original-admin .customer-360-tabs button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid #dfe2ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #51586a;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.original-admin .customer-360-tabs button.is-active {
+  border-color: #6657d8;
+  background: #f0efff;
+  color: #4034a5;
+}
+
+.original-admin .customer-360-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.original-admin .customer-360-summary article,
+.original-admin .customer-360-row,
+.original-admin .customer-360-notes {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid #e6e7f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.original-admin .customer-360-summary article span,
+.original-admin .customer-360-row span,
+.original-admin .customer-360-row small,
+.original-admin .customer-360-notes small {
+  color: #747b8b;
+  font-size: 12px;
+}
+
+.original-admin .customer-360-summary article strong {
+  color: #24263a;
+  font-size: 18px;
+}
+
+.original-admin .customer-360-list {
+  display: grid;
+  gap: 10px;
+}
+
+.original-admin .customer-360-list h4 {
+  margin: 8px 0 0;
+  color: #34364a;
+}
+
+.original-admin .customer-360-row p,
+.original-admin .customer-360-notes p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.original-admin .customer-360-row strong {
+  color: #34364a;
+}
+
 @media (max-width: 767px) {
   .original-admin .customer-history-heading,
   .original-admin .customer-history-order-heading,
@@ -960,6 +1051,14 @@
   .original-admin .customer-history-heading button,
   .original-admin .customer-history-pagination button {
     width: 100%;
+  }
+
+  .original-admin .customer-360-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .original-admin .customer-360-summary article {
+    padding: 10px;
   }
 }
 

@@ -114,10 +114,13 @@
 
 ## Lịch sử khách trong CRM theo số điện thoại
 
-- Chỉ nhân viên có quyền vận hành hoặc cài đặt được tra cứu; số điện thoại phải đúng 10 chữ số, bắt đầu bằng 0.
+- Hồ sơ 360 cho phép nhân viên vận hành/cài đặt xem dữ liệu chăm sóc; nhân viên có `finance-reconcile`, `business-manage` hoặc `setting-manage` mới xem lịch sử thanh toán và tổng chi tiêu.
+- Nhân viên không có quyền tài chính không nhận trường số tiền, trạng thái thanh toán hoặc giao dịch trong DTO hồ sơ 360. API thanh toán không trả ghi chú CRM hay nội dung chăm sóc cho tài khoản chỉ có quyền tài chính.
+- Số điện thoại phải đúng 10 chữ số, bắt đầu bằng 0.
 - Kết quả gồm đơn chưa xóa có số điện thoại trùng với số đang tra và đơn gắn với tài khoản khách hiện có số đó. Tài khoản khách chỉ được dùng để tìm theo customerId, không trả email hay thông tin xác thực.
 - Danh sách mới nhất đứng trước; khi thời điểm tạo bằng nhau, sắp xếp theo ID để phân trang ổn định. Mỗi trang có 20 đơn và API trả tổng số/trang.
-- DTO lịch sử chỉ có mã đơn, tên/số điện thoại, số tiền, trạng thái, ngày tạo và tên/ngày/số lượng hành khách của tour. Không trả email, ghi chú đơn, mã nhân viên, ảnh nội bộ hoặc giá chi tiết từng hành khách.
+- DTO lịch sử chỉ có mã đơn, tên/số điện thoại, trạng thái, ngày tạo và tên/ngày/số lượng hành khách của tour; trường số tiền/thanh toán chỉ có khi nhân viên có quyền tài chính. Không trả email, ghi chú đơn, ảnh nội bộ hoặc giá chi tiết từng hành khách.
+- Điểm/voucher, đánh giá, khiếu nại, review care, lịch gọi lại và ghi chú nội bộ được tổng hợp từ module hiện có; dữ liệu demo bị loại khỏi số liệu chăm sóc.
 - API từ chối số điện thoại hoặc số trang không hợp lệ; không trả đơn đã xóa.
 
 ## Lịch điều hành theo đội

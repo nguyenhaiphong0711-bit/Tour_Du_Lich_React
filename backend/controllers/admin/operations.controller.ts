@@ -28,6 +28,9 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
   const phone = req.params.phone;
   const page = Number(req.query.page || 1);
   const pageSize = 20;
+  const canViewFinance = ["finance-reconcile", "business-manage", "setting-manage"].some(permission =>
+    req.permissions.includes(permission)
+  );
   if(!/^0[0-9]{9}$/.test(phone)) return fail(res, "Số điện thoại không hợp lệ.");
   if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
     return fail(res, "Trang lịch sử không hợp lệ.");
@@ -48,7 +51,7 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
   };
   const [orders, total] = await Promise.all([
     Order.find(orderFilter)
-      .select("code fullName phone total status paymentStatus paidAmount createdAt items")
+      .select("code fullName phone status createdAt items " + (canViewFinance ? "total paymentStatus paidAmount" : ""))
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize),
@@ -59,11 +62,13 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
     code: order.code,
     fullName: order.fullName,
     phone: order.phone,
-    total: order.total || 0,
-    paidAmount: order.paidAmount || 0,
     status: order.status,
-    paymentStatus: order.paymentStatus,
     createdAt: order.createdAt,
+    ...(canViewFinance ? {
+      total: order.total || 0,
+      paidAmount: order.paidAmount || 0,
+      paymentStatus: order.paymentStatus || "unpaid"
+    } : {}),
     items: (order.items || []).map(item => ({
       name: item.name || "",
       departureDate: item.departureDate || null,
@@ -97,6 +102,375 @@ module.exports.getCustomerById = defineHandler(async (req, res) => {
     page,
     pageSize,
     pageCount: Math.ceil(total / pageSize)
+  });
+});
+
+module.exports.getCustomer360 = defineHandler(async (req, res) => {
+  const phone = String(req.params.phone || "");
+  const page = Number(req.query.page || 1);
+  const pageSize = 20;
+  const canOperate = ["operations-manage", "setting-manage"].some(permission =>
+    req.permissions.includes(permission)
+  );
+  const canViewFinance = ["finance-reconcile", "business-manage", "setting-manage"].some(permission =>
+    req.permissions.includes(permission)
+  );
+  if(!canOperate && !canViewFinance) return fail(res, "Bạn không có quyền xem hồ sơ khách hàng.", 403);
+  if(!/^0[0-9]{9}$/.test(phone)) return fail(res, "Số điện thoại không hợp lệ.");
+  if(!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return fail(res, "Trang lịch sử không hợp lệ.");
+  }
+
+  const CustomerAccount = require("../../models/customer-account.model");
+  const [profile, linkedAccounts] = await Promise.all([
+    Customer.findOne({ phone }).select("phone name preferences notes followUpAt followUpStatus pipelineStage source estimatedValue lastContactAt pipelineHistory version isDemo owner updatedAt"),
+    CustomerAccount.find({ phone }).select("_id fullName pointsSpent")
+  ]);
+  const customerIds = linkedAccounts.map(item => String(item._id));
+  const orderFilter = {
+    deleted: false,
+    $or: [
+      { phone },
+      ...(customerIds.length ? [{ customerId: { $in: customerIds } }] : [])
+    ]
+  };
+  const [orderCount, completedTours, pageOrders, relatedOrders] = await Promise.all([
+    Order.countDocuments(orderFilter),
+    Order.countDocuments({ ...orderFilter, status: "done" }),
+    Order.find(orderFilter)
+      .select("code fullName phone total paidAmount paymentMethod status paymentStatus paidAt createdAt items")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean(),
+    Order.find(orderFilter)
+      .select("_id code total paidAmount paymentMethod status paymentStatus paidAt createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(5000)
+      .lean()
+  ]);
+  const orderIds = relatedOrders.map(item => item._id);
+  const orderCodeById = new Map<string, string>(relatedOrders.map(item => [String(item._id), item.code]));
+  const safeOrders = pageOrders.map(order => ({
+    id: String(order._id),
+    code: order.code,
+    fullName: order.fullName,
+    phone: order.phone,
+    status: order.status,
+    createdAt: order.createdAt,
+    items: (order.items || []).map(item => ({
+      name: item.name || "",
+      departureDate: item.departureDate || null,
+      quantityAdult: item.quantityAdult || 0,
+      quantityChildren: item.quantityChildren || 0,
+      quantityBaby: item.quantityBaby || 0
+    })),
+    ...(canViewFinance ? {
+      total: order.total || 0,
+      paidAmount: order.paidAmount || 0,
+      paymentStatus: order.paymentStatus || "unpaid",
+      paymentMethod: order.paymentMethod || "",
+      paidAt: order.paidAt || null
+    } : {})
+  }));
+
+  const summary: Record<string, unknown> = {
+    totalOrders: orderCount,
+    completedTours,
+    averageRating: 0,
+    reviewCount: 0,
+    openComplaints: 0,
+    customerAccounts: customerIds.length
+  };
+  let operationData: Record<string, unknown> = {};
+  if(canOperate) {
+    const Review = require("../../models/review.model");
+    const Complaint = require("../../models/complaint.model");
+    const ReviewCareCase = require("../../models/review-care-case.model");
+    const Voucher = require("../../models/customer-voucher.model");
+    const couponWallet = require("../../helpers/coupon-wallet.helper");
+    const loyalty = require("../../helpers/loyalty.helper");
+    const reviewFilter = orderIds.length
+      ? { verifiedOrderId: { $in: orderIds } }
+      : { _id: { $exists: false } };
+    const relatedFilter = [
+      ...(customerIds.length ? [{ customerId: { $in: customerIds } }] : []),
+      ...(orderIds.length ? [{ orderId: { $in: orderIds.map(String) } }] : [])
+    ];
+    const [balances, pointsHistory, personalVouchers, campaignVouchers, campaignHistory, reviews, reviewStats, openComplaintCount, complaints, careCases, followupAudit, owner] = await Promise.all([
+      Promise.all(linkedAccounts.map(account => loyalty.balance(account))),
+      Promise.all(linkedAccounts.map(account => loyalty.history(account))),
+      customerIds.length
+        ? Voucher.find({ customerId: { $in: customerIds } }).select("code percent pointsCost maxDiscount expiresAt usedOrderId reservedOrderId createdAt").sort({ createdAt: -1 }).limit(100).lean()
+        : Promise.resolve([]),
+      Promise.all(customerIds.map(customerId => couponWallet.list(customerId))),
+      Promise.all(customerIds.map(customerId => couponWallet.history(customerId))),
+      orderIds.length
+        ? Review.find(reviewFilter).select("targetType targetTitle content rating verifiedOrderId createdAt").sort({ createdAt: -1, _id: -1 }).limit(50).lean()
+        : Promise.resolve([]),
+      orderIds.length
+        ? Review.aggregate([
+            { $match: { ...reviewFilter, rating: { $type: "number" } } },
+            { $group: { _id: null, count: { $sum: 1 }, average: { $avg: "$rating" } } }
+          ])
+        : Promise.resolve([]),
+      relatedFilter.length
+        ? Complaint.countDocuments({ isDemo: { $ne: true }, status: { $in: ["pending", "processing"] }, $or: relatedFilter })
+        : Promise.resolve(0),
+      relatedFilter.length
+        ? Complaint.find({ isDemo: { $ne: true }, $or: relatedFilter }).select("code subject category status priority dueAt resolvedAt response createdAt updatedAt orderId orderCodeSnapshot").sort({ createdAt: -1, _id: -1 }).limit(50).lean()
+        : Promise.resolve([]),
+      relatedFilter.length
+        ? ReviewCareCase.find({ isDemo: { $ne: true }, $or: relatedFilter }).select("targetTitle reviewRating reviewContent status priority assignedTo dueAt resolution complaintId createdAt updatedAt orderId").sort({ createdAt: -1, _id: -1 }).limit(50).lean()
+        : Promise.resolve([]),
+      profile
+        ? Audit.find({ entityType: "customer", entityId: phone, action: /^customer\.followup\./ }).select("action actor before after createdAt").sort({ createdAt: -1, _id: -1 }).limit(50).lean()
+        : Promise.resolve([]),
+      profile?.owner && validId(profile.owner) ? AccountAdmin.findById(profile.owner).select("fullName").lean() : Promise.resolve(null)
+    ]);
+    const reviewSummary = reviewStats[0] || {};
+    summary.averageRating = reviewSummary.average ? Number(reviewSummary.average.toFixed(1)) : 0;
+    summary.reviewCount = reviewSummary.count || 0;
+    summary.openComplaints = openComplaintCount;
+    const now = new Date();
+    const personal = personalVouchers.map(item => ({
+      id: String(item._id),
+      code: item.code,
+      percent: item.percent,
+      pointsCost: item.pointsCost || 0,
+      maxDiscount: item.maxDiscount,
+      expiresAt: item.expiresAt,
+      used: !!item.usedOrderId,
+      reserved: !!item.reservedOrderId,
+      available: !item.usedOrderId && !item.reservedOrderId && item.expiresAt > now
+    }));
+    const campaignList = campaignVouchers.flat();
+    const pointBalances = balances.reduce((total, item) => ({
+      earned: total.earned + (Number(item.earned) || 0),
+      spent: total.spent + (Number(item.spent) || 0),
+      available: total.available + (Number(item.available) || 0)
+    }), { earned: 0, spent: 0, available: 0 });
+    const pointEvents = [...pointsHistory.flat(), ...campaignHistory.flat()]
+      .sort((left, right) => new Date(right.createdAt || right.occurredAt).getTime() - new Date(left.createdAt || left.occurredAt).getTime())
+      .slice(0, 100);
+    summary.availablePoints = pointBalances.available;
+    summary.availableVouchers = personal.filter(item => item.available).length + campaignList.filter(item => item.canUse).length;
+    const followups = profile?.followUpAt ? [{
+      action: profile.followUpStatus || "pending",
+      at: profile.followUpAt,
+      lastContactAt: profile.lastContactAt || null
+    }] : [];
+    operationData = {
+      profile: profile ? {
+        phone: profile.phone,
+        name: profile.name || relatedOrders[0]?.fullName || "",
+        preferences: profile.preferences || "",
+        followUpAt: profile.followUpAt || null,
+        followUpStatus: profile.followUpStatus || "none",
+        pipelineStage: profile.pipelineStage || "lead",
+        source: profile.source || "other",
+        estimatedValue: profile.estimatedValue || 0,
+        lastContactAt: profile.lastContactAt || null,
+        ownerId: profile.owner || "",
+        ownerName: owner?.fullName || "",
+        pipelineHistory: (profile.pipelineHistory || []).map(event => ({ stage: event.stage, actor: String(event.actor || "system"), at: event.at || null })),
+        version: profile.version || 0,
+        isDemo: !!profile.isDemo
+      } : {
+        phone,
+        name: relatedOrders[0]?.fullName || "",
+        preferences: "",
+        followUpAt: null,
+        followUpStatus: "none",
+        pipelineStage: "lead",
+        source: "other",
+        estimatedValue: 0,
+        lastContactAt: null,
+        ownerId: "",
+        ownerName: "",
+        pipelineHistory: [],
+        version: 0,
+        isDemo: false
+      },
+      points: { ...pointBalances, history: pointEvents },
+      vouchers: {
+        availableCount: summary.availableVouchers,
+        personal,
+        campaigns: campaignList
+      },
+      reviews: {
+        averageRating: summary.averageRating,
+        total: summary.reviewCount,
+        items: reviews.map(item => ({
+          id: String(item._id),
+          targetType: item.targetType,
+          targetTitle: item.targetTitle,
+          content: item.content,
+          rating: item.rating,
+          orderCode: orderCodeById.get(String(item.verifiedOrderId)) || "",
+          createdAt: item.createdAt
+        }))
+      },
+      complaints: complaints.map(item => ({
+        id: String(item._id),
+        code: item.code || "",
+        subject: item.subject,
+        category: item.category || "other",
+        status: item.status,
+        priority: item.priority || "medium",
+        dueAt: item.dueAt || null,
+        resolvedAt: item.resolvedAt || null,
+        response: item.response || "",
+        orderCode: orderCodeById.get(String(item.orderId)) || item.orderCodeSnapshot || "",
+        createdAt: item.createdAt
+      })),
+      careHistory: careCases.map(item => ({
+        id: String(item._id),
+        targetTitle: item.targetTitle,
+        reviewRating: item.reviewRating,
+        reviewContent: item.reviewContent,
+        status: item.status,
+        priority: item.priority,
+        assignedTo: item.assignedTo || "",
+        dueAt: item.dueAt || null,
+        resolution: item.resolution || "",
+        complaintId: item.complaintId || "",
+        orderCode: orderCodeById.get(String(item.orderId)) || "",
+        createdAt: item.createdAt
+      })),
+      appointments: {
+        current: followups,
+        history: followupAudit.map(item => ({
+          action: item.action,
+          actor: item.actor || "",
+          before: item.before || null,
+          after: item.after || null,
+          createdAt: item.createdAt
+        }))
+      },
+      notes: {
+        text: profile?.notes || "",
+        updatedAt: profile?.updatedAt || null
+      }
+    };
+  }
+
+  if(canViewFinance) {
+    const Payment = require("../../models/payment.model");
+    const Refund = require("../../models/operations.model").Refund;
+    const [paymentRows, refundRows, spendRows] = await Promise.all([
+      orderIds.length
+        ? Payment.find({ orderId: { $in: orderIds } }).select("orderId provider amount status paidAt createdAt").sort({ createdAt: -1, _id: -1 }).limit(200).lean()
+        : Promise.resolve([]),
+      orderIds.length
+        ? Refund.find({ orderId: { $in: orderIds }, status: "completed" }).select("orderId amount completedAt createdAt").lean()
+        : Promise.resolve([]),
+      Order.aggregate([
+        { $match: orderFilter },
+        {
+          $lookup: {
+            from: Refund.collection.name,
+            localField: "_id",
+            foreignField: "orderId",
+            as: "refundRows"
+          }
+        },
+        {
+          $addFields: {
+            collectedAmount: {
+              $cond: [
+                { $gt: [{ $ifNull: ["$paidAmount", 0] }, 0] },
+                { $ifNull: ["$paidAmount", 0] },
+                { $cond: [{ $eq: ["$paymentStatus", "paid"] }, { $ifNull: ["$total", 0] }, 0] }
+              ]
+            },
+            completedRefundAmount: {
+              $sum: {
+                $map: {
+                  input: "$refundRows",
+                  as: "refund",
+                  in: {
+                    $cond: [
+                      { $eq: ["$$refund.status", "completed"] },
+                      { $ifNull: ["$$refund.amount", 0] },
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        { $match: { status: { $ne: "cancel" } } },
+        {
+          $group: {
+            _id: null,
+            total: {
+              $sum: {
+                $max: [
+                  0,
+                  {
+                    $subtract: [
+                      {
+                        $min: [
+                          { $ifNull: ["$total", "$collectedAmount"] },
+                          "$collectedAmount"
+                        ]
+                      },
+                      "$completedRefundAmount"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ])
+    ]);
+    const refundByOrder = new Map<string, number>();
+    for(const refund of refundRows) {
+      const key = String(refund.orderId);
+      refundByOrder.set(key, (refundByOrder.get(key) || 0) + (Number(refund.amount) || 0));
+    }
+    const paymentsByOrder = new Map<string, any[]>();
+    for(const payment of paymentRows) {
+      const key = String(payment.orderId);
+      const list = paymentsByOrder.get(key) || [];
+      list.push({ provider: payment.provider, amount: payment.amount, status: payment.status, paidAt: payment.paidAt || null, createdAt: payment.createdAt });
+      paymentsByOrder.set(key, list);
+    }
+    summary.totalSpend = Number(spendRows[0]?.total) || 0;
+    operationData.payments = relatedOrders.slice(0, 200).map(order => ({
+      orderId: String(order._id),
+      orderCode: order.code,
+      total: order.total || 0,
+      paidAmount: order.paidAmount || (order.paymentStatus === "paid" ? order.total : 0),
+      refundedAmount: refundByOrder.get(String(order._id)) || 0,
+      paymentStatus: order.paymentStatus || "unpaid",
+      paymentMethod: order.paymentMethod || "",
+      paidAt: order.paidAt || null,
+      status: order.status,
+      transactions: paymentsByOrder.get(String(order._id)) || []
+    }));
+    operationData.paymentHistoryTruncated = orderCount > 200;
+  }
+
+  if(!canOperate) {
+    operationData = {
+      profile: { phone, name: relatedOrders[0]?.fullName || "" },
+      payments: operationData.payments || [],
+      paymentHistoryTruncated: orderCount > 200
+    };
+  }
+  reply(res, {
+    ...operationData,
+    summary,
+    orderCount,
+    orders: canOperate ? safeOrders : [],
+    page: canOperate ? page : 1,
+    pageSize,
+    pageCount: canOperate ? Math.ceil(orderCount / pageSize) : 0,
+    relatedRecordsTruncated: orderCount > relatedOrders.length
   });
 });
 
