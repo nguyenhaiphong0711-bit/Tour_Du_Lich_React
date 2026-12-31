@@ -66,6 +66,9 @@ const expenseSchema = Joi.object({
   tourId: Joi.string().hex().length(24).required(),
   departureId: Joi.string().hex().length(24).allow("").default(""),
   partnerId: Joi.string().hex().length(24).allow("").default(""),
+  sourceServiceId: Joi.string().hex().length(24).allow("").default(""),
+  sourceServiceSnapshot: Joi.any().allow(null),
+  quantity: Joi.number().integer().min(0).max(1000000).default(0),
   title: text(150, true),
   planned: Joi.number().integer().min(0).max(1000000000000).required(),
   actual: Joi.number().integer().min(0).max(1000000000000).required(),
@@ -73,7 +76,9 @@ const expenseSchema = Joi.object({
   notes: text(2000)
 });
 
-const validateExpense = async body => {
+const dateKey = value => new Date(value).toISOString().slice(0, 10);
+
+const validateExpense = async (body, current = null) => {
   const { error, value } = expenseSchema.validate(body);
   if(error || !await Tour.exists({ _id: value.tourId, deleted: false })) {
     throw new Error("Thông tin chi phí hoặc tour không hợp lệ.");
@@ -81,10 +86,87 @@ const validateExpense = async body => {
   if(value.departureId && !await Departure.exists({ _id: value.departureId, tourId: value.tourId })) {
     throw new Error("Lịch khởi hành không thuộc tour.");
   }
+  if(value.sourceServiceId) {
+    if(!value.departureId) {
+      throw new Error("Cần chọn lịch khởi hành để áp dụng bảng giá nhà cung cấp.");
+    }
+    if(value.quantity < 1) {
+      throw new Error("Số lượng theo bảng giá phải lớn hơn 0.");
+    }
+    const departure = await Departure.findOne({ _id: value.departureId, tourId: value.tourId }).select("departureDate");
+    if(!departure) {
+      throw new Error("Không tìm thấy lịch khởi hành thuộc tour.");
+    }
+    const sameService = current && String(current.sourceServiceId || "") === value.sourceServiceId && current.sourceServiceSnapshot;
+    let snapshot;
+    let servicePartnerId;
+    if(sameService) {
+      snapshot = current.sourceServiceSnapshot.toObject
+        ? current.sourceServiceSnapshot.toObject()
+        : current.sourceServiceSnapshot;
+      servicePartnerId = String(current.partnerId || "");
+      if(dateKey(departure.departureDate) < dateKey(snapshot.validFrom) ||
+        dateKey(departure.departureDate) > dateKey(snapshot.validUntil)) {
+        throw new Error("Lịch khởi hành nằm ngoài thời hạn của bảng giá đã chốt.");
+      }
+    } else {
+      const service = await PartnerService.findOne({
+        _id: value.sourceServiceId,
+        deleted: false,
+        status: "active"
+      });
+      if(!service) {
+        throw new Error("Bảng giá không tồn tại hoặc đã tạm dừng.");
+      }
+      const partner = await Partner.findOne({
+        _id: service.partnerId,
+        deleted: false,
+        status: "active"
+      }).select("name");
+      if(!partner) {
+        throw new Error("Nhà cung cấp trong bảng giá không còn hoạt động.");
+      }
+      if(dateKey(departure.departureDate) < dateKey(service.validFrom) ||
+        dateKey(departure.departureDate) > dateKey(service.validUntil)) {
+        throw new Error("Lịch khởi hành nằm ngoài thời hạn áp dụng của bảng giá.");
+      }
+      snapshot = {
+        partnerName: partner.name,
+        code: service.code,
+        name: service.name,
+        unit: service.unit,
+        unitPrice: service.unitPrice,
+        capacity: service.capacity || 0,
+        validFrom: service.validFrom,
+        validUntil: service.validUntil
+      };
+      servicePartnerId = String(service.partnerId);
+    }
+    if(value.partnerId && value.partnerId !== servicePartnerId) {
+      throw new Error("Nhà cung cấp không khớp với bảng giá đã chọn.");
+    }
+    if(snapshot.capacity > 0 && value.quantity > snapshot.capacity) {
+      throw new Error("Số lượng vượt giới hạn của bảng giá nhà cung cấp.");
+    }
+    const planned = value.quantity * snapshot.unitPrice;
+    if(!Number.isSafeInteger(planned) || planned > 1000000000000) {
+      throw new Error("Tổng dự toán vượt giới hạn cho phép.");
+    }
+    value.partnerId = servicePartnerId;
+    value.planned = planned;
+    value.sourceServiceSnapshot = snapshot;
+  } else {
+    value.sourceServiceId = "";
+    value.quantity = 0;
+    value.sourceServiceSnapshot = null;
+  }
   if(value.departureId && await DepartureOperations.exists({ departureId: value.departureId, "settlement.status": "confirmed" })) {
     throw new Error("Chuyến đã quyết toán; không thể thêm hoặc sửa chi phí.");
   }
-  if(value.partnerId && !await Partner.exists({ _id: value.partnerId, deleted: false })) {
+  const keepsDeletedSupplierSnapshot = current && value.sourceServiceId &&
+    String(current.sourceServiceId || "") === value.sourceServiceId && current.sourceServiceSnapshot;
+  if(value.partnerId && !keepsDeletedSupplierSnapshot &&
+    !await Partner.exists({ _id: value.partnerId, deleted: false })) {
     throw new Error("Không tìm thấy đối tác.");
   }
   return value;
@@ -512,11 +594,11 @@ module.exports.patchExpensesById = defineHandler(async (req, res) => {
   }
   const session = await mongoose.startSession();
   try {
-    const value = await validateExpense(req.body);
     let expense;
     await session.withTransaction(async () => {
       const current = await Expense.findOne({ _id: req.params.id, deleted: false }).session(session);
       if(!current) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
+      const value = await validateExpense(req.body, current);
       await touchExpenseRevisions([current.departureId, value.departureId], session);
       expense = await Expense.findOneAndUpdate({ _id: req.params.id, deleted: false }, value, { new: true, session });
       if(!expense) throw Object.assign(new Error("Không tìm thấy chi phí."), { status: 404 });
