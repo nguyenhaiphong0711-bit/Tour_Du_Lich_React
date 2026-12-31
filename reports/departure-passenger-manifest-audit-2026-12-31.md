@@ -37,5 +37,5 @@ Ngày: 31/12/2026
 - Kiểm tra định dạng toàn bộ TSX: đạt.
 - Production build backend/frontend: đạt.
 - Seed guard: từ chối URI database có tên `tourdulich_prod` trước khi kết nối.
-- Browser test Playwright chưa chạy được: Chromium Playwright không tải được do CDN trả HTTP 403; `/usr/bin/chromium` trong môi trường là wrapper thiếu binary `/usr/lib/chromium/chromium`.
-- Chưa xác minh production ở thời điểm lập audit; cập nhật sau khi merge và deploy.
+- Playwright local không chạy được do Chromium không khả dụng trong môi trường; GitHub Actions PR #37 chạy Playwright và đạt 4/4 job trên ma trận Node 22/24/26.
+- PR #37 đã merge thành commit `512d4af`. Vercel production deployment `dpl_2Q6rfuHKhQmpE8Vwknuq9gWPUrJP` ở trạng thái READY; alias `tourdulichreact-zeta.vercel.app` được gắn vào deployment. `/health` trả HTTP 200, trang chủ trả HTTP 200; API quản trị không đăng nhập trả HTTP 401 như yêu cầu.
