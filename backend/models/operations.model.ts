@@ -59,6 +59,13 @@ const Mail = model("NotificationJob", {
 }, [[{ status: 1, nextAt: 1 }, {}]]);
 const Passenger = model("OrderManifest", {
   orderId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
-  passengers: [{ _id: false, name: String, type: { type: String, enum: ["adult", "children", "baby"] }, pickup: String }]
+  passengers: [{
+    _id: false,
+    name: String,
+    type: { type: String, enum: ["adult", "children", "baby"] },
+    pickup: String,
+    tourId: { type: String, default: "" },
+    departureId: { type: String, default: "" }
+  }]
 });
 module.exports = { Customer, Audit, Refund, Mail, Passenger };

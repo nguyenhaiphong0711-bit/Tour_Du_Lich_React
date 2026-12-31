@@ -19,6 +19,49 @@ const { contextDto } = require("../../src/helpers/dto");
 const validId = id => mongoose.isValidObjectId(id);
 const reply = (res, data) => res.json({ code: "success", data: { ...contextDto(res.locals), ...data } });
 
+const manifestAssignmentKey = (tourId, departureId) => JSON.stringify([
+  String(tourId || ""),
+  String(departureId || "")
+]);
+
+const manifestAssignmentsForOrder = order => {
+  const assignments = new Map();
+  for(const item of order.items || []) {
+    const tourId = String(item.tourId || "");
+    const departureId = String(item.departureId || "");
+    const key = manifestAssignmentKey(tourId, departureId);
+    const assignment = assignments.get(key) || {
+      key,
+      tourId,
+      departureId,
+      tourName: item.name || "",
+      departureDate: item.departureDate || null,
+      adult: 0,
+      children: 0,
+      baby: 0
+    };
+    assignment.adult += Number(item.quantityAdult || 0);
+    assignment.children += Number(item.quantityChildren || 0);
+    assignment.baby += Number(item.quantityBaby || 0);
+    if(!assignment.tourName && item.name) assignment.tourName = item.name;
+    if(!assignment.departureDate && item.departureDate) assignment.departureDate = item.departureDate;
+    assignments.set(key, assignment);
+  }
+  if(!assignments.size) {
+    assignments.set(manifestAssignmentKey("", ""), {
+      key: manifestAssignmentKey("", ""),
+      tourId: "",
+      departureId: "",
+      tourName: "",
+      departureDate: null,
+      adult: 0,
+      children: 0,
+      baby: 0
+    });
+  }
+  return [...assignments.values()];
+};
+
 // Quyền vận hành được kiểm tra trước khi truy cập khiếu nại.
 
 module.exports.middleware1 = defineHandler((req, res, next) => {
@@ -1555,7 +1598,23 @@ module.exports.getManifestById = defineHandler(async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, deleted: false });
   if(!order) return fail(res, "Không tìm thấy đơn.", 404);
   const manifest = await Passenger.findOne({ orderId: order.id });
-  reply(res, { order, passengers: manifest?.passengers || [] });
+  const assignments = manifestAssignmentsForOrder(order);
+  const passengers = (manifest?.passengers || []).map(person => {
+    const row = person.toObject ? person.toObject() : person;
+    if(assignments.length === 1) {
+      return {
+        ...row,
+        tourId: assignments[0].tourId,
+        departureId: assignments[0].departureId
+      };
+    }
+    return {
+      ...row,
+      tourId: row.tourId || "",
+      departureId: row.departureId || ""
+    };
+  });
+  reply(res, { order, passengers, assignments });
 });
 
 module.exports.putManifestById = defineHandler(async (req, res) => {
@@ -1565,21 +1624,38 @@ module.exports.putManifestById = defineHandler(async (req, res) => {
   const { error, value } = Joi.array().max(3000).items(Joi.object({
     name: Joi.string().trim().min(2).max(80).required(),
     type: Joi.string().valid("adult", "children", "baby").required(),
-    pickup: Joi.string().max(200).allow("").required()
+    pickup: Joi.string().max(200).allow("").required(),
+    tourId: Joi.string().max(100).allow("").default(""),
+    departureId: Joi.string().max(100).allow("").default("")
   })).validate(req.body?.passengers);
   if(error) return fail(res, "Danh sách hành khách không hợp lệ.");
-  const limits = { adult: 0, children: 0, baby: 0 };
-  for(const item of order.items) {
-    limits.adult += item.quantityAdult;
-    limits.children += item.quantityChildren;
-    limits.baby += item.quantityBaby;
+  const assignments = manifestAssignmentsForOrder(order);
+  const assignmentByKey = new Map(assignments.map(item => [item.key, item]));
+  const counts = new Map(assignments.map(item => [item.key, { adult: 0, children: 0, baby: 0 }]));
+  const savedPassengers = [];
+  for(const person of value) {
+    let tourId = person.tourId;
+    let departureId = person.departureId;
+    if(assignments.length === 1) {
+      if((tourId || departureId) && !assignmentByKey.has(manifestAssignmentKey(tourId, departureId))) {
+        return fail(res, "Lịch của hành khách không thuộc đơn hàng.");
+      }
+      tourId = assignments[0].tourId;
+      departureId = assignments[0].departureId;
+    }
+    const key = manifestAssignmentKey(tourId, departureId);
+    const assignment = assignmentByKey.get(key);
+    if(!assignment) return fail(res, "Mỗi hành khách phải được gắn với một tour và lịch khởi hành trong đơn.");
+    const assignedCounts = counts.get(key);
+    assignedCounts[person.type] += 1;
+    if(assignedCounts[person.type] > assignment[person.type]) {
+      return fail(res, "Số hành khách tại một tour hoặc lịch khởi hành vượt số đã đặt.");
+    }
+    savedPassengers.push({ ...person, tourId: assignment.tourId, departureId: assignment.departureId });
   }
-  for(const type of Object.keys(limits)) {
-    if(value.filter(item => item.type === type).length > limits[type]) return fail(res, "Số hành khách vượt số đã đặt.");
-  }
-  await Passenger.updateOne({ orderId: order.id }, { $set: { passengers: value } }, { upsert: true });
+  await Passenger.updateOne({ orderId: order.id }, { $set: { passengers: savedPassengers } }, { upsert: true });
   await operations.audit("manifest.updated", req.account.id, order.id);
-  reply(res, {});
+  reply(res, { passengers: savedPassengers, assignments });
 });
 
 module.exports.postRefund = defineHandler(async (req, res) => {

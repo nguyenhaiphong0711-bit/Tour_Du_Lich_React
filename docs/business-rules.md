@@ -165,6 +165,15 @@
 - Mỗi thay đổi lịch trình lưu nội dung, lý do, người cập nhật và thời điểm. Hệ thống tạo thông báo trong tài khoản cho khách có đơn không bị hủy gắn với đúng lịch khởi hành.
 - Chốt chuyến yêu cầu trạng thái hoàn thành, không còn sự cố mở và có tổng kết tối thiểu 10 ký tự. Lịch sử thao tác được ghi vào audit vận hành.
 
+## Danh sách hành khách theo tour và lịch khởi hành
+
+- Mỗi dòng tour trong đơn tạo một nhóm phân khách theo cặp `tourId` và `departureId`; nếu đơn có nhiều dòng trùng cặp, số lượng được cộng vào cùng nhóm.
+- Mỗi hành khách thuộc đúng một nhóm. Với đơn có một nhóm, máy chủ tự gắn cặp tour/lịch để hỗ trợ biểu mẫu và hồ sơ cũ. Với nhiều nhóm, người quản trị phải chọn nhóm cho từng khách.
+- Controller chỉ nhận tổ hợp tour/lịch có trong đơn và đếm riêng người lớn, trẻ em, em bé ở từng nhóm. Vượt số đặt hoặc gửi ID ngoài đơn trả lỗi trước khi ghi dữ liệu.
+- API GET trả danh sách nhóm cùng hạn mức đã đặt; API PUT trả danh sách sau khi đã gắn nhóm. CSV và bản in dùng cùng cặp tour/lịch đã được máy chủ lưu.
+- Endpoint chỉ mở với quyền `operations-manage` hoặc `setting-manage`. Danh sách không sửa nội dung tour, lịch, giá hoặc tồn chỗ.
+- Dữ liệu demo có bốn hành khách hư cấu trên hai tour/lịch. Script chỉ chạy khi được cấp URI database demo riêng và cờ xác nhận cô lập; không đưa dữ liệu demo vào production.
+
 ## Ghi nhận thu tiền từ quản trị
 
 - Chỉ đơn thanh toán trực tiếp chưa thanh toán đủ mới được xác nhận thu tiền tại trang quản trị. Đơn đặt cọc tiếp tục ghi nhận từng khoản tại quy trình yêu cầu/báo giá; giao dịch cổng trực tuyến chỉ được cập nhật từ callback đã xác minh.
