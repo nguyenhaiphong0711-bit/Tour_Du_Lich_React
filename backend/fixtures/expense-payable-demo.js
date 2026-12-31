@@ -55,6 +55,37 @@ const buildExpensePayableDemo = ({ partnerIds, tourIds }) => {
             at: new Date(Date.UTC(2027, index + 1, 10))
           }]
         : [],
+      paymentRequests: index === 0
+        ? [{
+            reference: "DEMO-REQ-2027-001",
+            amount: Math.floor(expense.actual * 0.4),
+            note: "Đề nghị thanh toán đợt đầu theo xác nhận dịch vụ.",
+            status: "pending",
+            requestedBy: "supplier-demo-seed",
+            requestedAt: new Date(Date.UTC(2027, 0, 14))
+          }]
+        : index === 1
+          ? [{
+              reference: "DEMO-REQ-2027-002",
+              amount: 150000,
+              note: "Đề nghị thanh toán bổ sung theo biên bản dịch vụ.",
+              status: "rejected",
+              requestedBy: "supplier-demo-seed",
+              requestedAt: new Date(Date.UTC(2027, 1, 14)),
+              decidedBy: "supplier-demo-seed",
+              decidedAt: new Date(Date.UTC(2027, 1, 15)),
+              decisionNote: "Thiếu biên bản nghiệm thu kèm hóa đơn."
+            }]
+          : index === 3
+            ? [{
+                reference: "DEMO-REQ-2027-003",
+                amount: Math.floor((expense.actual - paid) * 0.5),
+                note: "Đề nghị thanh toán phần dịch vụ đã nghiệm thu.",
+                status: "pending",
+                requestedBy: "supplier-demo-seed",
+                requestedAt: new Date(Date.UTC(2027, 3, 14))
+              }]
+            : [],
       isDemo: true
     };
   });
