@@ -99,6 +99,10 @@
 - Có thể lập một khoản phải trả từ chi phí tour đã ghi nhận thực tế, có nhà cung cấp và số tiền lớn hơn 0. Máy chủ lấy nhà cung cấp, tour và số tiền từ chi phí; mã chứng từ và hạn trả lấy từ yêu cầu hợp lệ của nhân viên.
 - Mỗi chi phí chỉ liên kết với một khoản phải trả. Gửi lại cùng chi phí trả về khoản đã có, không tạo bản ghi thứ hai. Tạo công nợ và ghi liên kết chạy trong cùng transaction.
 - Sau khi liên kết, không được đổi nhà cung cấp, tour, lịch khởi hành, tên khoản chi, ngày ghi nhận hoặc số thực chi và không được xóa chi phí. Có thể sửa dự toán và ghi chú. Lịch sử thanh toán của công nợ không sửa số thực chi nguồn.
+- Nhân viên có `business-manage` gửi đề nghị chi với mã chứng từ, số tiền và lý do. Đề nghị chờ duyệt không làm tăng tổng đã chi; tổng các đề nghị chờ duyệt không được vượt số dư còn lại.
+- Người có `finance-reconcile` hoặc `setting-manage` duyệt/từ chối đề nghị. Duyệt sẽ cập nhật số đã chi và thêm đúng một dòng vào lịch sử thanh toán trong cùng transaction; từ chối cần lý do và không thay đổi sổ.
+- Gửi lại cùng mã chứng từ, số tiền và lý do trên cùng khoản phải trả trả về đề nghị cũ. Mã chứng từ đã dùng hoặc đã được đề nghị với nội dung khác bị từ chối. Chỉ người có quyền tài chính được dùng API ghi thanh toán trực tiếp.
+- Màn hình đề nghị và duyệt chỉ ghi nhận sổ nội bộ, không khởi tạo lệnh chuyển tiền hoặc gọi ngân hàng/cổng thanh toán.
 
 ## Danh mục dịch vụ và hợp đồng nhà cung cấp
 
