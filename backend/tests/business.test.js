@@ -322,6 +322,124 @@ test("Danh sách chờ lịch riêng chỉ cho phép yêu cầu vượt số gh�
     .expect(201);
 });
 
+test("Hủy đơn tự giữ chỗ theo FIFO và khách xác nhận đơn không trừ tồn lần hai", async () => {
+  const Waitlist = require("../models/tour-waitlist.model");
+  const CustomerNotice = require("../models/customer-notice.model");
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 0, stockChildren: 0, stockBaby: 0 } });
+  const first = await CustomerAccount.create({ email: "waitlist-first@example.com", fullName: "Khách chờ trước", phone: "0905555101" });
+  const second = await CustomerAccount.create({ email: "waitlist-second@example.com", fullName: "Khách chờ sau", phone: "0905555102" });
+  const firstResponse = await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerToken(first)).send({ tourId: tour.id, partySize: 1 }).expect(201);
+  const secondResponse = await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerToken(second)).send({ tourId: tour.id, partySize: 1 }).expect(201);
+  const firstWaitlist = firstResponse.body.data;
+  const secondWaitlist = secondResponse.body.data;
+  await request(app).post("/api/v1/customer/waitlist")
+    .set("Cookie", customerToken(first)).send({ tourId: tour.id, partySize: 1 }).expect(409);
+
+  const cancellation = await Order.create({
+    code: "WAITLIST-RELEASE-1",
+    fullName: "Đơn vừa hủy",
+    phone: "0905555199",
+    items: [{ tourId: tour.id, locationFrom: city.id, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }],
+    status: "cancel",
+    stockReleased: false,
+    paymentMethod: "money"
+  });
+  await mongoose.connection.transaction(async session => {
+    await booking.release(cancellation, session);
+    await cancellation.save({ session });
+  });
+  const offered = await Waitlist.findById(firstWaitlist.id);
+  assert.equal(offered.status, "offered");
+  assert.equal(offered.offerUnitPrice, tour.priceNewAdult);
+  assert.ok(offered.offerExpiresAt > new Date());
+  assert.equal((await Waitlist.findById(secondWaitlist.id)).status, "waiting");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 0);
+  assert.equal(await CustomerNotice.countDocuments({ key: firstWaitlist.id + ":waitlist:offered:1" }), 1);
+
+  const confirmed = await request(app).post("/api/v1/customer/waitlist/" + firstWaitlist.id + "/confirm")
+    .set("Cookie", customerToken(first)).send({ version: offered.version }).expect(200);
+  const order = await Order.findById(confirmed.body.data.order.id);
+  assert.equal(order.source, "waitlist");
+  assert.equal(order.customerId, first.id);
+  assert.equal(order.total, tour.priceNewAdult);
+  assert.equal(await Order.countDocuments({ bookingRequestKey: "waitlist:" + firstWaitlist.id }), 1);
+  assert.equal((await Waitlist.findById(firstWaitlist.id)).status, "booked");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 0);
+  const replay = await request(app).post("/api/v1/customer/waitlist/" + firstWaitlist.id + "/confirm")
+    .set("Cookie", customerToken(first)).send({ version: offered.version }).expect(200);
+  assert.equal(replay.body.data.idempotent, true);
+  assert.equal(await Order.countDocuments({ bookingRequestKey: "waitlist:" + firstWaitlist.id }), 1);
+});
+
+test("Hết hạn giữ chỗ tự giải phóng tồn và chuyển lượt tiếp theo", async () => {
+  const Waitlist = require("../models/tour-waitlist.model");
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 0, stockChildren: 0, stockBaby: 0 } });
+  const customers = await CustomerAccount.create([
+    { email: "waitlist-expire-first@example.com", fullName: "Khách hết hạn trước", phone: "0905555201" },
+    { email: "waitlist-expire-second@example.com", fullName: "Khách nhận lượt tiếp", phone: "0905555202" }
+  ]);
+  const created = [];
+  for(const customer of customers) {
+    created.push((await request(app).post("/api/v1/customer/waitlist")
+      .set("Cookie", customerToken(customer)).send({ tourId: tour.id, partySize: 1 }).expect(201)).body.data);
+  }
+  const cancellation = await Order.create({
+    code: "WAITLIST-RELEASE-2", fullName: "Đơn hoàn chỗ", phone: "0905555299",
+    items: [{ tourId: tour.id, locationFrom: city.id, quantityAdult: 1, quantityChildren: 0, quantityBaby: 0 }],
+    status: "cancel", stockReleased: false, paymentMethod: "money"
+  });
+  await mongoose.connection.transaction(async session => {
+    await booking.release(cancellation, session);
+    await cancellation.save({ session });
+  });
+  await Waitlist.updateOne({ _id: created[0].id }, { $set: { offerExpiresAt: new Date(Date.now() - 1000) } });
+  await require("../helpers/waitlist.helper").processExpiredOffers();
+  assert.equal((await Waitlist.findById(created[0].id)).status, "expired");
+  assert.equal((await Waitlist.findById(created[1].id)).status, "offered");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 0);
+});
+
+test("Danh sách chờ không bỏ qua khách đầu khi số chỗ vừa trống chưa đủ cho nhóm", async () => {
+  const Waitlist = require("../models/tour-waitlist.model");
+  const first = await CustomerAccount.create({ email: "waitlist-fifo-large@example.com", fullName: "Khách đăng ký trước" });
+  const second = await CustomerAccount.create({ email: "waitlist-fifo-small@example.com", fullName: "Khách đăng ký sau" });
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 1 } });
+  const base = {
+    tourId: tour.id,
+    locationFrom: city.id,
+    tourNameSnapshot: tour.name,
+    departureDateSnapshot: tour.departureDate,
+    customerNameSnapshot: "Khách chờ",
+    customerEmailSnapshot: "waitlist-fifo@example.com",
+    status: "waiting"
+  };
+  const firstItem = await Waitlist.create({
+    ...base,
+    customerId: first.id,
+    customerNameSnapshot: first.fullName,
+    customerEmailSnapshot: first.email,
+    activeKey: first.id + ":" + tour.id + ":",
+    partySize: 2,
+    createdAt: new Date(Date.now() - 1000)
+  });
+  const secondItem = await Waitlist.create({
+    ...base,
+    customerId: second.id,
+    customerNameSnapshot: second.fullName,
+    customerEmailSnapshot: second.email,
+    activeKey: second.id + ":" + tour.id + ":",
+    partySize: 1
+  });
+  await mongoose.connection.transaction(session => require("../helpers/waitlist.helper").promoteForItem({
+    tourId: tour.id, departureId: "", locationFrom: city.id, quantityAdult: 1
+  }, session));
+  assert.equal((await Waitlist.findById(firstItem.id)).status, "waiting");
+  assert.equal((await Waitlist.findById(secondItem.id)).status, "waiting");
+  assert.equal((await Tour.findById(tour.id)).stockAdult, 1);
+});
+
 test("Đánh giá hướng dẫn viên cần đơn hoàn thành và đúng phân công; có phản hồi quản trị", async () => {
   const customer = await CustomerAccount.create({
     email: "guide-feedback-customer@example.com",
@@ -393,6 +511,12 @@ test("Đánh giá hướng dẫn viên cần đơn hoàn thành và đúng phân
   const list = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data;
   assert.equal(list.summary.total, 1);
   assert.equal(list.items[0].guideName, guide.name);
+  assert.equal(list.guidePerformance[0].guidePartnerId, guide.id);
+  assert.equal(list.guidePerformance[0].trips, 1);
+  assert.equal(list.guidePerformance[0].passengersServed, 1);
+  assert.equal(list.guidePerformance[0].feedbackCount, 1);
+  assert.equal(list.guidePerformance[0].averageRating, 5);
+  assert.equal(list.guidePerformance[0].completionRate, 0);
   await request(app).patch(adminPath + "/" + created.body.data.feedback.id)
     .set("Cookie", cookie)
     .send({ status: "under_review", adminResponse: "Cảm ơn bạn đã góp ý.", version: 0 })
@@ -409,6 +533,20 @@ test("Đánh giá hướng dẫn viên cần đơn hoàn thành và đúng phân
     .set("Cookie", customerCookie).expect(200)).body.data.items[0];
   assert.equal(refreshed.feedback.status, "under_review");
   assert.equal(refreshed.feedback.adminResponse, "Cảm ơn bạn đã góp ý.");
+  await request(app).patch(adminPath + "/" + created.body.data.feedback.id)
+    .set("Cookie", cookie)
+    .send({ status: "published", adminResponse: "Cảm ơn bạn đã góp ý.", version: 1 })
+    .expect(200);
+  await Assignment.updateOne({ partnerId: guide.id }, { $set: { status: "completed" } });
+  const availableAfterCompletion = (await request(app).get("/api/v1/customer/guide-reviews")
+    .set("Cookie", customerCookie).expect(200)).body.data.items;
+  assert.equal(availableAfterCompletion.length, 1);
+  const completedGuideReport = (await request(app).get(adminPath).set("Cookie", cookie).expect(200)).body.data.guidePerformance[0];
+  assert.equal(completedGuideReport.trips, 1);
+  assert.equal(completedGuideReport.passengersServed, 1);
+  assert.equal(completedGuideReport.feedbackCount, 1);
+  assert.equal(completedGuideReport.averageRating, 5);
+  assert.equal(completedGuideReport.completionRate, 100);
 });
 
 test("Hướng dẫn viên chỉ nhận tổng hợp và nhận xét đã công khai thuộc phân công của mình", async () => {
@@ -2438,20 +2576,87 @@ test("Dashboard tổng hợp KPI nghiệp vụ thật và ẩn số liệu ngoà
     isDemo: true
   });
 
-  const dashboard = (await request(app)
+  await Order.create({
+    code: "DASHBOARD-CUSTOMER-NEW",
+    fullName: "Khách dashboard mới",
+    phone: "0900000199",
+    customerId: "dashboard-customer-new",
+    paymentStatus: "paid",
+    paidAt: new Date(),
+    paidAmount: 1000000,
+    status: "done",
+    items: [{
+      tourId: tour.id,
+      locationFrom: city.id,
+      quantityAdult: 1,
+      quantityChildren: 0,
+      quantityBaby: 0,
+      departureDate: tour.departureDate,
+      name: tour.name
+    }],
+    subTotal: 1000000,
+    total: 1000000
+  });
+  await Tour.updateOne({ _id: tour.id }, { $set: { stockAdult: 1 } });
+  await require("../models/sales-quote.model").create({
+    leadId: new mongoose.Types.ObjectId().toString(),
+    phone: "0900000199",
+    customerName: "Khách dashboard mới",
+    tourId: tour.id,
+    tourName: tour.name,
+    departureDate: tour.departureDate,
+    locationFrom: city.id,
+    guests: 1,
+    unitPrice: 1000000,
+    total: 1000000,
+    validUntil: new Date(Date.now() + 86400000),
+    status: "converted",
+    createdBy: account.id
+  });
+  await require("../models/departure-operations.model").create({
+    departureId: new mongoose.Types.ObjectId(),
+    status: "closed",
+    settlement: {
+      status: "confirmed",
+      confirmedBy: account.id,
+      confirmedAt: new Date(),
+      revenue: 1000000,
+      actualExpenses: 700000,
+      profit: 300000
+    }
+  });
+
+  const dashboardData = (await request(app)
     .get("/api/v1/admin/dashboard")
     .set("Cookie", cookie)
-    .expect(200)).body.data.workflowSummary;
+    .expect(200)).body.data;
+  const dashboard = dashboardData.workflowSummary;
   assert.deepEqual(dashboard.complaints, { open: 2, overdue: 1, urgent: 1 });
   assert.deepEqual(dashboard.reviewCare, { open: 2, overdue: 1 });
   assert.deepEqual(dashboard.crm, {
     followUpsDue: 1,
     pipeline: { lead: 1, qualified: 1 }
   });
-  assert.deepEqual(dashboard.waitlist, { waiting: 1, contacted: 1 });
+  assert.deepEqual(dashboard.waitlist, { waiting: 1, offered: 0, contacted: 1 });
   assert.equal(dashboard.guideFeedback.total, 2);
   assert.equal(dashboard.guideFeedback.averageRating, 3);
   assert.equal(dashboard.guideFeedback.lowRating, 1);
+  assert.equal(dashboardData.executiveSummary.settledFinance.profit, 300000);
+  assert.equal(dashboardData.executiveSummary.tourFill.soldPassengers, 1);
+  assert.equal(dashboardData.executiveSummary.tourFill.capacity, 6);
+  assert.equal(dashboardData.executiveSummary.tourFill.rate, 16.67);
+  assert.equal(dashboardData.executiveSummary.topTours[0].passengers, 1);
+  assert.deepEqual(dashboardData.executiveSummary.customers, {
+    newCustomers30Days: 1,
+    returningCustomers30Days: 0
+  });
+  assert.equal(dashboardData.executiveSummary.salesStaff[0].converted, 1);
+  assert.equal(dashboardData.executiveSummary.upcomingDepartures[0].tourName, tour.name);
+  assert.ok(dashboardData.executiveSummary.actions.length >= 3);
+  const dashboardExport = await request(app).get("/api/v1/admin/dashboard/export")
+    .set("Cookie", cookie).buffer(true).parse(binaryParser).expect(200);
+  assert.match(dashboardExport.headers["content-type"], /spreadsheetml/);
+  assert.equal(dashboardExport.body.subarray(0, 2).toString(), "PK");
 
   const operationsRole = await Role.create({
     name: "Dashboard operations viewer",
@@ -2471,7 +2676,7 @@ test("Dashboard tổng hợp KPI nghiệp vụ thật và ẩn số liệu ngoà
   assert.equal(operationsSummary.complaints.open, 2);
   assert.equal(operationsSummary.crm.followUpsDue, 1);
   assert.equal(operationsSummary.guideFeedback.total, 2);
-  assert.deepEqual(operationsSummary.waitlist, { waiting: 0, contacted: 0 });
+  assert.deepEqual(operationsSummary.waitlist, { waiting: 0, offered: 0, contacted: 0 });
 
   const dashboardOnlyRole = await Role.create({
     name: "Dashboard viewer",
@@ -2484,13 +2689,19 @@ test("Dashboard tổng hợp KPI nghiệp vụ thật và ẩn số liệu ngoà
     status: "active",
     role: dashboardOnlyRole.id
   });
-  const restrictedSummary = (await request(app)
+  const restrictedData = (await request(app)
     .get("/api/v1/admin/dashboard")
     .set("Cookie", token(dashboardViewer))
-    .expect(200)).body.data.workflowSummary;
+    .expect(200)).body.data;
+  const restrictedSummary = restrictedData.workflowSummary;
   assert.deepEqual(restrictedSummary.complaints, { open: 0, overdue: 0, urgent: 0 });
   assert.deepEqual(restrictedSummary.reviewCare, { open: 0, overdue: 0 });
   assert.deepEqual(restrictedSummary.crm, { followUpsDue: 0, pipeline: {} });
-  assert.deepEqual(restrictedSummary.waitlist, { waiting: 0, contacted: 0 });
+  assert.deepEqual(restrictedSummary.waitlist, { waiting: 0, offered: 0, contacted: 0 });
   assert.deepEqual(restrictedSummary.guideFeedback, { total: 0, averageRating: 0, lowRating: 0 });
+  assert.equal(restrictedData.executiveSummary.settledFinance, null);
+  assert.equal(restrictedData.executiveSummary.tourFill, null);
+  assert.equal(restrictedData.executiveSummary.customers, null);
+  assert.deepEqual(restrictedData.executiveSummary.salesStaff, []);
+  assert.deepEqual(restrictedData.executiveSummary.actions, []);
 });
