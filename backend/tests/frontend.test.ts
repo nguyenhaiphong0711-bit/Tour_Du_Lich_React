@@ -915,7 +915,7 @@ try {
   await contractForm.getByLabel("Ngày ký").fill("2026-12-20");
   await contractForm.getByLabel("Hiệu lực từ").fill("2027-01-01");
   await contractForm.getByLabel("Hiệu lực đến").fill("2027-12-31");
-  await contractForm.getByLabel("Trạng thái", { exact: true }).selectOption("active");
+  await contractForm.getByLabel("Trạng thái").selectOption("active");
   await contractForm.getByRole("button", { name: "Thêm hợp đồng" }).click();
   await supplierPanel.getByRole("status").filter({ hasText: "Đã lưu thông tin nhà cung cấp" }).waitFor();
   await supplierPanel.getByText("Hợp đồng lưu trú kiểm thử", { exact: true }).waitFor();
