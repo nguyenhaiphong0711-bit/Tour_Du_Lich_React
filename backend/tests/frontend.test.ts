@@ -818,6 +818,7 @@ try {
   await phonePage.getByRole("link", { name: "HISTORY-021", exact: true }).waitFor();
   await phonePage.getByRole("button", { name: "Trang trước", exact: true }).click();
   await phonePage.getByText("Trang 1 / 2", { exact: true }).waitFor();
+  await phonePage.getByLabel("Chọn khách").selectOption("");
   await phonePage.getByLabel("Điện thoại", { exact: true }).fill("0907654322");
   await phonePage.getByLabel("Tên", { exact: true }).fill("Khách chưa có đơn");
   await phonePage.getByRole("button", { name: "Lưu hồ sơ" }).click();
