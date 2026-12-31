@@ -937,11 +937,25 @@ try {
   );
   assert.ok(refreshedRate, "Bảng giá vừa tạo phải có trong danh sách kinh doanh");
   assert.equal(refreshedRate.status, "active");
+  assert.equal(refreshedRate.validFrom.slice(0, 10), managedDepartureDay);
+  assert.equal(refreshedRate.validUntil.slice(0, 10), managedDepartureDay);
+  const refreshedPartner = refreshedBusinessList.data.partners.find(
+    (item: { id: string }) => item.id === refreshedRate.partnerId
+  );
+  assert.equal(refreshedPartner?.status, "active");
   await phonePage.getByLabel("Tour", { exact: true }).selectOption(operationsTour.id);
   await phonePage.getByLabel("Lịch khởi hành").selectOption(String(managedDeparture._id));
   const supplierRateSelect = phonePage.getByLabel("Bảng giá nhà cung cấp", {
     exact: true
   });
+  assert.equal(
+    await phonePage.getByLabel("Lịch khởi hành").inputValue(),
+    String(managedDeparture._id)
+  );
+  console.log(
+    "Bảng giá khả dụng sau khi chọn lịch:",
+    await supplierRateSelect.locator("option").allTextContents()
+  );
   const supplierRateId = await supplierRateSelect
     .locator("option")
     .filter({ hasText: "Phòng đôi kiểm thử" })
