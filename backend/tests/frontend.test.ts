@@ -1240,11 +1240,13 @@ try {
   console.log("PASS: Admin lưu Facebook, Zalo, điện thoại; SVG và liên kết hiển thị trên desktop/mobile.");
   const callback = await page.request.get("http://127.0.0.1:3000/api/v1/order/payment-vnpay-result", { maxRedirects: 0, timeout: 15000 });
   assert.equal(callback.status(), 303);
+  await browser?.close();
+  browser = undefined;
   await new Promise<void>(resolve => chatIo!.close(() => resolve()));
   chatIo = undefined;
   server = undefined;
-  const unavailable = await page.request.get("http://127.0.0.1:3000/api/v1/admin/dashboard");
-  assert.equal(unavailable.status(), 502);
+  const unavailable = await fetch("http://127.0.0.1:3000/api/v1/admin/dashboard");
+  assert.equal(unavailable.status, 502);
   assert.match((await unavailable.json()).message, /Không kết nối được backend/);
   assert.deepEqual(hydrationWarnings, [], "Không được có cảnh báo hydration trong trình duyệt sạch");
   console.log(`PASS: Không có cảnh báo hydration trong trình duyệt sạch (${process.env.FRONTEND_TEST_MODE || "development"}).`);
