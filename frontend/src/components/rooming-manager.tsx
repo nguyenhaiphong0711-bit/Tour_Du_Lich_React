@@ -151,9 +151,7 @@ export default function RoomingManager() {
     setRooming((current) => {
       const rooms = current.rooms.map((room) => ({
         ...room,
-        guests: room.guests.filter(
-          (item) => guestKey(item) !== guestKey(guest)
-        )
+        guests: room.guests.filter((item) => guestKey(item) !== guestKey(guest))
       }));
       if (roomCode) {
         const target = rooms.find((room) => room.code === roomCode);
@@ -224,8 +222,8 @@ export default function RoomingManager() {
     <section className="panel workflow-panel">
       <h2>Chia phòng lưu trú</h2>
       <p>
-        Chọn lịch khởi hành, liên kết khách sạn đã phân công và xếp từng
-        khách vào phòng.
+        Chọn lịch khởi hành, liên kết khách sạn đã phân công và xếp từng khách
+        vào phòng.
       </p>
       <label>
         Lịch khởi hành
@@ -235,7 +233,10 @@ export default function RoomingManager() {
         >
           <option value="">Chọn lịch khởi hành</option>
           {departures.map((item) => (
-            <option key={item.departureId} value={item.departureId}>
+            <option
+              key={item.departureId}
+              value={item.departureId}
+            >
               {item.tourName || "Tour"} · {dateLabel(item.departureDate)} ·{" "}
               {item.travelerCount} khách
             </option>
@@ -245,12 +246,18 @@ export default function RoomingManager() {
 
       {loading && <p>Đang tải dữ liệu…</p>}
       {error && (
-        <p className="error" role="alert">
+        <p
+          className="error"
+          role="alert"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p className="success" role="status">
+        <p
+          className="success"
+          role="status"
+        >
           {notice}
         </p>
       )}
@@ -278,7 +285,10 @@ export default function RoomingManager() {
             >
               <option value="">Chưa liên kết khách sạn</option>
               {rooming.hotels.map((hotel) => (
-                <option key={hotel.id} value={hotel.id}>
+                <option
+                  key={hotel.id}
+                  value={hotel.id}
+                >
                   {hotel.hotelName} · {hotel.service}
                 </option>
               ))}
@@ -287,7 +297,10 @@ export default function RoomingManager() {
 
           <h3>Phòng ({rooming.rooms.length})</h3>
           {rooming.rooms.map((room, index) => (
-            <article className="panel" key={`${room.code}-${index}`}>
+            <article
+              className="panel"
+              key={`${room.code}-${index}`}
+            >
               <div className="phone-order-grid">
                 <label>
                   Mã phòng
@@ -309,7 +322,10 @@ export default function RoomingManager() {
                     }
                   >
                     {Object.entries(roomTypeLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
+                      <option
+                        key={value}
+                        value={value}
+                      >
                         {label}
                       </option>
                     ))}
@@ -405,7 +421,10 @@ export default function RoomingManager() {
           <h3>Hành khách ({rooming.guests.length})</h3>
           <p>Chưa xếp phòng: {unassignedCount}</p>
           {rooming.guests.map((guest) => (
-            <div className="phone-order-grid" key={guestKey(guest)}>
+            <div
+              className="phone-order-grid"
+              key={guestKey(guest)}
+            >
               <span>
                 {guest.name} · {guest.orderCode} ·{" "}
                 {guest.type === "children"
@@ -422,7 +441,10 @@ export default function RoomingManager() {
                 >
                   <option value="">Chưa xếp</option>
                   {rooming.rooms.map((room, index) => (
-                    <option key={`${room.code}-${index}`} value={room.code}>
+                    <option
+                      key={`${room.code}-${index}`}
+                      value={room.code}
+                    >
                       {room.code} · {room.guests.length}/{room.capacity}
                     </option>
                   ))}
@@ -436,8 +458,8 @@ export default function RoomingManager() {
           ))}
           {staleGuests.length > 0 && (
             <p className="error">
-              Có {staleGuests.length} khách cũ đang được giữ tham chiếu
-              trong phòng. Gỡ khách đó khỏi phòng trước khi lưu.
+              Có {staleGuests.length} khách cũ đang được giữ tham chiếu trong
+              phòng. Gỡ khách đó khỏi phòng trước khi lưu.
             </p>
           )}
           <button
@@ -452,3 +474,4 @@ export default function RoomingManager() {
     </section>
   );
 }
+Done in 2.66s.

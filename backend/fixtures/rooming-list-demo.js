@@ -8,16 +8,16 @@ const buildRoomingListDemo = () => ({
     paymentMethod: "money",
     paymentStatus: "paid",
     status: "done",
-    subTotal: 7600000,
-    total: 7600000,
-    paidAmount: 7600000,
+    subTotal: 8800000,
+    total: 8800000,
+    paidAmount: 8800000,
     items: [{
       tourId: "demo-tour-ha-long",
       departureId: "demo-departure-ha-long-2027-01-12",
       locationFrom: "demo-city-ha-noi",
       name: "Khám phá Hạ Long · Demo",
       departureDate: "2027-01-12T00:00:00.000Z",
-      quantityAdult: 2,
+      quantityAdult: 3,
       quantityChildren: 1,
       quantityBaby: 0
     }]
@@ -25,6 +25,7 @@ const buildRoomingListDemo = () => ({
   passengers: [
     { name: "Nguyễn Minh Anh", type: "adult", pickup: "Nhà hát Lớn" },
     { name: "Trần Quốc Bảo", type: "adult", pickup: "Nhà hát Lớn" },
+    { name: "Lê Thu Hà", type: "adult", pickup: "Nhà hát Lớn" },
     { name: "Nguyễn Gia Hân", type: "children", pickup: "Nhà hát Lớn" }
   ],
   hotel: {
@@ -38,7 +39,7 @@ const buildRoomingListDemo = () => ({
   service: "Phòng nghỉ · Demo",
   rooms: [
     { code: "201", roomType: "twin", capacity: 2, guestIndexes: [0, 1], notes: "Hai giường đơn" },
-    { code: "202", roomType: "single", capacity: 1, guestIndexes: [2], notes: "Phòng trẻ em cùng gia đình" }
+    { code: "202", roomType: "family", capacity: 4, guestIndexes: [2, 3], notes: "Phòng gia đình" }
   ]
 });
 

@@ -89,7 +89,8 @@ const roomingAssignmentOptions = async departureId => {
     status: "active",
     deleted: false
   }).select("name").lean();
-  const partnerById = new Map(partners.map(partner => [String(partner._id), partner]));
+  const partnerById = new Map<string, any>();
+  for(const partner of partners) partnerById.set(String(partner._id), partner);
   return assignments.flatMap(assignment => {
     const partner = partnerById.get(String(assignment.partnerId));
     return partner ? [{
@@ -1782,7 +1783,8 @@ module.exports.getRoomingByDepartureId = defineHandler(async (req, res) => {
   const manifests = orderIds.length
     ? await Passenger.find({ orderId: { $in: orderIds } }).select("orderId passengers updatedAt").lean()
     : [];
-  const manifestByOrder = new Map(manifests.map(manifest => [String(manifest.orderId), manifest]));
+  const manifestByOrder = new Map<string, any>();
+  for(const manifest of manifests) manifestByOrder.set(String(manifest.orderId), manifest);
   const roster = [];
   for(const order of orders) {
     const manifest = manifestByOrder.get(String(order._id));
@@ -1866,9 +1868,9 @@ module.exports.putRoomingByDepartureId = defineHandler(async (req, res) => {
     })).required()
   }).validate(req.body, { abortEarly: false });
   if(error) return fail(res, "Thông tin chia phòng không hợp lệ.");
-  const roomCodes = new Set();
-  const assignedGuests = new Set();
-  const orderObjectIds = new Set();
+  const roomCodes = new Set<string>();
+  const assignedGuests = new Set<string>();
+  const orderObjectIds = new Set<string>();
   for(const room of value.rooms) {
     const roomCode = room.code.toLocaleLowerCase("vi-VN");
     if(roomCodes.has(roomCode)) return fail(res, "Mã phòng không được trùng.");
@@ -1903,9 +1905,10 @@ module.exports.putRoomingByDepartureId = defineHandler(async (req, res) => {
       status: { $ne: "cancel" },
       "items.departureId": departureId
     }).select("_id items").lean();
-    const allowedOrders = new Map(orderRows.map(order => [String(order._id), order]));
+    const allowedOrders = new Map<string, any>();
+    for(const order of orderRows) allowedOrders.set(String(order._id), order);
     const manifests = await Passenger.find({ orderId: { $in: [...orderObjectIds] } }).select("orderId passengers").lean();
-    const personKeys = new Set();
+    const personKeys = new Set<string>();
     for(const manifest of manifests) {
       for(const person of manifest.passengers || []) {
         if(person.personId) personKeys.add(roomingGuestKey(manifest.orderId, person.personId));
@@ -1916,7 +1919,7 @@ module.exports.putRoomingByDepartureId = defineHandler(async (req, res) => {
       const orderId = guestKey.slice(0, splitAt);
       const order = allowedOrders.get(orderId);
       if(!order || !personKeys.has(guestKey)) return fail(res, "Hành khách không thuộc danh sách của lịch khởi hành này.");
-      const manifest = manifests.find(row => String(row.orderId) === orderId);
+      const manifest = manifests.find((row: any) => String(row.orderId) === orderId);
       const person = manifest?.passengers?.find(row => String(row.personId) === guestKey.slice(splitAt + 1));
       const hasDeparture = (order.items || []).some(item =>
         String(item.departureId || "") === departureId &&
