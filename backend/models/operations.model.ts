@@ -61,6 +61,7 @@ const Passenger = model("OrderManifest", {
   orderId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
   passengers: [{
     _id: false,
+    personId: { type: String, default: "" },
     name: String,
     type: { type: String, enum: ["adult", "children", "baby"] },
     pickup: String,

@@ -234,3 +234,13 @@
 - Khách mới là khách có giao dịch thanh toán đầu tiên trong 30 ngày gần nhất. Khách quay lại là khách đã có giao dịch trước khoảng 30 ngày và tiếp tục mua trong khoảng này.
 - Danh sách cần xử lý gồm khiếu nại đang mở, chăm sóc đánh giá thấp, lịch gọi lại đã đến hạn và lời mời giữ chỗ chưa hết hạn. Lịch sắp khởi hành chỉ lấy lịch active thuộc danh mục đang hiển thị.
 - Nút xuất Excel dùng cùng số liệu và quyền với dashboard. Tệp có các trang tổng quan, tour bán chạy, hiệu quả kinh doanh, việc cần xử lý và lịch khởi hành; thông tin thanh toán cá nhân không xuất trong báo cáo này.
+
+## Chia phòng lưu trú theo lịch khởi hành
+
+- Chỉ tài khoản có `operations-manage` hoặc `setting-manage` được xem và cập nhật danh sách chia phòng; route gọi controller sau middleware quyền vận hành.
+- Danh sách khách lấy từ các đơn chưa hủy và hành khách đã gắn với đúng lịch khởi hành. Không cho xếp khách của đơn khác, lịch khác hoặc khách đã bị xóa khỏi đoàn.
+- Mỗi hành khách có `personId` ổn định trong hồ sơ đoàn. Khi sửa đoàn, API giữ ID hiện có; không cho xóa người đang được tham chiếu trong danh sách phòng.
+- Mã phòng không trùng trong cùng lịch, sức chứa nằm trong khoảng 1–8, số khách không vượt sức chứa và một hành khách không thể nằm ở nhiều phòng.
+- Một lịch khởi hành chỉ có một danh sách phòng. Mọi lần ghi cần phiên bản hiện tại; cập nhật cạnh tranh trả HTTP 409 để người dùng tải lại.
+- Phân công lưu trú phải cùng lịch khởi hành, chưa bị hủy/từ chối và gắn với đối tác khách sạn hoặc nhà cung cấp đang hoạt động. Ghi chú phòng là thông tin nội bộ.
+- Seed demo chỉ ghi vào database demo/development/dev/test khi có `ROOMING_DEMO_DB_URI` và `ALLOW_ISOLATED_DEMO_SEED=1`; từ chối chạy trong production.

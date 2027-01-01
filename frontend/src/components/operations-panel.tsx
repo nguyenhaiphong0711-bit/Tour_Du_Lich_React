@@ -5,6 +5,7 @@ import { AdminComplaints } from "./complaint-center";
 import CustomerHistory from "./customer-history";
 import ContractManager from "./contract-manager";
 import CustomerFollowups from "./customer-followups";
+import RoomingManager from "./rooming-manager";
 
 type Customer = {
   phone: string;
@@ -40,6 +41,7 @@ type Order = {
   }[];
 };
 type Passenger = {
+  personId?: string;
   name: string;
   type: string;
   pickup: string;
@@ -198,6 +200,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         "complaints",
         "contracts",
         "manifest",
+        "rooming",
         "refunds",
         "metrics",
         "audit",
@@ -218,7 +221,11 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
     setNotice("");
     setBusy(true);
     try {
-      const result = await api<{ customer?: Customer }>(
+      const result = await api<{
+        customer?: Customer;
+        passengers?: Passenger[];
+        assignments?: ManifestAssignment[];
+      }>(
         "/admin/operations/" + path,
         {
           method,
@@ -227,6 +234,10 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       );
       if (path === "customer" && result.data?.customer) {
         setCustomer(result.data.customer);
+      }
+      if (path.startsWith("manifest/") && result.data?.passengers) {
+        setPassengers(result.data.passengers);
+        setAssignments(result.data.assignments || []);
       }
       await refresh();
       setNotice("Đã lưu thay đổi.");
@@ -325,6 +336,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
           ["complaints", "Khiếu nại"],
           ["contracts", "Hợp đồng"],
           ["manifest", "Đoàn khách"],
+          ["rooming", "Chia phòng"],
           ["refunds", "Hoàn tiền"],
           ["metrics", "Báo cáo"],
           ["audit", "Nhật ký"],
@@ -364,6 +376,7 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
       )}
       {tab === "complaints" && <AdminComplaints />}
       {tab === "contracts" && <ContractManager orders={data.orders} />}
+      {tab === "rooming" && <RoomingManager />}
       {tab === "customers" && (
         <section className="panel workflow-panel">
           <CustomerFollowups />
