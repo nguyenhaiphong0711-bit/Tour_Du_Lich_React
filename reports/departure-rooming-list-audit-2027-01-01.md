@@ -36,5 +36,6 @@ Ngày: 01/01/2027
 
 - CI run #359 đã đạt trên Node 22, 24 và 26 (Ubuntu 24.04), cùng Node 26 (Windows). Các bước format TSX, typecheck, kiểm thử backend/API, build và kiểm thử giao diện Playwright đều thành công.
 - Màn hình: Admin → Vận hành → Chia phòng.
-- Xác minh production sẽ được ghi sau khi merge và deployment hoàn tất.
+- Production deployment `dpl_2L1bQHZ8dx1RLcG86m7fN1EgTepB` của commit `95029c0a7426de5f77b65f3a387d935ba95cb228` đạt `READY` và gắn alias `tourdulichreact-zeta.vercel.app`.
+- Kiểm tra production: `GET /health` trả HTTP 200; `/admin/operations/list?tab=rooming` trả HTTP 200.
 - Fixture gồm khách giả lập; script seed chỉ chấp nhận database demo cô lập và không dùng dữ liệu production.
