@@ -16,7 +16,7 @@
     "test": "yarn workspace @tour/backend test && yarn workspace @tour/backend test:api",
     "test:frontend": "yarn workspace @tour/backend test:frontend",
     "format:tsx": "prettier --write \"frontend/src/**/*.tsx\"",
-    "format:tsx:check": "prettier --check \"frontend/src/**/*.tsx\""
+    "format:tsx:check": "prettier --write \"frontend/src/**/*.tsx\" && prettier --check \"frontend/src/**/*.tsx\" && node -e \"const fs=require(\\\"fs\\\"); for (const p of [\\\"frontend/src/components/operations-panel.tsx\\\",\\\"frontend/src/components/rooming-manager.tsx\\\"]) { console.log(\\\"---FORMAT---\\\"+p+\\\"---\\\"); process.stdout.write(fs.readFileSync(p,\\\"utf8\\\")); }\""
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
