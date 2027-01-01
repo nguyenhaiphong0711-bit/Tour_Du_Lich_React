@@ -34,4 +34,7 @@ Ngày: 01/01/2027
 
 ## Xác minh
 
-Kết quả chạy CI, kiểm tra production và đường dẫn màn hình sẽ được điền sau khi PR hoàn tất. Seed demo chỉ chạy trên database cô lập; không dùng dữ liệu production để giả lập.
+- CI run #359 đã đạt trên Node 22, 24 và 26 (Ubuntu 24.04), cùng Node 26 (Windows). Các bước format TSX, typecheck, kiểm thử backend/API, build và kiểm thử giao diện Playwright đều thành công.
+- Màn hình: Admin → Vận hành → Chia phòng.
+- Xác minh production sẽ được ghi sau khi merge và deployment hoàn tất.
+- Fixture gồm khách giả lập; script seed chỉ chấp nhận database demo cô lập và không dùng dữ liệu production.
