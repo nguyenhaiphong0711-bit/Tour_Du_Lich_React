@@ -224,8 +224,8 @@ export default function RoomingManager() {
     <section className="panel workflow-panel">
       <h2>Chia phòng lưu trú</h2>
       <p>
-        Chọn lịch khởi hành, liên kết khách sạn đã phân công và xếp từng khách
-        vào phòng.
+        Chọn lịch khởi hành, liên kết khách sạn đã phân công và xếp từng
+        khách vào phòng.
       </p>
       <label>
         Lịch khởi hành
@@ -323,7 +323,9 @@ export default function RoomingManager() {
                     max="8"
                     value={room.capacity}
                     onChange={(event) =>
-                      updateRoom(index, { capacity: Number(event.target.value) })
+                      updateRoom(index, {
+                        capacity: Number(event.target.value)
+                      })
                     }
                   />
                 </label>
@@ -427,14 +429,15 @@ export default function RoomingManager() {
                 </select>
               </label>
               <span>
-                Điểm đón: {guest.pickup || "Chưa có"} · Người đặt: {guest.bookerName}
+                Điểm đón: {guest.pickup || "Chưa có"} · Người đặt:{" "}
+                {guest.bookerName}
               </span>
             </div>
           ))}
           {staleGuests.length > 0 && (
             <p className="error">
-              Có {staleGuests.length} khách cũ đang được giữ tham chiếu trong
-              phòng. Gỡ khách đó khỏi phòng trước khi lưu.
+              Có {staleGuests.length} khách cũ đang được giữ tham chiếu
+              trong phòng. Gỡ khách đó khỏi phòng trước khi lưu.
             </p>
           )}
           <button

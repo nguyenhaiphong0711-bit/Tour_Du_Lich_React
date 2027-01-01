@@ -225,13 +225,10 @@ export default function OperationsPanel({ initial }: { initial: Data }) {
         customer?: Customer;
         passengers?: Passenger[];
         assignments?: ManifestAssignment[];
-      }>(
-        "/admin/operations/" + path,
-        {
-          method,
-          body: JSON.stringify(body)
-        }
-      );
+      }>("/admin/operations/" + path, {
+        method,
+        body: JSON.stringify(body)
+      });
       if (path === "customer" && result.data?.customer) {
         setCustomer(result.data.customer);
       }
