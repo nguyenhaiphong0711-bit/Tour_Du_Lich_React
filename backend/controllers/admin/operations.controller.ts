@@ -9,6 +9,9 @@ const City = require("../../models/city.model");
 const Departure = require("../../models/departure.model");
 const AdminNotification = require("../../models/admin-notification.model");
 const { Customer, Audit, Refund, Mail, Passenger } = require("../../models/operations.model");
+const Partner = require("../../models/partner.model");
+const PartnerAssignment = require("../../models/partner-assignment.model");
+const RoomingList = require("../../models/rooming-list.model");
 const SalesQuote = require("../../models/sales-quote.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const operations = require("../../helpers/operations.helper");
@@ -60,6 +63,45 @@ const manifestAssignmentsForOrder = order => {
     });
   }
   return [...assignments.values()];
+};
+
+const passengerSignature = person => JSON.stringify([
+  String(person.name || "").trim().toLocaleLowerCase("vi-VN"),
+  String(person.type || ""),
+  String(person.pickup || "").trim().toLocaleLowerCase("vi-VN"),
+  String(person.tourId || ""),
+  String(person.departureId || "")
+]);
+
+const roomingGuestKey = (orderId, personId) => `${String(orderId)}:${String(personId)}`;
+
+const roomingAssignmentOptions = async departureId => {
+  const assignments = await PartnerAssignment.find({
+    departureId,
+    partnerId: { $ne: "" },
+    status: { $nin: ["declined", "cancelled"] },
+    deleted: false
+  }).select("partnerId service serviceDate status").sort({ serviceDate: 1 }).lean();
+  const partnerIds = [...new Set(assignments.map(row => row.partnerId).filter(Boolean))];
+  const partners = await Partner.find({
+    _id: { $in: partnerIds },
+    type: { $in: ["hotel", "supplier"] },
+    status: "active",
+    deleted: false
+  }).select("name").lean();
+  const partnerById = new Map<string, any>();
+  for(const partner of partners) partnerById.set(String(partner._id), partner);
+  return assignments.flatMap(assignment => {
+    const partner = partnerById.get(String(assignment.partnerId));
+    return partner ? [{
+      id: String(assignment._id),
+      partnerId: String(assignment.partnerId),
+      hotelName: partner.name,
+      service: assignment.service,
+      serviceDate: assignment.serviceDate,
+      status: assignment.status
+    }] : [];
+  });
 };
 
 // Quyền vận hành được kiểm tra trước khi truy cập khiếu nại.
@@ -1622,6 +1664,7 @@ module.exports.putManifestById = defineHandler(async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, deleted: false, status: { $ne: "cancel" } });
   if(!order) return fail(res, "Không tìm thấy đơn đang hoạt động.", 404);
   const { error, value } = Joi.array().max(3000).items(Joi.object({
+    personId: Joi.string().hex().length(24).allow("").default(""),
     name: Joi.string().trim().min(2).max(80).required(),
     type: Joi.string().valid("adult", "children", "baby").required(),
     pickup: Joi.string().max(200).allow("").required(),
@@ -1629,10 +1672,14 @@ module.exports.putManifestById = defineHandler(async (req, res) => {
     departureId: Joi.string().max(100).allow("").default("")
   })).validate(req.body?.passengers);
   if(error) return fail(res, "Danh sách hành khách không hợp lệ.");
+  const currentManifest = await Passenger.findOne({ orderId: order.id }).lean();
+  const existingPassengers = currentManifest?.passengers || [];
   const assignments = manifestAssignmentsForOrder(order);
   const assignmentByKey = new Map(assignments.map(item => [item.key, item]));
   const counts = new Map(assignments.map(item => [item.key, { adult: 0, children: 0, baby: 0 }]));
   const savedPassengers = [];
+  const usedPersonIds = new Set();
+  const unusedExisting = existingPassengers.slice();
   for(const person of value) {
     let tourId = person.tourId;
     let departureId = person.departureId;
@@ -1651,11 +1698,264 @@ module.exports.putManifestById = defineHandler(async (req, res) => {
     if(assignedCounts[person.type] > assignment[person.type]) {
       return fail(res, "Số hành khách tại một tour hoặc lịch khởi hành vượt số đã đặt.");
     }
-    savedPassengers.push({ ...person, tourId: assignment.tourId, departureId: assignment.departureId });
+    let personId = person.personId;
+    if(personId) {
+      const existing = unusedExisting.find(row => String(row.personId || "") === personId);
+      if(!existing || usedPersonIds.has(personId)) return fail(res, "Mã hành khách không hợp lệ hoặc bị lặp.");
+      unusedExisting.splice(unusedExisting.indexOf(existing), 1);
+    } else {
+      const signature = passengerSignature({ ...person, tourId: assignment.tourId, departureId: assignment.departureId });
+      const existing = unusedExisting.find(row => passengerSignature(row) === signature && row.personId);
+      if(existing) {
+        personId = String(existing.personId);
+        unusedExisting.splice(unusedExisting.indexOf(existing), 1);
+      } else {
+        personId = new mongoose.Types.ObjectId().toString();
+      }
+    }
+    if(usedPersonIds.has(personId)) return fail(res, "Mã hành khách không hợp lệ hoặc bị lặp.");
+    usedPersonIds.add(personId);
+    savedPassengers.push({ ...person, personId, tourId: assignment.tourId, departureId: assignment.departureId });
+  }
+  const nextPersonIds = new Set(savedPassengers.map(person => person.personId));
+  const removedPersonIds = existingPassengers
+    .map(person => String(person.personId || ""))
+    .filter(personId => personId && !nextPersonIds.has(personId));
+  if(removedPersonIds.length) {
+    const assignedGuest = await RoomingList.findOne({
+      "rooms.guests": { $elemMatch: { orderId: String(order.id), personId: { $in: removedPersonIds } } }
+    }).select("_id").lean();
+    if(assignedGuest) return fail(res, "Hãy gỡ hành khách khỏi danh sách chia phòng trước khi xóa khỏi đoàn.", 409);
   }
   await Passenger.updateOne({ orderId: order.id }, { $set: { passengers: savedPassengers } }, { upsert: true });
   await operations.audit("manifest.updated", req.account.id, order.id);
   reply(res, { passengers: savedPassengers, assignments });
+});
+
+module.exports.getRoomingDepartures = defineHandler(async (req, res) => {
+  const departures = await Order.aggregate([
+    { $match: { deleted: false, status: { $ne: "cancel" } } },
+    { $unwind: "$items" },
+    { $match: { "items.departureId": { $exists: true, $nin: ["", null] } } },
+    {
+      $group: {
+        _id: "$items.departureId",
+        tourId: { $first: "$items.tourId" },
+        tourName: { $first: "$items.name" },
+        departureDate: { $first: "$items.departureDate" },
+        orderIds: { $addToSet: "$_id" },
+        travelerCount: {
+          $sum: {
+            $add: [
+              { $ifNull: ["$items.quantityAdult", 0] },
+              { $ifNull: ["$items.quantityChildren", 0] },
+              { $ifNull: ["$items.quantityBaby", 0] }
+            ]
+          }
+        }
+      }
+    },
+    {
+      $project: {
+        _id: 0,
+        departureId: "$_id",
+        tourId: 1,
+        tourName: 1,
+        departureDate: 1,
+        orderCount: { $size: "$orderIds" },
+        travelerCount: 1
+      }
+    },
+    { $sort: { departureDate: 1, tourName: 1 } }
+  ]);
+  reply(res, { departures });
+});
+
+module.exports.getRoomingByDepartureId = defineHandler(async (req, res) => {
+  const departureId = String(req.params.departureId || "").trim();
+  if(!departureId || departureId.length > 100) return fail(res, "Lịch khởi hành không hợp lệ.");
+  const orders = await Order.find({
+    deleted: false,
+    status: { $ne: "cancel" },
+    "items.departureId": departureId
+  }).select("code fullName items").sort({ createdAt: 1 }).lean();
+  const orderIds = orders.map(order => order._id);
+  const manifests = orderIds.length
+    ? await Passenger.find({ orderId: { $in: orderIds } }).select("orderId passengers updatedAt").lean()
+    : [];
+  const manifestByOrder = new Map<string, any>();
+  for(const manifest of manifests) manifestByOrder.set(String(manifest.orderId), manifest);
+  const roster = [];
+  for(const order of orders) {
+    const manifest = manifestByOrder.get(String(order._id));
+    if(!manifest) continue;
+    const assignments = manifestAssignmentsForOrder(order);
+    const matchingAssignments = assignments.filter(item => item.departureId === departureId);
+    if(!matchingAssignments.length) continue;
+    const seen = new Set();
+    let changed = false;
+    const passengers = (manifest.passengers || []).map(person => {
+      let personId = String(person.personId || "");
+      if(!/^[a-f0-9]{24}$/i.test(personId) || seen.has(personId)) {
+        personId = new mongoose.Types.ObjectId().toString();
+        changed = true;
+      }
+      seen.add(personId);
+      return { ...person, personId };
+    });
+    if(changed) {
+      const update = await Passenger.updateOne(
+        { _id: manifest._id, updatedAt: manifest.updatedAt },
+        { $set: { passengers } }
+      );
+      if(update.modifiedCount !== 1) return fail(res, "Danh sách khách vừa được thay đổi. Vui lòng tải lại.", 409);
+    }
+    for(const person of passengers) {
+      const belongsToDeparture = person.departureId === departureId ||
+        (!person.departureId && matchingAssignments.length === 1 && assignments.length === 1);
+      if(!belongsToDeparture) continue;
+      const assignedOrderItem = order.items.find(item =>
+        String(item.departureId || "") === departureId &&
+        (!person.tourId || String(item.tourId || "") === String(person.tourId))
+      );
+      if(!assignedOrderItem) continue;
+      roster.push({
+        orderId: String(order._id),
+        orderCode: order.code,
+        bookerName: order.fullName,
+        personId: person.personId,
+        name: person.name || "",
+        type: person.type || "adult",
+        pickup: person.pickup || ""
+      });
+    }
+  }
+  const rooming = await RoomingList.findOne({ departureId }).lean();
+  const roomByGuest = new Map();
+  for(const room of rooming?.rooms || []) {
+    for(const guest of room.guests || []) roomByGuest.set(roomingGuestKey(guest.orderId, guest.personId), room.code);
+  }
+  const guests = roster.map(person => ({
+    ...person,
+    roomCode: roomByGuest.get(roomingGuestKey(person.orderId, person.personId)) || ""
+  }));
+  const hotels = await roomingAssignmentOptions(departureId);
+  reply(res, {
+    departureId,
+    version: rooming?.version || 0,
+    hotelAssignmentId: rooming?.hotelAssignmentId || "",
+    rooms: rooming?.rooms || [],
+    guests,
+    hotels
+  });
+});
+
+module.exports.putRoomingByDepartureId = defineHandler(async (req, res) => {
+  const departureId = String(req.params.departureId || "").trim();
+  if(!departureId || departureId.length > 100) return fail(res, "Lịch khởi hành không hợp lệ.");
+  const { error, value } = Joi.object({
+    version: Joi.number().integer().min(0).required(),
+    hotelAssignmentId: Joi.string().max(100).allow("").default(""),
+    rooms: Joi.array().max(200).items(Joi.object({
+      code: Joi.string().trim().min(1).max(24).required(),
+      roomType: Joi.string().valid("single", "double", "twin", "triple", "family").required(),
+      capacity: Joi.number().integer().min(1).max(8).required(),
+      notes: Joi.string().trim().max(500).allow("").default(""),
+      guests: Joi.array().max(8).items(Joi.object({
+        orderId: Joi.string().hex().length(24).required(),
+        personId: Joi.string().hex().length(24).required()
+      })).required()
+    })).required()
+  }).validate(req.body, { abortEarly: false });
+  if(error) return fail(res, "Thông tin chia phòng không hợp lệ.");
+  const roomCodes = new Set<string>();
+  const assignedGuests = new Set<string>();
+  const orderObjectIds = new Set<string>();
+  for(const room of value.rooms) {
+    const roomCode = room.code.toLocaleLowerCase("vi-VN");
+    if(roomCodes.has(roomCode)) return fail(res, "Mã phòng không được trùng.");
+    roomCodes.add(roomCode);
+    if(room.guests.length > room.capacity) return fail(res, `Phòng ${room.code} vượt sức chứa.`);
+    for(const guest of room.guests) {
+      const key = roomingGuestKey(guest.orderId, guest.personId);
+      if(assignedGuests.has(key)) return fail(res, "Mỗi hành khách chỉ được xếp vào một phòng.");
+      assignedGuests.add(key);
+      orderObjectIds.add(guest.orderId);
+    }
+  }
+  if(value.hotelAssignmentId) {
+    const assignment = validId(value.hotelAssignmentId) ? await PartnerAssignment.findOne({
+      _id: value.hotelAssignmentId,
+      departureId,
+      status: { $nin: ["declined", "cancelled"] },
+      deleted: false
+    }).lean() : null;
+    const partner = assignment?.partnerId ? await Partner.findOne({
+      _id: assignment.partnerId,
+      type: { $in: ["hotel", "supplier"] },
+      status: "active",
+      deleted: false
+    }).lean() : null;
+    if(!assignment || !partner) return fail(res, "Đơn vị lưu trú không thuộc lịch khởi hành này.");
+  }
+  if(assignedGuests.size) {
+    const orderRows = await Order.find({
+      _id: { $in: [...orderObjectIds] },
+      deleted: false,
+      status: { $ne: "cancel" },
+      "items.departureId": departureId
+    }).select("_id items").lean();
+    const allowedOrders = new Map<string, any>();
+    for(const order of orderRows) allowedOrders.set(String(order._id), order);
+    const manifests = await Passenger.find({ orderId: { $in: [...orderObjectIds] } }).select("orderId passengers").lean();
+    const personKeys = new Set<string>();
+    for(const manifest of manifests) {
+      for(const person of manifest.passengers || []) {
+        if(person.personId) personKeys.add(roomingGuestKey(manifest.orderId, person.personId));
+      }
+    }
+    for(const guestKey of assignedGuests) {
+      const splitAt = guestKey.indexOf(":");
+      const orderId = guestKey.slice(0, splitAt);
+      const order = allowedOrders.get(orderId);
+      if(!order || !personKeys.has(guestKey)) return fail(res, "Hành khách không thuộc danh sách của lịch khởi hành này.");
+      const manifest = manifests.find((row: any) => String(row.orderId) === orderId);
+      const person = manifest?.passengers?.find(row => String(row.personId) === guestKey.slice(splitAt + 1));
+      const hasDeparture = (order.items || []).some(item =>
+        String(item.departureId || "") === departureId &&
+        (!person?.tourId || String(item.tourId || "") === String(person.tourId))
+      );
+      if(!hasDeparture) return fail(res, "Hành khách không thuộc danh sách của lịch khởi hành này.");
+    }
+  }
+  let saved;
+  try {
+    if(value.version === 0) {
+      saved = await RoomingList.create({
+        departureId,
+        hotelAssignmentId: value.hotelAssignmentId,
+        rooms: value.rooms,
+        version: 1
+      });
+    } else {
+      saved = await RoomingList.findOneAndUpdate(
+        { departureId, version: value.version },
+        { $set: { hotelAssignmentId: value.hotelAssignmentId, rooms: value.rooms }, $inc: { version: 1 } },
+        { new: true, runValidators: true }
+      );
+    }
+  } catch(error) {
+    if(error.code === 11000) return fail(res, "Danh sách phòng vừa được lưu ở nơi khác. Vui lòng tải lại.", 409);
+    throw error;
+  }
+  if(!saved) return fail(res, "Danh sách phòng vừa được thay đổi. Vui lòng tải lại.", 409);
+  await operations.audit("rooming.updated", req.account.id, departureId);
+  reply(res, {
+    departureId,
+    version: saved.version,
+    hotelAssignmentId: saved.hotelAssignmentId,
+    rooms: saved.rooms
+  });
 });
 
 module.exports.postRefund = defineHandler(async (req, res) => {

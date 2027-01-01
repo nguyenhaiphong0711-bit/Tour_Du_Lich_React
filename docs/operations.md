@@ -103,3 +103,14 @@ Khi đổi nhóm quyền, giữ quyền quản lý lịch cho đội trưởng v
 - Danh sách tài khoản quản trị hiển thị đội đang hoạt động và vai trò trong đội để hỗ trợ kiểm tra phân công.
 
 API mới nằm trong `backend/controllers/admin/schedule.controller.ts`; route chỉ ánh xạ endpoint sang controller.
+
+## Chia phòng theo lịch khởi hành
+
+Trong **Vận hành → Chia phòng**, chọn lịch khởi hành để tải toàn bộ hành khách có trong đoàn, liên kết một phân công khách sạn/nhà cung cấp lưu trú còn hiệu lực và lập các phòng. Dữ liệu lấy từ đơn hàng chưa hủy và danh sách đoàn đã lưu; lịch không có khách sẽ không xuất hiện.
+
+- Mỗi phòng có mã riêng trong lịch, loại phòng, sức chứa từ 1 đến 8 khách và ghi chú nội bộ. Có thể để hành khách chưa xếp phòng trong lúc điều phối.
+- Một khách chỉ được xếp một lần. API kiểm tra khách còn thuộc đơn đang hoạt động và đúng lịch khởi hành, mã phòng không trùng và số khách không vượt sức chứa.
+- Mỗi hành khách trong danh sách đoàn có mã ổn định. Nếu khách đang được xếp phòng, API không cho xóa khách khỏi đoàn cho đến khi gỡ khách khỏi phòng.
+- Mỗi lịch chỉ có một danh sách chia phòng. Lần lưu dùng phiên bản hiện tại; nếu người khác đã cập nhật, hệ thống trả HTTP 409 và yêu cầu tải lại để tránh ghi đè.
+- Khách sạn được chọn từ phân công đối tác thuộc đúng lịch, còn hiệu lực, liên kết với đối tác loại khách sạn/nhà cung cấp đang hoạt động.
+- Tạo dữ liệu giả lập trong database demo cô lập bằng `ROOMING_DEMO_DB_URI`, `ALLOW_ISOLATED_DEMO_SEED=1` và lệnh `yarn workspace @tour/backend seed:rooming-demo`. Seed từ chối khi `NODE_ENV=production`, URI có dấu hiệu production hoặc tên database không phải demo/development/dev/test.

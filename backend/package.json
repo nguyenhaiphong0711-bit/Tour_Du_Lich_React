@@ -15,6 +15,7 @@
     "data:check": "node --import tsx scripts/check-data.js",
     "seed:supplier-demo": "node --import tsx scripts/seed-supplier-demo.js",
     "seed:departure-manifest-demo": "node --import tsx scripts/seed-departure-manifest-demo.js",
+    "seed:rooming-demo": "node --import tsx scripts/seed-rooming-demo.js",
     "test:frontend": "node --import tsx tests/frontend.test.ts",
     "test:browser:install": "playwright install chromium",
     "seed:chat": "node --import tsx scripts/seed-chat.js",

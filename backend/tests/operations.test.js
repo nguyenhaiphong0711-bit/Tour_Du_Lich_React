@@ -152,6 +152,9 @@ beforeEach(async () => {
 
 const Departure = require("../models/departure.model");
 const { Customer, Refund, Mail, Audit, Passenger } = require("../models/operations.model");
+const Partner = require("../models/partner.model");
+const PartnerAssignment = require("../models/partner-assignment.model");
+const RoomingList = require("../models/rooming-list.model");
 const SalesQuote = require("../models/sales-quote.model");
 const admin = (method, path) => request(app)[method]("/api/v1/admin/" + path).set("Cookie", cookie);
 const departure = () => ({
@@ -942,6 +945,81 @@ test("Danh sách đoàn phân đúng từng tour và lịch khởi hành, giới
   const saPa = loaded.body.data.assignments.find(item => item.tourId === "demo-tour-sa-pa");
   assert.deepEqual([haLong.adult, haLong.children, haLong.baby], [2, 1, 0]);
   assert.deepEqual([saPa.adult, saPa.children, saPa.baby], [1, 0, 0]);
+});
+test("Chia phòng theo lịch kiểm tra khách, sức chứa, khách sạn và phiên bản đồng thời", async () => {
+  const demo = require("../fixtures/departure-manifest-demo").buildDepartureManifestDemo();
+  const order = await Order.create({ ...demo.order, code: "TEST-ROOMING-DEPARTURE" });
+  const savedManifest = await admin("put", "operations/manifest/" + order.id).send({ passengers: demo.passengers });
+  assert.equal(savedManifest.status, 200);
+  const guests = savedManifest.body.data.passengers;
+  const departureId = demo.order.items[0].departureId;
+  const departures = await admin("get", "operations/rooming");
+  assert.equal(departures.status, 200);
+  assert.ok(departures.body.data.departures.some(row => row.departureId === departureId));
+
+  const hotel = await Partner.create({ type: "hotel", name: "Khách sạn Mây Xanh Demo", status: "active", isDemo: true });
+  const hotelAssignment = await PartnerAssignment.create({
+    tourId: demo.order.items[0].tourId,
+    departureId,
+    partnerId: hotel.id,
+    service: "Phòng nghỉ",
+    serviceDate: new Date(demo.order.items[0].departureDate),
+    status: "confirmed",
+    isDemo: true
+  });
+  const loaded = await admin("get", "operations/rooming/" + departureId);
+  assert.equal(loaded.status, 200);
+  assert.equal(loaded.body.data.guests.length, 3);
+  assert.equal(loaded.body.data.hotels[0].id, hotelAssignment.id);
+  const firstGuests = guests.slice(0, 2).map(person => ({ orderId: order.id, personId: person.personId }));
+  const tooSmall = await admin("put", "operations/rooming/" + departureId).send({
+    version: 0,
+    hotelAssignmentId: hotelAssignment.id,
+    rooms: [{ code: "101", roomType: "twin", capacity: 1, notes: "", guests: firstGuests }]
+  });
+  assert.equal(tooSmall.status, 400);
+  assert.equal(await RoomingList.countDocuments({ departureId }), 0);
+
+  const outsideGuest = guests.find(person => person.departureId !== departureId);
+  assert.ok(outsideGuest);
+  const wrongDeparture = await admin("put", "operations/rooming/" + departureId).send({
+    version: 0,
+    rooms: [{ code: "101", roomType: "triple", capacity: 3, notes: "", guests: [...firstGuests, { orderId: order.id, personId: outsideGuest.personId }] }]
+  });
+  assert.equal(wrongDeparture.status, 400);
+
+  const duplicated = await admin("put", "operations/rooming/" + departureId).send({
+    version: 0,
+    rooms: [
+      { code: "101", roomType: "twin", capacity: 2, notes: "", guests: [firstGuests[0]] },
+      { code: "102", roomType: "twin", capacity: 2, notes: "", guests: [firstGuests[0]] }
+    ]
+  });
+  assert.equal(duplicated.status, 400);
+
+  const saved = await admin("put", "operations/rooming/" + departureId).send({
+    version: 0,
+    hotelAssignmentId: hotelAssignment.id,
+    rooms: [{ code: "101", roomType: "twin", capacity: 2, notes: "Tầng thấp", guests: firstGuests }]
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.version, 1);
+  assert.equal((await admin("get", "operations/rooming/" + departureId)).body.data.guests.filter(person => person.roomCode === "101").length, 2);
+  assert.equal((await admin("put", "operations/rooming/" + departureId).send({ version: 0, rooms: [] })).status, 409);
+
+  const assignedPersonId = firstGuests[0].personId;
+  const removal = await admin("put", "operations/manifest/" + order.id).send({
+    passengers: guests.filter(person => person.personId !== assignedPersonId)
+  });
+  assert.equal(removal.status, 409);
+  await admin("put", "operations/rooming/" + departureId).send({
+    version: 1,
+    hotelAssignmentId: hotelAssignment.id,
+    rooms: [{ code: "101", roomType: "twin", capacity: 2, notes: "Tầng thấp", guests: [firstGuests[1]] }]
+  }).expect(200);
+  assert.equal((await admin("put", "operations/manifest/" + order.id).send({
+    passengers: guests.filter(person => person.personId !== assignedPersonId)
+  })).status, 200);
 });
 test("Hoàn tiền dựa trên số thực thu của đơn đã hủy và cần mã đối soát", async () => {
   await placeOrder(payload());
